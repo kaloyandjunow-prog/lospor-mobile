@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Modal, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native"
 import { formatClockTime, parseTypedTime, typedTimeProgress } from "@lospor/core/time-entry"
 import { useShade } from "@/theme/colors"
+import { hapticTick } from "@/lib/haptic"
 
 /**
  * One looping wheel column (10.8.0), the same as the web's: values repeat
@@ -25,16 +26,34 @@ export function WheelColumn({ values, value, onChange, format, label, testID }: 
   const middle = Math.floor(REPEATS / 2) * count
   const index = Math.max(0, values.indexOf(value))
 
+  // True from the first touch until the column has come to rest: the centred value is taken live meanwhile, and the column is not
+  // moved from outside (the value coming back from the parent) nor pulled to the middle repeat until it stops.
+  const moving = useRef(false)
+  const latest = useRef(value)
+  useEffect(() => { latest.current = value }, [value])
+
   useEffect(() => {
+    if (moving.current) return
     const timer = setTimeout(() => ref.current?.scrollTo({ y: (middle + index) * ITEM, animated: false }), 0)
     return () => clearTimeout(timer)
   }, [index, middle])
 
+  // The value under the centre is the chosen one as the column moves; nothing to tap afterwards.
+  const follow = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const position = Math.round(event.nativeEvent.contentOffset.y / ITEM)
+    const next = values[((position % count) + count) % count]
+    if (next === latest.current) return
+    latest.current = next
+    onChange(next)
+    hapticTick()
+  }
+
   const settle = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const position = Math.round(event.nativeEvent.contentOffset.y / ITEM)
     const next = values[((position % count) + count) % count]
+    moving.current = false
     ref.current?.scrollTo({ y: (middle + values.indexOf(next)) * ITEM, animated: false })
-    if (next !== value) onChange(next)
+    if (next !== latest.current) { latest.current = next; onChange(next) }
   }
 
   return (
@@ -45,12 +64,15 @@ export function WheelColumn({ values, value, onChange, format, label, testID }: 
         showsVerticalScrollIndicator={false}
         snapToInterval={ITEM}
         decelerationRate="fast"
+        scrollEventThrottle={16}
+        onScrollBeginDrag={() => { moving.current = true }}
+        onScroll={event => { if (moving.current) follow(event) }}
         onMomentumScrollEnd={settle}
         onScrollEndDrag={event => { if (!event.nativeEvent.velocity?.y) settle(event) }}
         contentContainerStyle={{ paddingVertical: ITEM * 2 }}
       >
         {Array.from({ length: REPEATS * count }, (_, i) => values[i % count]).map((item, i) => (
-          <TouchableOpacity key={i} onPress={() => onChange(item)} style={{ height: ITEM, alignItems: "center", justifyContent: "center" }}>
+          <TouchableOpacity key={i} onPress={() => { hapticTick(); onChange(item) }} style={{ height: ITEM, alignItems: "center", justifyContent: "center" }}>
             <Text style={{ fontSize: 20, fontVariant: ["tabular-nums"], fontWeight: item === value ? "800" : "500", color: item === value ? shade("#f8fafc") : shade("#64748b") }}>
               {format ? format(item) : item}
             </Text>
