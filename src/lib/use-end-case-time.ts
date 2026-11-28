@@ -29,14 +29,15 @@ export function endCaseInstant(input: {
   return { endTs: end.toISOString(), error: null }
 }
 
-export function useEndCaseTime(startedAt: Date | null, timeZone: string | null) {
+export function useEndCaseTime(startedAt: Date | null, timeZone: string | null, askedForEnd = false) {
   const zone = timeZone && isValidTimeZone(timeZone) ? timeZone : resolvedTimeZone()
   const now = serverNow()
   const todayKey = (zone && localDateKey(now, zone)) ?? now.toISOString().slice(0, 10)
   const startKey = startedAt && zone ? localDateKey(startedAt, zone) : null
-  const [mode, setMode] = useState<"now" | "at">("now")
-  const [dayKey, setDayKey] = useState(todayKey)
-  const [hhmm, setHhmm] = useState(() => (zone && localTimeOf(now, zone)) ?? "")
+  // Asked because the case was started days back (10.9.0): the end is a time to give, opening on the start's own day and time.
+  const [mode, setMode] = useState<"now" | "at">(askedForEnd ? "at" : "now")
+  const [dayKey, setDayKey] = useState(askedForEnd && startKey ? startKey : todayKey)
+  const [hhmm, setHhmm] = useState(() => (zone && localTimeOf(askedForEnd && startedAt ? startedAt : now, zone)) ?? "")
   const result = endCaseInstant({ mode, dayKey, hhmm, startedAt, timeZone: zone, now })
   return { mode, setMode, dayKey, setDayKey, hhmm, setHhmm, todayKey, startKey, ...result }
 }

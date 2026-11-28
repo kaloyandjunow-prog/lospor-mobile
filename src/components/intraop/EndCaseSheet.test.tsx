@@ -230,3 +230,56 @@ describe("End at (10.1.0)", () => {
     expect(onChosenEnd).toHaveBeenLastCalledWith(null)
   })
 })
+
+describe("a case started days back asks for its end (10.9.0)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-10-30T12:00:00.000Z"))
+  })
+  afterEach(() => { vi.useRealTimers() })
+
+  const sheet = (asked: boolean, onFinalize = vi.fn()) => render(
+    <EndCaseSheet
+      visible
+      onClose={() => {}}
+      items={[]}
+      decisions={{}}
+      continueLabel="Finalise"
+      onDecision={() => {}}
+      onFinalize={onFinalize}
+      startedAt={new Date("2026-10-27T07:00:00.000Z")}
+      timeZone="Europe/Sofia"
+      asked={asked}
+    />,
+  )
+  const byId = (tree: ReturnType<typeof sheet>, id: string) => tree.root.findAll(node => node.props?.testID === id)[0]
+
+  it("opens on a given end, on the start's own day and time, and says it is a question", () => {
+    const tree = sheet(true)
+    expect(byId(tree, "end-case-asked")).toBeDefined()
+    expect(byId(tree, "end-case-at")).toBeDefined()
+    // 07:00 UTC is 09:00 in Sofia (UTC+2 on 27 Oct); the time field starts on it.
+    expect(byId(tree, "end-case-at-time")!.props.value).toBe("09:00")
+  })
+
+  it("shows how long the case lasted for the end typed", () => {
+    const tree = sheet(true)
+    act(() => { byId(tree, "end-case-at-time")!.props.onChangeText("11:45") })
+    const text = JSON.stringify(byId(tree, "end-case-duration")!.props.children)
+    expect(text).toContain("2 h 45 min")
+  })
+
+  it("ends the case at the typed time on the start's day", async () => {
+    const onFinalize = vi.fn()
+    const tree = sheet(true, onFinalize)
+    act(() => { byId(tree, "end-case-at-time")!.props.onChangeText("11:45") })
+    await act(async () => { await byId(tree, "end-case-finalize")!.props.onPress() })
+    expect(onFinalize).toHaveBeenCalledWith([], "2026-10-27T09:45:00.000Z")
+  })
+
+  it("does not ask or open on a given end when the sheet was opened the ordinary way", () => {
+    const tree = sheet(false)
+    expect(byId(tree, "end-case-asked")).toBeUndefined()
+    expect(byId(tree, "end-case-at")).toBeUndefined()
+  })
+})

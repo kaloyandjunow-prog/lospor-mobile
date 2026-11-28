@@ -13,6 +13,7 @@ import { intraopEndCaseStopIds } from "@lospor/core/intraop-commands"
 import { intraopAttentionItems, intraopAttentionText, type IntraopAttentionAction } from "@lospor/core/intraop-attention"
 import { localTimeOf } from "@lospor/core/intraop-time"
 import { clockTimeFromHhmm, instantWithinCase } from "@lospor/core/time-entry"
+import { startAsksForEnd } from "@lospor/core/intraop-commands"
 import { logAfterAttentionAnswer, useIntraopAttention } from "@/lib/use-intraop-attention"
 import type { SuggestionContext } from "@lospor/core/intraop-suggestions"
 import { useCaseSaveState } from "@/lib/use-case-save-state"
@@ -129,7 +130,10 @@ export function useIntraopCaseLifecycle({
 }: UseIntraopCaseLifecycleArgs) {
   const shade = useShade()
   const { tc, language } = usePreferences()
-  const [endCaseOpen, setEndCaseOpen] = useState(false)
+  const [endCaseOpen, setEndCaseOpenState] = useState(false)
+  // The sheet opened by itself because a case was started 12 hours back or more: it asks whether the case has ended (10.9.0).
+  const [endCaseAsked, setEndCaseAsked] = useState(false)
+  const setEndCaseOpen = (open: boolean) => { setEndCaseOpenState(open); if (!open) setEndCaseAsked(false) }
   const [startAtOpen, setStartAtOpen] = useState(false)
   const [startAtInput, setStartAtInput] = useState("")
   // The day the Start at sheet places its time on; null is today (a time ahead
@@ -196,6 +200,15 @@ export function useIntraopCaseLifecycle({
     setCaseInfo(promoteDraftCaseToInProgress)
     await save({ type: "clinical_event", label: "Anaesthesia start", color: shade("#22c55e") }, timing.startedAt)
     setStartAtOpen(false)
+    // Charted afterwards from 12 hours back or more: ask for the end at once. A question, not an assumption: closing the sheet
+    // leaves the case running.
+    if (startAsksForEnd(startDate, serverNow())) {
+      setEndCaseAt(new Date(Math.floor(serverNow().getTime() / 60_000) * 60_000))
+      setEndCaseDecisions({})
+      setChosenEndTs(null)
+      setEndCaseAsked(true)
+      setEndCaseOpenState(true)
+    }
   }
 
   /** Opened after it ended: shown as ended, with Resume where allowed (9.12.1). */
@@ -351,6 +364,7 @@ export function useIntraopCaseLifecycle({
 
   return {
     endCaseOpen,
+    endCaseAsked,
     setEndCaseOpen,
     startAtOpen,
     setStartAtOpen,

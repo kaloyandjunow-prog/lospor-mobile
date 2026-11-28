@@ -7,6 +7,7 @@ import { Sheet } from "./Sheet"
 import { PumpTotalField } from "./TciSheetFields"
 import { formatMessage } from "@/i18n/locale"
 import { usePreferences } from "@/lib/preferences-context"
+import { formatCaseDuration } from "@lospor/core/intraop-commands"
 import { useShade } from "@/theme/shade"
 import { DayStepper } from "@/components/DayStepper"
 import { useEndCaseTime } from "@/lib/use-end-case-time"
@@ -60,6 +61,8 @@ type Props = {
   timeZone?: string | null
   /** The end chosen with End at, or null for End now: entries after it are asked about here (10.1.0). */
   onChosenEnd?: (endTs: string | null) => void
+  /** Opened by itself because the case was started 12 hours back or more: it asks whether the case has ended (10.9.0). */
+  asked?: boolean
 }
 
 export function EndCaseSheet({
@@ -75,10 +78,11 @@ export function EndCaseSheet({
   startedAt = null,
   timeZone = null,
   onChosenEnd,
+  asked = false,
 }: Props) {
   const shade = useShade()
   const { tc, language } = usePreferences()
-  const end = useEndCaseTime(startedAt, timeZone)
+  const end = useEndCaseTime(startedAt, timeZone, asked)
   // Entries after a chosen end are answered before the case ends, not after.
   const chosenEnd = end.mode === "at" ? end.endTs : null
   useEffect(() => { onChosenEnd?.(chosenEnd) }, [chosenEnd, onChosenEnd])
@@ -101,6 +105,7 @@ export function EndCaseSheet({
 
   return (
     <Sheet visible={visible} onClose={close} title={tc("endCaseTitle")} full>
+      {asked ? <Text testID="end-case-asked" style={{ color:shade("#fbbf24"), fontSize:13, fontWeight:"700", marginBottom:10 }}>{tc("endCaseAsked")}</Text> : null}
       {/* End now, or at a chosen day and time -- the way Start at works (10.1.0). */}
       <View style={{ flexDirection:"row", gap:8, marginBottom:10 }}>
         {(["now", "at"] as const).map(mode => (
@@ -125,6 +130,11 @@ export function EndCaseSheet({
             placeholderTextColor={shade("#475569")} maxLength={5} keyboardType="numbers-and-punctuation"
             style={{ backgroundColor:shade("#111111"), color:shade("#f8fafc"), borderRadius:10, padding:12, fontSize:22,
               fontWeight:"700", textAlign:"center", borderWidth:1, borderColor:shade("#2a3a4a"), fontVariant:["tabular-nums"] }} />
+          {end.endTs && startedAt && !end.error ? (
+            <Text testID="end-case-duration" style={{ color:shade("#94a3b8"), fontSize:13, fontWeight:"700", textAlign:"center", marginTop:6 }}>
+              {tc("endCaseDuration")}: {formatCaseDuration(Date.parse(end.endTs) - startedAt.getTime())}
+            </Text>
+          ) : null}
           {end.error === "before_start" || end.error === "future" ? (
             <Text testID="end-case-at-error" style={{ color:shade("#f87171"), fontSize:12, marginTop:6 }}>
               {end.error === "before_start" ? tc("endCaseAtBeforeStart") : tc("endCaseAtFuture")}
