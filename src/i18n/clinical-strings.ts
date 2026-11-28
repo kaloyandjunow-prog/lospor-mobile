@@ -994,6 +994,7 @@ export const CLINICAL_STRINGS = {
     finalizeMissingEndTime: "The case has not been ended — record the end time first",
     finalizeEntriesAfterEnd: "There are chart entries after the case end — move or remove them",
     finalizeUnconfirmedStops: "An infusion stop has not been confirmed — confirm it on the chart",
+    finalizeRunningAtEnd: "Something was still running at the end of the case — stop it or mark it as continuing, with End case",
 
     // Intraop — drug/infusion sheets (shared)
     dsBrowseDrugs:       "Browse drugs",
@@ -2476,6 +2477,7 @@ export const CLINICAL_STRINGS = {
     finalizeMissingEndTime: "Случаят не е приключен — първо запишете крайния час",
     finalizeEntriesAfterEnd: "Има записи след края на случая — преместете ги или ги изтрийте",
     finalizeUnconfirmedStops: "Спирането на инфузия не е потвърдено — потвърдете го в картата",
+    finalizeRunningAtEnd: "В края на случая нещо още тече — спрете го или го отбележете като продължаващо с „Приключи случая“",
 
     // Intraop — drug/infusion sheets (shared)
     dsBrowseDrugs:       "Преглед на медикаменти",
