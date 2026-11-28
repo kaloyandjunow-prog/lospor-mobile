@@ -19,6 +19,7 @@ export type PhoneSheetDeps = {
   pending: { current: string | null }
   nowIso: () => string
   clockOf: (iso: string) => string
+  instantOf?: (hhmm: string) => string | null
   setEntryTs: (ts: string | null) => void
   drugCats: DrugCat[]
   openDrugPreset: (name: string, dose?: string) => void
@@ -53,6 +54,7 @@ export function buildPhoneSuggestionSheets(deps: PhoneSheetDeps): PhoneSuggestio
   return {
     nowIso: deps.nowIso,
     clockOf: deps.clockOf,
+    instantOf: deps.instantOf,
     openDrug: ({ name, mode, amount, unit, suggestion }) => {
       deps.setEntryTs(null)
       deps.pending.current = suggestion

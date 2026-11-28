@@ -40,6 +40,8 @@ import { ContextLinkSheet } from "./ContextLinkSheet"
 export type PhoneSuggestionSheets = {
   nowIso: () => string
   clockOf: (iso: string) => string
+  /** A typed "14:05" as the instant it means in this case (10.9.0); without it, the onset's own day. */
+  instantOf?: (hhmm: string) => string | null
   openDrug: (args: { name: string; mode: "bolus" | "infusion"; amount: number | "catalogue" | null; unit?: string; route?: string; suggestion: string }) => void
   openFluid: (args: { name?: string; category?: string; amount: number | "catalogue" | null; mode?: "VOLUME" | "RATE"; suggestion: string }) => void
   openShock: (suggestion: string) => void
@@ -127,6 +129,7 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
   function typedInstant(value: string): string | null {
     const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim())
     if (!match) return null
+    if (sheets.instantOf) return sheets.instantOf(`${match[1]!.padStart(2, "0")}:${match[2]}`)
     const at = new Date(card.onset)
     at.setHours(Number(match[1]), Number(match[2]), 0, 0)
     return Number.isFinite(at.getTime()) ? at.toISOString() : null

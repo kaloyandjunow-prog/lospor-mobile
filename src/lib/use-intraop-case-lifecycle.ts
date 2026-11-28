@@ -12,6 +12,7 @@ import { formatMessage } from "@/i18n/locale"
 import { intraopEndCaseStopIds } from "@lospor/core/intraop-commands"
 import { intraopAttentionItems, intraopAttentionText, type IntraopAttentionAction } from "@lospor/core/intraop-attention"
 import { localTimeOf } from "@lospor/core/intraop-time"
+import { clockTimeFromHhmm, instantWithinCase } from "@lospor/core/time-entry"
 import { logAfterAttentionAnswer, useIntraopAttention } from "@/lib/use-intraop-attention"
 import type { SuggestionContext } from "@lospor/core/intraop-suggestions"
 import { useCaseSaveState } from "@/lib/use-case-save-state"
@@ -312,6 +313,15 @@ export function useIntraopCaseLifecycle({
   // Times in the case's own zone, never the device's.
   const clockOf = (ts: string) =>
     (isValidTimeZone(caseTimezone) ? localTimeOf(new Date(ts), caseTimezone) : null) ?? formatDateHHMM(new Date(ts))
+  // A clock time typed on a card or in an edit (10.9.0): the first such time after the case started, never later than now (or the
+  // end). A case from 23:50 and a typed 00:05 is the next day; 23:55 is five minutes after the start. Null: it belongs to no day of the case.
+  const instantOf = (hhmm: string): string | null => {
+    const clock = clockTimeFromHhmm(hhmm)
+    const zone = isValidTimeZone(caseTimezone) ? caseTimezone : resolvedTimeZone()
+    const started = timeline.suggestions?.startedAt
+    if (!clock || !zone) return null
+    return instantWithinCase(clock, { timeZone: zone, startedAt: started ? new Date(started) : null, endedAt: timeline.endedAtRef.current, now: serverNow() })?.toISOString() ?? null
+  }
   const afterEndItems: EndCaseAfterEndItem[] = afterEndAt
     ? intraopAttentionItems(timeline.log, { now: afterEndAt, endedAt: afterEndAt }).map(item => ({
         id: item.key,
@@ -365,7 +375,7 @@ export function useIntraopCaseLifecycle({
     afterEndItems,
     resolveAfterEnd,
     setChosenEndTs,
-    attention: { ...attention, clockOf, labelOf: timeline.labelOf, log: timeline.log, saveState, keepLogging: timeline.vitals?.keepLogging },
+    attention: { ...attention, clockOf, instantOf, labelOf: timeline.labelOf, log: timeline.log, saveState, keepLogging: timeline.vitals?.keepLogging },
   }
 }
 

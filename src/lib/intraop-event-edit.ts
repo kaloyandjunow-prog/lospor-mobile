@@ -13,12 +13,18 @@ export function applyIntraopEventEdit(
   eventId: string,
   editTime: string,
   editDose: string,
+  /** A typed "HH:MM" as the instant it means in the case; null when it belongs to no day of it. Without it, the event's own day. */
+  instantOf?: (hhmm: string) => string | null,
 ): LogEvent[] {
   return log.map(event => {
     if (event.id !== eventId) return event
     const [hours, minutes] = editTime.split(":").map(Number)
     const nextTs = new Date(event.ts)
-    if (!Number.isNaN(hours) && !Number.isNaN(minutes)) {
+    const resolved = instantOf && !Number.isNaN(hours) && !Number.isNaN(minutes) ? instantOf(`${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`) : undefined
+    // A time that belongs to no day of the case leaves the event where it was.
+    if (resolved === null) return event
+    if (resolved) nextTs.setTime(Date.parse(resolved))
+    else if (!Number.isNaN(hours) && !Number.isNaN(minutes)) {
       nextTs.setHours(hours)
       nextTs.setMinutes(minutes)
     }

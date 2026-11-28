@@ -32,6 +32,8 @@ type UseIntraopEventActionsArgs = {
   setSlotTs: Dispatch<SetStateAction<Date | null>>
   slotTs: Date | null
   setSlotOpen: Dispatch<SetStateAction<boolean>>
+  /** A typed clock time as the instant it means in this case (10.9.0). */
+  instantOf?: (hhmm: string) => string | null
 }
 
 export function useIntraopEventActions({
@@ -52,6 +54,7 @@ export function useIntraopEventActions({
   setSlotTs,
   slotTs,
   setSlotOpen,
+  instantOf,
 }: UseIntraopEventActionsArgs) {
   const { tc } = usePreferences()
   const [editOpen, setEditOpen] = useState(false)
@@ -89,7 +92,7 @@ export function useIntraopEventActions({
 
   function confirmEdit() {
     if (!editEv) return
-    const newLog = applyIntraopEventEdit(log, editEv.id, editTime, editDose)
+    const newLog = applyIntraopEventEdit(log, editEv.id, editTime, editDose, instantOf)
     syncLog(newLog)
     setEditOpen(false)
     setEditEv(null)

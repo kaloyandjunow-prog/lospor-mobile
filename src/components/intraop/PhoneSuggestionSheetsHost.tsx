@@ -52,6 +52,7 @@ export function PhoneSuggestionSheetsHost({ attention, isWatching, pendingSugges
       pending: pendingSuggestion,
       nowIso: () => new Date().toISOString(),
       clockOf: attention.clockOf,
+      instantOf: attention.instantOf,
       openShock: () => defibrillationSheet.open(new Date().toISOString()),
       openLab: () => openLabs(new Date().toISOString()),
       openGas: (fio2, fgf, air) => (openGasSettings as (...a: unknown[]) => void)(undefined, { fgf, carrierGas: air ? "air" : activeGas?.carrierGas ?? null, fio2 }, activeGas ? "change" : "start"),

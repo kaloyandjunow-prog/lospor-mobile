@@ -488,7 +488,7 @@ export default function IntraopLiveScreen() {
     removeEvent: deleteEvent, // a clinician's delete offers Undo (9.14.2)
     eventLabel,
     cancelLabel: tc("cancelLabel"),
-    chartStart, openVitals, openDrug, openInfusion, openFluid, openAgent, openGasSettings, openLabs, setSlotTs, slotTs, setSlotOpen,
+    instantOf: attention.instantOf, chartStart, openVitals, openDrug, openInfusion, openFluid, openAgent, openGasSettings, openLabs, setSlotTs, slotTs, setSlotOpen,
   })
   const cellMenu = useIntraopCellMenu({
     log, syncLog, chartStart, startedAt: startRef.current, endedAt: endedAtRef.current, now: serverNow,

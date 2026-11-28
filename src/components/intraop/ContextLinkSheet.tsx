@@ -3,6 +3,7 @@ import { Text, TextInput, TouchableOpacity, View } from "react-native"
 import { contextLinkAnswerOps, type ContextLinkAnswer } from "@lospor/core/intraop-suggestions"
 import { airwayDeviceEntriesOf, airwayPrimaryConflict, isPrimaryAirwayDevice } from "@lospor/core/airway-device-entries"
 import { instantFromLocalTime, isValidTimeZone, localTimeOf } from "@lospor/core/intraop-time"
+import { instantWithinCase } from "@lospor/core/time-entry"
 import { techniqueHasSide, type TechniqueSide } from "@lospor/core/technique-smart"
 import type { IntraopAttention } from "@/lib/use-intraop-attention"
 import { usePreferences } from "@/lib/preferences-context"
@@ -42,6 +43,11 @@ export function ContextLinkSheet({ entry, attention, sheets, onClose }: {
     const minutes = Number(match[2])
     if (hours > 23 || minutes > 59) return null
     const zone = link.timeZone && isValidTimeZone(link.timeZone) ? link.timeZone : null
+    // A case with a start: the first such time after it, not later than now (10.9.0), as on the web.
+    if (zone && link.startedAt) {
+      const inCase = instantWithinCase({ hour: hours, minute: minutes }, { timeZone: zone, startedAt: new Date(link.startedAt), now: new Date(sheets.nowIso()) })
+      return inCase ? inCase.toISOString() : null
+    }
     const zoned = zone ? instantFromLocalTime(base, `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`, zone) : null
     if (zoned) return zoned.toISOString()
     base.setHours(hours, minutes, 0, 0)

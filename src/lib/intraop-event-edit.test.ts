@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { LogEvent } from "./intraop-log-event"
 import { applyIntraopEventEdit, intraopEventEditDraft } from "./intraop-event-edit"
+import { instantWithinCase } from "@lospor/core/time-entry"
 
 const ev = (event: Partial<LogEvent>): LogEvent => event as LogEvent
 
@@ -60,5 +61,29 @@ describe("applyIntraopEventEdit", () => {
   it("keeps the original timestamp when edit time is invalid", () => {
     const original = ev({ id: "event", type: "clinical_event", ts: new Date(2026, 0, 1, 8, 0).toISOString() })
     expect(applyIntraopEventEdit([original], "event", "bad", "")[0].ts).toBe(original.ts)
+  })
+})
+
+describe("applyIntraopEventEdit around midnight (10.9.0)", () => {
+  // A case that began at 23:50 UTC; "now" is 00:20 the next day.
+  const START = new Date("2026-11-01T23:50:00.000Z")
+  const NOW = new Date("2026-11-02T00:20:00.000Z")
+  const instantOf = (hhmm: string) => {
+    const [hour, minute] = hhmm.split(":").map(Number)
+    return instantWithinCase({ hour: hour!, minute: minute! }, { timeZone: "UTC", startedAt: START, now: NOW })?.toISOString() ?? null
+  }
+  const event = ev({ id: "e", type: "drug", ts: "2026-11-02T00:10:00.000Z", dose: "50" })
+
+  it("moves an event from after midnight to the evening before it, not a day on", () => {
+    const [next] = applyIntraopEventEdit([event], "e", "23:58", "50", instantOf)
+    expect(next!.ts).toBe("2026-11-01T23:58:00.000Z")
+  })
+  it("keeps a time after midnight on the next day", () => {
+    const [next] = applyIntraopEventEdit([event], "e", "00:05", "50", instantOf)
+    expect(next!.ts).toBe("2026-11-02T00:05:00.000Z")
+  })
+  it("leaves the event where it was for a time before the case started", () => {
+    const [next] = applyIntraopEventEdit([event], "e", "23:40", "50", instantOf)
+    expect(next!.ts).toBe(event.ts)
   })
 })
