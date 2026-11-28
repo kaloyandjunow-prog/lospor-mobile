@@ -29,6 +29,8 @@ export function WheelColumn({ values, value, onChange, format, label, testID }: 
   // True from the first touch until the column has come to rest: the centred value is taken live meanwhile, and the column is not
   // moved from outside (the value coming back from the parent) nor pulled to the middle repeat until it stops.
   const moving = useRef(false)
+  const rest = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (rest.current) clearTimeout(rest.current) }, [])
   const latest = useRef(value)
   useEffect(() => { latest.current = value }, [value])
 
@@ -38,22 +40,31 @@ export function WheelColumn({ values, value, onChange, format, label, testID }: 
     return () => clearTimeout(timer)
   }, [index, middle])
 
-  // The value under the centre is the chosen one as the column moves; nothing to tap afterwards.
-  const follow = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const position = Math.round(event.nativeEvent.contentOffset.y / ITEM)
-    const next = values[((position % count) + count) % count]
-    if (next === latest.current) return
-    latest.current = next
-    onChange(next)
-    hapticTick()
-  }
-
-  const settle = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const position = Math.round(event.nativeEvent.contentOffset.y / ITEM)
+  const rested = (y: number) => {
+    const position = Math.round(y / ITEM)
     const next = values[((position % count) + count) % count]
     moving.current = false
     ref.current?.scrollTo({ y: (middle + values.indexOf(next)) * ITEM, animated: false })
     if (next !== latest.current) { latest.current = next; onChange(next) }
+  }
+
+  // The value under the centre is the chosen one as the column moves; nothing to tap afterwards. Every scroll counts, from a
+  // finger, a mouse wheel or a browser: the touch-only drag and momentum events never fire in the PWA's browser, so the column is
+  // taken to be at rest when it has stopped moving for a moment.
+  const follow = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = event.nativeEvent.contentOffset.y
+    const position = Math.round(y / ITEM)
+    const next = values[((position % count) + count) % count]
+    if (next !== latest.current) {
+      moving.current = true
+      latest.current = next
+      onChange(next)
+      hapticTick()
+    }
+    if (moving.current) {
+      if (rest.current) clearTimeout(rest.current)
+      rest.current = setTimeout(() => rested(y), 140)
+    }
   }
 
   return (
@@ -65,10 +76,9 @@ export function WheelColumn({ values, value, onChange, format, label, testID }: 
         snapToInterval={ITEM}
         decelerationRate="fast"
         scrollEventThrottle={16}
-        onScrollBeginDrag={() => { moving.current = true }}
-        onScroll={event => { if (moving.current) follow(event) }}
-        onMomentumScrollEnd={settle}
-        onScrollEndDrag={event => { if (!event.nativeEvent.velocity?.y) settle(event) }}
+        onScroll={follow}
+        onMomentumScrollEnd={event => rested(event.nativeEvent.contentOffset.y)}
+        onScrollEndDrag={event => { if (!event.nativeEvent.velocity?.y) rested(event.nativeEvent.contentOffset.y) }}
         contentContainerStyle={{ paddingVertical: ITEM * 2 }}
       >
         {Array.from({ length: REPEATS * count }, (_, i) => values[i % count]).map((item, i) => (

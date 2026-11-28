@@ -21,7 +21,6 @@ describe("the wheel column on a touch screen", () => {
     let tree!: TestRenderer.ReactTestRenderer
     act(() => { tree = TestRenderer.create(<WheelColumn values={VALUES} value={10} onChange={onChange} label="Hour" />) })
     const scroll = tree.root.findByType(ScrollView)
-    act(() => { scroll.props.onScrollBeginDrag() })
     act(() => { scroll.props.onScroll(at(5 * 2 + 1)) })
     act(() => { scroll.props.onScroll(at(5 * 2 + 3)) })
     expect(onChange.mock.calls.map(call => call[0])).toEqual([11, 13])
@@ -33,17 +32,16 @@ describe("the wheel column on a touch screen", () => {
     let tree!: TestRenderer.ReactTestRenderer
     act(() => { tree = TestRenderer.create(<WheelColumn values={VALUES} value={10} onChange={onChange} label="Hour" />) })
     const scroll = tree.root.findByType(ScrollView)
-    act(() => { scroll.props.onScrollBeginDrag() })
     act(() => { scroll.props.onScroll(at(5 * 2 + 2)) })
     act(() => { scroll.props.onScroll(at(5 * 2 + 2)) })
     expect(onChange).toHaveBeenCalledTimes(1)
   })
 
-  it("takes nothing from a scroll that did not start from a touch", () => {
+  it("follows a scroll that comes without any touch event, as in the PWA's browser", () => {
     const onChange = vi.fn()
     let tree!: TestRenderer.ReactTestRenderer
     act(() => { tree = TestRenderer.create(<WheelColumn values={VALUES} value={10} onChange={onChange} label="Hour" />) })
     act(() => { tree.root.findByType(ScrollView).props.onScroll(at(5 * 2 + 3)) })
-    expect(onChange).not.toHaveBeenCalled()
+    expect(onChange).toHaveBeenCalledWith(13)
   })
 })
