@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Modal, Pressable, Text, TouchableOpacity, View } from "react-native"
 import { intraopContinuousMenu, intraopMenuItemOf, intraopPointMenu, type IntraopMenuAction } from "@lospor/core/intraop-menu"
+import { intraopResume, intraopResumeFromStop } from "@lospor/core/intraop-resume"
 import {
   intraopDeleteAsksAboutPair,
   intraopDeleteHere,
@@ -39,6 +40,8 @@ export type CellMenuSheets = {
   changeDose: (cell: ContinuousCell, ts: string) => void
   changeSyringe: (cell: ContinuousCell, ts: string) => void
   switchAgent: (cell: ContinuousCell, ts: string) => void
+  /** A second agent beside the one that runs (10.9.1): the agent sheet, for a new one. */
+  secondAgent: (cell: ContinuousCell, ts: string) => void
   /** Infusion and fluid stops ask for a volume or the pump's total; true when a sheet took it. */
   stopWithData: (cell: ContinuousCell, ts: string) => boolean
   editPoint: (event: LogEvent) => void
@@ -173,10 +176,13 @@ export function useIntraopCellMenu({ log, syncLog, chartStart, startedAt, endedA
       case "plan_change": return sheets.changeDose(cell, ts)
       case "change_syringe": return sheets.changeSyringe(cell, ts)
       case "switch_agent": return sheets.switchAgent(cell, ts)
+      case "second_agent": return sheets.secondAgent(cell, ts)
+      case "resume_from_stop":
       case "resume": {
-        if (!start) return
-        const { id: _id, recordedAt: _recordedAt, ...fields } = start
-        commit([...logRef.current, { ...fields, id: uid(), ts, recordedAt: now().toISOString() }], copy.done.resumed(cell.title, timeOf(ts)))
+        // Core's, as on the web (10.9.1): from now a new start at this cell (a bag with what was left); from the stop, the stop taken away.
+        const resumed = action === "resume" ? intraopResume(logRef.current, cell, ts, now(), uid) : intraopResumeFromStop(logRef.current, cell)
+        if (resumed.ok) commit(resumed.events, action === "resume" ? copy.done.resumed(cell.title, timeOf(ts)) : copy.done.resumedFromStop(cell.title))
+        else showBar(copy.resume[resumed.refusal])
         return
       }
       case "fix_start":
@@ -210,7 +216,7 @@ export function useIntraopCellMenu({ log, syncLog, chartStart, startedAt, endedA
       }
       default:
     }
-  }, [commit, copy, editContext, lastStartOf, now, openWheel, runEventsInCell, sheets, stampAt, timeOf])
+  }, [commit, copy, editContext, lastStartOf, now, openWheel, runEventsInCell, sheets, showBar, stampAt, timeOf])
 
   const runPoint = useCallback((action: IntraopMenuAction, event: LogEvent, title: string) => {
     switch (action) {
@@ -377,6 +383,7 @@ export function cellMenuSheets<I extends { infId: string; tciModel?: unknown }, 
     },
     changeSyringe: (cell, ts) => { const inf = infusion(cell); if (inf) d.openInfusion(inf, ts) },
     switchAgent: (cell, ts) => d.openAgent(ts, cell.key),
+    secondAgent: (_cell, ts) => d.openAgent(ts),
     stopWithData: (cell, ts) => {
       if (cell.kind === "infusion") { const inf = infusion(cell); if (!inf || !inf.tciModel) return false; d.openInfusion(inf, ts); return true }
       if (cell.kind === "fluid") { const fl = fluid(cell); if (!fl || fl.fluidEntryMode === "RATE") return false; d.openFluidEnd(fl, ts); return true }

@@ -510,7 +510,7 @@ export const CLINICAL_STRINGS = {
 
     // Intraop — slot action sheet
     sasSearchEvents:     "Search events...",
-    sasInhaledAgent:     "Inhaled Agent",
+    sasInhaledAgent:     "Inhalational Agent",
     sasStop:             "Stop",
     sasBrowseAllDrugs:   "Browse all drugs ->",
 
@@ -1042,7 +1042,7 @@ export const CLINICAL_STRINGS = {
     trRowDrug:           "Drug",
     trRowInfusion:       "Infusion",
     trRowFluid:          "Fluid",
-    trRowAgent:          "Agent",
+    trRowAgent:          "Inh. Agent",
     trRowGasActive:      "Gas",
     trRowLabs:           "Labs",
     labsLatestDraw:      "Latest draw",
@@ -1287,7 +1287,7 @@ export const CLINICAL_STRINGS = {
     summaryAirwayDevice: "Airway",
     summaryAirwayTools:  "Airway tools",
     summaryVentilation:  "Ventilation",
-    summaryAgent:        "Agent",
+    summaryAgent:        "Inhalational Agent",
     summaryDuration:     "Duration",
     summaryDate:         "Date",
     summaryMonitoring:   "Monitoring",
@@ -1999,7 +1999,7 @@ export const CLINICAL_STRINGS = {
 
     // Intraop — slot action sheet
     sasSearchEvents:     "Търсене на събития...",
-    sasInhaledAgent:     "Инхалационен агент",
+    sasInhaledAgent:     "Инхалационен анестетик",
     sasStop:             "Спри",
     sasBrowseAllDrugs:   "Преглед на всички медикаменти ->",
 
@@ -2529,7 +2529,7 @@ export const CLINICAL_STRINGS = {
     trRowDrug:           "Медикамент",
     trRowInfusion:       "Инфузия",
     trRowFluid:          "Течност",
-    trRowAgent:          "Агент",
+    trRowAgent:          "Инх. анестетик",
     trRowGasActive:      "Газ",
     trRowLabs:           "Изследвания",
     labsLatestDraw:      "Последно вземане",
@@ -2774,7 +2774,7 @@ export const CLINICAL_STRINGS = {
     summaryAirwayDevice: "Дихателен път",
     summaryAirwayTools:  "Инструменти",
     summaryVentilation:  "Вентилация",
-    summaryAgent:        "Летлив агент",
+    summaryAgent:        "Инхалационен анестетик",
     summaryDuration:     "Продължителност",
     summaryDate:         "Дата",
     summaryMonitoring:   "Мониториране",
