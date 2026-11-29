@@ -8,7 +8,7 @@ import { expectSaved, newStartedCase, openStartRow, savedChart } from "./intraop
 async function startSevoflurane(page: import("@playwright/test").Page, request: import("@playwright/test").APIRequestContext) {
   const session = await newStartedCase(page, request)
   await openStartRow(page, session.rowTime)
-  await page.getByText("Agent", { exact: true }).first().click()
+  await page.getByText("Inh. Agent", { exact: true }).first().click()
   await page.getByText("Sevoflurane", { exact: true }).click()
   await page.getByText("2.5", { exact: true }).click()
   await page.getByText("Start Sevoflurane", { exact: true }).click()

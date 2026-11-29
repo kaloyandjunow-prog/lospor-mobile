@@ -25,7 +25,7 @@ test.describe("things that keep running on the timetable", () => {
   test("a volatile agent is started from the sheet and reaches the server", async ({ page, request }) => {
     const session = await newStartedCase(page, request)
     await openStartRow(page, session.rowTime)
-    await page.getByText("Agent", { exact: true }).first().click()
+    await page.getByText("Inh. Agent", { exact: true }).first().click()
     await page.getByText("Sevoflurane", { exact: true }).click()
     // The concentration starts at 0 and Start needs a value: pick the 2.5 quick button.
     await page.getByText("2.5", { exact: true }).click()

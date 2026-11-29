@@ -14,7 +14,7 @@ test.describe("the intraop timetable", () => {
     const session = await newStartedCase(page, request)
     await openStartRow(page, session.rowTime)
     await expect(page.getByText("Anaesthesia start", { exact: true }).first()).toBeVisible()
-    for (const pill of ["Vitals", "Drug", "Infusion", "Fluid", "Agent", "Labs", "Event"]) {
+    for (const pill of ["Vitals", "Drug", "Infusion", "Fluid", "Inh. Agent", "Labs", "Event"]) {
       await expect(page.getByText(pill, { exact: true }).first()).toBeVisible()
     }
     await expectSaved(request, session, /Anaesthesia start/, "the start event never reached the server")
