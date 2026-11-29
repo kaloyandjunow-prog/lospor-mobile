@@ -1,10 +1,10 @@
 import { editDoseInCell } from "@/lib/dose-change-in-cell"
 import * as Haptics from "expo-haptics"
 import { serverNow } from "@/lib/server-clock"
-import { useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
+import { useEffect, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
 
 import type { TimetableData } from "@/components/IntraopTimetable"
-import { autosaveManager } from "@/lib/autosave-manager"
+import { autosaveManager, onEventRefused } from "@/lib/autosave-manager"
 import { eventsToTimetable, roundDown5Min } from "@/lib/intraop-projection"
 import {
   loadPendingIntraopEvents,
@@ -22,7 +22,7 @@ import { notify } from "@/lib/notify"
 import { formatMessage } from "@/i18n/locale"
 import { usePreferences } from "@/lib/preferences-context"
 import { resolveRowStamp, type RowStamp } from "@/lib/intraop-stamp"
-import { timelineRefusalMessageKey } from "@/lib/intraop-timeline-refusal"
+import { timelineCodeMessageKey, timelineRefusalMessageKey } from "@/lib/intraop-timeline-refusal"
 import {
   intraopCascadeDeleteIds,
   newIntraopTimelineIssues,
@@ -81,6 +81,20 @@ export function useIntraopEventPersistence({
   const [undoEv, setUndoEv] = useState<LogEvent | null>(null)
   // What a clinician's last delete took off the chart, for its Undo (9.14.2).
   const [removedEvents, setRemovedEvents] = useState<LogEvent[] | null>(null)
+
+  // The server refused an entry by a timeline rule (10.9.0): the clinician is told why in a dialog, and the entry leaves the
+  // chart, as on the web. A refusal for another reason stays in the refused list above the chart.
+  useEffect(() => onEventRefused(({ caseId: refusedCase, eventId, code }) => {
+    if (refusedCase !== caseId) return
+    const key = timelineCodeMessageKey(code)
+    if (!key) return
+    notify(tc("refusedTitle"), tc(key))
+    const next = logRef.current.filter(event => event.id !== eventId)
+    if (next.length === logRef.current.length) return
+    logRef.current = next
+    setLog(next)
+    if (startRef.current) setTimetable(eventsToTimetable(next, roundDown5Min(startRef.current), serverNow(), endedAtRef?.current))
+  }), [caseId, endedAtRef, logRef, setLog, setTimetable, startRef, tc])
 
   function seedLegacyRevision(): void {
     if (

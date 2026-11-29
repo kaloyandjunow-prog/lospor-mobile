@@ -28,6 +28,7 @@ vi.mock("@/lib/autosave-manager", () => ({
     eventMutations: { load: async () => [] },
     getState: () => ({ status: "saved" }),
   },
+  onEventRefused: () => () => {},
 }))
 
 import type { LogEvent } from "@/lib/intraop-log-event"

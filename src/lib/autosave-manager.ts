@@ -147,6 +147,23 @@ function isNetworkError(error: unknown): boolean {
     || (error instanceof ApiError && error.code === "NETWORK")
 }
 
+/** The server refused an entry by a timeline rule (10.9.0): who listens says so to the clinician. */
+export type EventRefusal = { caseId: string; eventId: string; code: string | null }
+const refusalListeners = new Set<(refusal: EventRefusal) => void>()
+
+function noteRefusal(caseId: string, eventId: string, status: number, body: unknown): void {
+  if (status !== 400) return
+  const code = body && typeof body === "object" && typeof (body as { code?: unknown }).code === "string" ? (body as { code: string }).code : null
+  for (const listener of refusalListeners) {
+    try { listener({ caseId, eventId, code }) } catch { /* the dialog cannot break saving */ }
+  }
+}
+
+export function onEventRefused(listener: (refusal: EventRefusal) => void): () => void {
+  refusalListeners.add(listener)
+  return () => { refusalListeners.delete(listener) }
+}
+
 async function mutationRequest(operation: EventMutation, revision: SectionRevision) {
   const batch = operation.kind === "event.batch"
   const headers: Record<string, string> = {
@@ -173,6 +190,7 @@ async function mutationRequest(operation: EventMutation, revision: SectionRevisi
     intraopUpdatedAt?: unknown
     serverVersion?: { revision?: unknown; updatedAt?: unknown }
   }
+  noteRefusal(operation.caseId, operation.eventId, response.status, body)
   const acknowledged =
     typeof body.intraopRevision === "number" ? body.intraopRevision :
     typeof body.intraopUpdatedAt === "string" ? body.intraopUpdatedAt :
@@ -231,6 +249,7 @@ export const autosaveManager = createAutosaveManager({
         intraopUpdatedAt?: unknown
         serverVersion?: { revision?: unknown; updatedAt?: unknown }
       }
+      noteRefusal(caseId, String(event.id ?? ""), response.status, body)
       return {
         ok: response.ok,
         status: response.status,

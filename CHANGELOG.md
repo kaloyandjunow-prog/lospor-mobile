@@ -30,6 +30,8 @@ Released with Core and API 10.9.0. The PWA's time entry becomes the web's wheel 
 
 ### Fixed
 
+- **An entry the server refuses by a timeline rule** is said in a dialog ("Not saved: this is before the start of the case."),
+  and the entry leaves the chart, as on the web; it used to stay on the chart and appear only in the refused list.
 - **A new case starts in the hospital's time zone** where the deployment declares one (Hospital), read once at start and kept on
   the device for a start without a network; a case keeps the zone it was started in; serverless is unchanged.
 - **Now comes from the server clock** (`serverNow`), not the phone's: Start at, the Time tab's now, the suggestion sheets, airway

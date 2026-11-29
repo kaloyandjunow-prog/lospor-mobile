@@ -25,6 +25,7 @@ vi.mock("@/lib/autosave-manager", async () => {
   }
   const reply = (ok = true) => ({ ok, status: ok ? 200 : 503, revision: 1 })
   return {
+    onEventRefused: () => () => {},
     autosaveManager: createAutosaveManager({
       outbox: { kv, sendPatch: vi.fn(), classifyError: () => ({ kind: "network" }) },
       pendingEvents: {
