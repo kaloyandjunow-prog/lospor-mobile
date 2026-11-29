@@ -6,6 +6,10 @@ Released with Core and API 10.9.0. The PWA's time entry becomes the web's wheel 
 
 ### Added
 
+- **Who is on a case, on the dashboard row**: the doctor, then the anaesthesia nurses, as on the web.
+- **No box to type a time in**: the time wheel's own field is gone, and the airway and vascular cards' "Pick" time is the
+  wheel too. In the PWA, digits typed on a keyboard while a wheel is open turn it (2243 sets 22:43), as on the web.
+
 - **The End case and Start at sheets use the wheel**, the same as the web, instead of a typed HH:MM. A case started 12 hours back or
   more opens the End case sheet by itself, on a given end, asking whether the case has ended and showing its duration; closing it
   leaves the case running. The End button says "End case" (it used to say "Continue to Postoperative", which read as if the sheet

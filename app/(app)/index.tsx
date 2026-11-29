@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { caseTeamLabel } from "@lospor/core/case-team"
 import { assignTheatreFromMenu, nurseFacts, takeCase, useViewerIsNurse } from "@/lib/dashboard-menu-actions"
 import { CaseMenuButton } from "@/components/dashboard/CaseMenuButton"
 import { ActivityIndicator, Animated, FlatList, RefreshControl, Text, TouchableOpacity, View } from "react-native"
@@ -490,7 +491,12 @@ export default function DashboardScreen() {
               <Text style={{ color: colors.primary, fontSize: 12, fontWeight: "800" }} numberOfLines={1}>{item.theatre.name}</Text>
             </View>
           ) : null}
-          {item.user?.name ? <Text style={{ color: colors.textMuted, fontSize: 12 }}>{item.user.name}</Text> : null}
+          {(() => {
+            // Who is on the case: the doctor, then the anaesthesia nurses (10.9.0).
+            const nurses = ((item as { nurses?: { user?: { name?: string | null } | null }[] }).nurses ?? []).map(nurse => nurse.user?.name)
+            const team = caseTeamLabel(item.user?.name, nurses, language === "bg" ? "bg" : "en")
+            return team ? <Text testID="case-row-team" style={{ color: colors.textMuted, fontSize: 12 }} numberOfLines={1}>{team}</Text> : null
+          })()}
           <Text style={{ color: colors.textMuted, fontSize: 12, fontVariant: ["tabular-nums"] }}>{item.caseCode}</Text>
         </View>
       </TouchableOpacity>

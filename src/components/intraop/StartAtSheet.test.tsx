@@ -5,6 +5,23 @@ import { render } from "@/test/render"
 import { StartAtSheet } from "./StartAtSheet"
 import { startInstantForEntry } from "@/lib/intraop-timing"
 
+// 10.9.0: the wheels have no box to type in; a test turns them as a finger does.
+type Tree = { root: { findAll: (match: (node: { type: unknown; props: Record<string, unknown> }) => boolean) => { props: Record<string, unknown> }[] } }
+function wheelColumn(tree: Tree, id: string) {
+  return tree.root.findAll(node => node.props?.testID === id && typeof node.type !== "string" && typeof node.props.onChange === "function")[0]!
+}
+function setWheel(tree: Tree, digits: string) {
+  const hour = Number(digits.slice(0, 2))
+  const minute = Number(digits.slice(2, 4))
+  act(() => { (wheelColumn(tree, "time-wheel-hours").props.onChange as (value: number) => void)(hour) })
+  act(() => { (wheelColumn(tree, "time-wheel-minutes").props.onChange as (value: number) => void)(minute) })
+}
+function wheelTime(tree: Tree): string {
+  const two = (value: unknown) => String(value).padStart(2, "0")
+  return `${two(wheelColumn(tree, "time-wheel-hours").props.value)}:${two(wheelColumn(tree, "time-wheel-minutes").props.value)}`
+}
+
+
 vi.mock("@/lib/preferences-context", () => ({ usePreferences: () => ({ language: "en", tc: (key: string) => key }) }))
 vi.mock("@/theme/shade", () => ({ useShade: () => (hex: string) => hex }))
 vi.mock("@/theme/colors", () => ({ colors: {}, useShade: () => (hex: string) => hex }))
@@ -57,9 +74,11 @@ describe("the time of the Start at sheet (10.9.0)", () => {
     expect(find(tree, "time-wheel-hours")).toBeDefined()
     expect(find(tree, "time-wheel-minutes")).toBeDefined()
     // The wheel's own field shows the time; a typed 0945 reaches the caller as 09:45.
-    expect(find(tree, "time-wheel-typed")!.props.value).toBe("08:30")
-    act(() => { find(tree, "time-wheel-typed")!.props.onChangeText("0945") })
-    expect(onChange).toHaveBeenCalledWith("09:45")
+    expect(wheelTime(tree as never)).toBe("08:30")
+    setWheel(tree as never, "0945")
+    // Each wheel gives the time it makes with the other as it stands (the sheet is held by its caller).
+    expect(onChange).toHaveBeenCalledWith("09:30")
+    expect(onChange).toHaveBeenCalledWith("08:45")
   })
 })
 

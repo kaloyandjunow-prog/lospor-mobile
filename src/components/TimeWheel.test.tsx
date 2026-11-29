@@ -45,3 +45,16 @@ describe("the wheel column on a touch screen", () => {
     expect(onChange).toHaveBeenCalledWith(13)
   })
 })
+
+describe("digits typed on a keyboard turn the wheels (10.9.0)", () => {
+  it("adds digits, takes one back with Backspace, and begins a new time after a pause", async () => {
+    const { typedTimeStep } = await import("./TimeWheel")
+    let state = { digits: "", at: 0 }
+    for (const key of "2243") state = typedTimeStep(state, key, 10_000)!
+    expect(state.digits).toBe("2243")
+    state = typedTimeStep(state, "Backspace", 10_100)!
+    expect(state.digits).toBe("224")
+    expect(typedTimeStep(state, "a", 10_200)).toBeNull()
+    expect(typedTimeStep(state, "0", 20_000)!.digits).toBe("0")
+  })
+})
