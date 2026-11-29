@@ -1,5 +1,61 @@
 # Changelog - LOSPOR Mobile
 
+## [10.9.0] - 2026-11-29
+
+Released with Core and API 10.9.0. The PWA's time entry becomes the web's wheel everywhere, and a case can be charted afterwards.
+
+### Added
+
+- **Who is on a case, on the dashboard row**: the doctor, then the anaesthesia nurses, as on the web.
+- **No box to type a time in**: the time wheel's own field is gone, and the airway and vascular cards' "Pick" time is the
+  wheel too. In the PWA, digits typed on a keyboard while a wheel is open turn it (2243 sets 22:43), as on the web.
+
+- **The End case and Start at sheets use the wheel**, the same as the web, instead of a typed HH:MM. A case started 12 hours back or
+  more opens the End case sheet by itself, on a given end, asking whether the case has ended and showing its duration; closing it
+  leaves the case running. The End button says "End case" (it used to say "Continue to Postoperative", which read as if the sheet
+  went on to the postoperative form; "Continue to postoperative" stays in the footer).
+- **End case opens while something is still running**, or a planned entry or a stop entered ahead is still open: the sheet is where
+  those are answered, so they no longer keep it closed (they still block leaving intraop until answered). The End case sheet ends
+  the case now or at a time already past; a planned end after now is set on the Time tab, as the web's end chip sets one.
+- An event edit to a time that belongs to no day of the case is refused in words and the editor stays open, instead of closing as
+  if it were saved; the time follows the case's own start even when suggestions are off.
+- **The wheel chooses while it scrolls**, with a haptic tick for each value, and coasts further after a flick. In the browser the touch
+  drag events never fire, so the column follows every scroll and counts as at rest after a moment.
+- **A time typed on a card, in the context link sheet and in an event edit** is the first such time at or after the case start
+  (`instantWithinCase`), so a case across midnight keeps its order.
+- **A field being typed in goes to the middle above the keyboard** (PWA), including in sheets, with room added below a field near the
+  end of its container and removed again when it is left.
+- Something still running at the case end is worded on the phone, in the readiness card and the finalisation message.
+
+### Changed
+
+- The chart's columns stop growing with the clock 48 hours after the start for an open case; an entry charted later still gives it
+  its length.
+
+### Fixed
+
+- **Review fixes:** a refused edit or batch is no longer deleted on the phone (the server still holds it, and the live refresh
+  brings it back); a refused new entry leaves the chart and no longer shows as running; an edited time is the moment nearest the
+  entry's own, so a case longer than a day never moves an entry back a day; Start at opens on now in the hospital's zone; the
+  End case sheet opened by a start 12 hours back passes the same check as the End case button, opens once the Start sheet has
+  gone (iOS), and an end at the start itself is no end; the hospital's zone is asked for again after a missed first answer
+  and when the app comes back to the front; the room added below a field near the end never grows past the screen.
+- **An arrest dose whose time is changed by hand is exact**: the editor takes away its approximate mark (≈), so a later ROSC or
+  Death does not move it again.
+- **An entry the server refuses by a timeline rule** is said in a dialog ("Not saved: this is before the start of the case."),
+  and the entry leaves the chart, as on the web; it used to stay on the chart and appear only in the refused list.
+- **A new case starts in the hospital's time zone** where the deployment declares one (Hospital), read once at start and kept on
+  the device for a start without a network; a case keeps the zone it was started in; serverless is unchanged.
+- **Now comes from the server clock** (`serverNow`), not the phone's: Start at, the Time tab's now, the suggestion sheets, airway
+  charting, the totals and the End case fluid volume; Start at opens on now in the case zone.
+- **The event editor opens on the entry's time in the case zone**, not the phone's.
+- **A typed lab value with a comma** ("5,8") is 5.8 in the manual lab list: it was read as 5, and a high potassium lost its flag.
+
+### Tests
+
+- End case sheet (asked, duration, no end in the future, wheel), what keeps End case from opening, Start at sheet (wheel), the wheel (follows scroll, rests on a timer),
+  context link time, event edit times, chart columns bound, the finalisation message for a running item; the typed digits on the wheels (`typedTimeStep`); the airway and vascular cards' Pick time on the wheel (`SmartPanelsPickTime.test.tsx`).
+
 ## [10.8.0] - 2026-11-23
 
 Released with Core and API 10.8.0.

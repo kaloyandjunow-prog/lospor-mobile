@@ -7,6 +7,7 @@ import type { VascularLine } from "@lospor/core/vascular-access-lines"
 import type { usePhoneAirwayExchange } from "@/lib/use-phone-airway-exchange"
 import type { usePhoneAirwaySmart, usePhoneVascularSmart } from "./use-phone-smart-airway-vascular"
 import type { usePhoneVascularEvents } from "@/lib/use-phone-vascular-smart"
+import { serverNow } from "@/lib/server-clock"
 
 type Exchange = ReturnType<typeof usePhoneAirwayExchange>
 
@@ -50,8 +51,8 @@ export function IntraopSmartSheets({ isWatching, tc, vascularEvents, vascularCas
           onSave={next => {
             const dialog = airwayExchange.dialog
             const complication = dialog?.complication
-            const at = airwayExchange.dialog?.at ?? new Date().toISOString()
-            const cardEvent = complication ? cardEventOps(complication as never, "Reintubation", "reintubate", at, new Date().toISOString()).add[0] : null
+            const at = airwayExchange.dialog?.at ?? serverNow().toISOString()
+            const cardEvent = complication ? cardEventOps(complication as never, "Reintubation", "reintubate", at, serverNow().toISOString()).add[0] : null
             saveAirwayEntries(next, cardEvent ? {
               id: cardEvent.id,
               label: cardEvent.label ?? "Reintubation",

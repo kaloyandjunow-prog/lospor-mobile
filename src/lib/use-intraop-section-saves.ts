@@ -1,4 +1,5 @@
 import { useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import type { VascularEntry } from "@/lib/intraop-types"
 import type { MonitoringOption } from "@/lib/intraop-option-mappers"
 import { buildMonitoringSelectionPatch, buildTechniqueMonitoringUpdate } from "@/lib/intraop-monitoring-defaults"
@@ -10,8 +11,8 @@ import {
   endInstantForWallClock,
   isValidTimeZone,
   monthYearOf,
-  resolvedTimeZone,
 } from "@lospor/core/intraop-time"
+import { serverNow } from "@/lib/server-clock"
 
 type CaseInfoState = {
   caseCode: string
@@ -67,17 +68,13 @@ export function useIntraopSectionSaves({
     setTimingSaving(true)
     setFieldSaveError(error => error === "timing" ? null : error)
     try {
-      const zone = isValidTimeZone(overrides.timezone)
-        ? overrides.timezone
-        : isValidTimeZone(caseTimezone)
-          ? caseTimezone
-          : resolvedTimeZone()
+      const zone = clinicalTimeZone(isValidTimeZone(overrides.timezone) ? overrides.timezone : caseTimezone)
       const enriched: IntraopTimingOverrides = { ...overrides }
 
       if ("startTime" in overrides && overrides.startTime && !overrides.startedAt && zone) {
         // Left at today, a start time keeps the old rule (ahead of now means
         // yesterday); a stepped date places the time on that date.
-        const instant = startInstantForEntry(new Date(), overrides.startTime, overrides.startDayKey, zone)
+        const instant = startInstantForEntry(serverNow(), overrides.startTime, overrides.startDayKey, zone)
         const timing = instant ? buildIntraopStartTiming(instant, zone) : null
         const monthYear = instant ? monthYearOf(instant, zone) : null
         if (timing) Object.assign(enriched, timing, monthYear ? { monthYear } : {})

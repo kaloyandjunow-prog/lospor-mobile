@@ -229,4 +229,22 @@ describe("pickVitalsForColumn — carry-forward and change-not-add", () => {
   it("returns nothing when the case has no start anchor", () => {
     expect(pickVitalsForColumn([v0, v2], null, at(20))).toEqual({})
   })
+
+  it("does not stretch an open case's columns past 48 hours from its start by the clock alone (10.9.0)", () => {
+    const start = new Date("2026-11-26T12:00:00.000Z")
+    const now = new Date("2026-11-29T12:00:00.000Z")
+    const state = loadedTimetableStateFromLog([{ id: "s", ts: start.toISOString(), type: "clinical_event", label: "Anaesthesia start" } as never], now, start, null)
+    expect(state.columnCount).toBe(48 * 12 + 12)
+  })
+
+  it("goes on to an entry charted later in such a case", () => {
+    const start = new Date("2026-11-26T12:00:00.000Z")
+    const now = new Date("2026-11-29T12:00:00.000Z")
+    const later = new Date("2026-11-28T20:00:00.000Z")
+    const state = loadedTimetableStateFromLog([
+      { id: "s", ts: start.toISOString(), type: "clinical_event", label: "Anaesthesia start" } as never,
+      { id: "d", ts: later.toISOString(), type: "drug", name: "Fentanyl", dose: "100", unit: "mcg" } as never,
+    ], now, start, null)
+    expect(state.columnCount).toBe(Math.ceil((later.getTime() - start.getTime()) / (5 * 60_000)) + 12)
+  })
 })

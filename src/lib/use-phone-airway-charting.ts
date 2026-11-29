@@ -6,6 +6,7 @@ import { clinicalRelationForEventLabel } from "@lospor/core/intraop-automation-a
 import { notify } from "@/lib/notify"
 import type { LogEvent } from "@/lib/intraop-log-event"
 import type { SaveIntraopEvent } from "@/lib/intraop-stamp"
+import { serverNow } from "@/lib/server-clock"
 
 export const AIRWAY_EVENT_COLORS: Record<string, string> = {
   Intubated: "#6366f1", Reintubation: "#f97316", "LMA in": "#6366f1", "DLT placed": "#6366f1", "Airway exchange": "#f97316",
@@ -53,7 +54,7 @@ export function usePhoneAirwayCharting({ log, save, startRef, syncLog, tc }: {
     }, event.ts)
   }, [log, save])
   const chartLegacyAirwayDevice = useCallback((device: string, previousDevices: readonly string[], airwayPatch: Record<string, unknown>) => {
-    const insertedAt = resolveAirwayTime("start", { startedAt: startRef.current?.toISOString() ?? null, now: new Date().toISOString() })
+    const insertedAt = resolveAirwayTime("start", { startedAt: startRef.current?.toISOString() ?? null, now: serverNow().toISOString() })
     if (!insertedAt) {
       pendingLegacyAirwayEventsRef.current.set(device, { previousDevices: [...previousDevices], airwayPatch: { ...airwayPatch } })
       notify(say("errorLabel"), say("airwayMissingStart"))

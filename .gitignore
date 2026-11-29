@@ -79,3 +79,12 @@ coverage/
 
 # Vercel project link (organisation and project ids)
 .vercel
+
+# Local agent instructions and plans stay out of the repository
+AGENTS.md
+
+# Local agent instructions and plans stay out of the repository
+CLAUDE.md
+
+# Local agent instructions and plans stay out of the repository
+RELEASE_PLAN.md

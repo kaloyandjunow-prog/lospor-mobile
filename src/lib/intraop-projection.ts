@@ -1,4 +1,5 @@
 import type { TimetableData } from "@/components/IntraopTimetable"
+import { intraopClockSpanEnd } from "@lospor/core/intraop-commands"
 import { serverNow } from "@/lib/server-clock"
 import type { LogEvent } from "@/lib/intraop-log-event"
 import {
@@ -125,13 +126,21 @@ export function loadedTimetableStateFromLog(
   // 31-minute case reopened two days later (1.4.13 appliance test).
   const clock = endedAt ?? now
   const elapsedMs = Math.max(0, clock.getTime() - startDate.getTime())
+  // An open case is drawn to now, but the clock alone stops stretching the chart 48 hours after the start (10.9.0): a case charted
+  // afterwards from days back does not draw hundreds of empty columns. An entry charted later still gives it its length.
+  let latestEntry: number | null = null
+  for (const event of log) {
+    const at = new Date(event.ts).getTime()
+    if (Number.isFinite(at) && at <= now.getTime() && (latestEntry == null || at > latestEntry)) latestEntry = at
+  }
+  const chartSpanEnd = endedAt ? clock.getTime() : intraopClockSpanEnd(startDate, now, latestEntry)
   return {
     startDate,
     elapsedMs,
     timetable: log.length > 0 ? eventsToTimetable(log, roundedStart, now, endedAt) : null,
     columnCount: Math.max(
       12,
-      Math.ceil(Math.max(0, clock.getTime() - roundedStart.getTime()) / INTRAOP_COLUMN_MS) + 12,
+      Math.ceil(Math.max(0, chartSpanEnd - roundedStart.getTime()) / INTRAOP_COLUMN_MS) + 12,
     ),
   }
 }

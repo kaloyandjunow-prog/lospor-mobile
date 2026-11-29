@@ -526,6 +526,8 @@ export const CLINICAL_STRINGS = {
     timelineAlreadyRunning: "This is already running.",
     timelineFutureVital: "Vitals cannot be recorded in the future.",
     timelineOutsideCase: "This falls outside the case start and end.",
+    timelineBeforeCaseStart: "Not saved: this is before the start of the case.",
+    timelineAfterCaseEnd: "Not saved: this is after the end of the case.",
     agentSwitchTitle: "{name} is running",
     agentSwitchFrom: "Switch: stop {name}",
     agentRunBoth: "Run both",
@@ -815,6 +817,8 @@ export const CLINICAL_STRINGS = {
     endCaseNow: "End now",
     endCaseAt: "End at…",
     endCaseAtLabel: "Actual end",
+    endCaseAsked: "This case started 12 hours or more ago. Has it ended? Give its end, or close this to leave it running.",
+    endCaseDuration: "Duration",
     endCaseAtBeforeStart: "The end cannot be before the start.",
     endCaseAtFuture: "The end cannot be in the future.",
     endCorrectionTitle: "Why is the end being changed?",
@@ -994,6 +998,7 @@ export const CLINICAL_STRINGS = {
     finalizeMissingEndTime: "The case has not been ended — record the end time first",
     finalizeEntriesAfterEnd: "There are chart entries after the case end — move or remove them",
     finalizeUnconfirmedStops: "An infusion stop has not been confirmed — confirm it on the chart",
+    finalizeRunningAtEnd: "Something was still running at the end of the case — stop it or mark it as continuing, with End case",
 
     // Intraop — drug/infusion sheets (shared)
     dsBrowseDrugs:       "Browse drugs",
@@ -2010,6 +2015,8 @@ export const CLINICAL_STRINGS = {
     timelineAlreadyRunning: "Това вече тече.",
     timelineFutureVital: "Жизнените показатели не могат да се записват в бъдещето.",
     timelineOutsideCase: "Това е извън началото и края на случая.",
+    timelineBeforeCaseStart: "Не е записано: това е преди началото на случая.",
+    timelineAfterCaseEnd: "Не е записано: това е след края на случая.",
     agentSwitchTitle: "{name} тече",
     agentSwitchFrom: "Смяна: спрете {name}",
     agentRunBoth: "И двата",
@@ -2297,6 +2304,8 @@ export const CLINICAL_STRINGS = {
     endCaseNow: "Край сега",
     endCaseAt: "Край в…",
     endCaseAtLabel: "Действителен край",
+    endCaseAsked: "Случаят е започнал преди 12 или повече часа. Приключил ли е? Задайте край или затворете, за да остане отворен.",
+    endCaseDuration: "Продължителност",
     endCaseAtBeforeStart: "Краят не може да е преди началото.",
     endCaseAtFuture: "Краят не може да е в бъдещето.",
     endCorrectionTitle: "Защо се променя краят?",
@@ -2476,6 +2485,7 @@ export const CLINICAL_STRINGS = {
     finalizeMissingEndTime: "Случаят не е приключен — първо запишете крайния час",
     finalizeEntriesAfterEnd: "Има записи след края на случая — преместете ги или ги изтрийте",
     finalizeUnconfirmedStops: "Спирането на инфузия не е потвърдено — потвърдете го в картата",
+    finalizeRunningAtEnd: "В края на случая нещо още тече — спрете го или го отбележете като продължаващо с „Приключи случая“",
 
     // Intraop — drug/infusion sheets (shared)
     dsBrowseDrugs:       "Преглед на медикаменти",

@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react"
-import { Text, TextInput, TouchableOpacity, View } from "react-native"
+import { Text, TouchableOpacity, View } from "react-native"
+import { TimeWheelField } from "@/components/TimeWheel"
+import { CELL_MENU_COPY } from "@/lib/intraop-cell-menu-copy"
 import { airwayPrimaryConflict, airwayDevicesInUse, hasActiveTrachealTube, type AirwayDeviceEntry, type AirwayExchangeReason } from "@lospor/core/airway-device-entries"
 import {
   addAirwayDevice,
@@ -57,7 +59,9 @@ export function AirwaySmartPanel({
   onClose: () => void
 }) {
   const shade = useShade()
-  const { tc } = usePreferences()
+  const { tc, language } = usePreferences()
+  const menuCopy = CELL_MENU_COPY[language === "bg" ? "bg" : "en"]
+  const wheelLabels = { ...menuCopy.wheel, cancel: menuCopy.cancel, confirm: menuCopy.confirm }
   const suggested = useMemo(() => suggestedAirwayDetails(request.device, patient) as Details, [request.device, patient])
   const asks = airwayAsks(request.device)
   const [details, setDetails] = useState<Details>(suggested)
@@ -167,8 +171,8 @@ export function AirwaySmartPanel({
         <TouchableOpacity testID="airway-smart-time-now" style={pill(choice === "now")} onPress={() => setChoice("now")}><Text style={pillText(choice === "now")}>{fill("asmNow", now())}</Text></TouchableOpacity>
         <TouchableOpacity testID="airway-smart-time-pick" style={pill(choice === "pick")} onPress={() => setChoice("pick")}><Text style={pillText(choice === "pick")}>{tc("asmPick")}</Text></TouchableOpacity>
         {choice === "pick" ? (
-          <TextInput testID="airway-smart-time-input" value={picked} onChangeText={setPicked} placeholder="HH:MM" placeholderTextColor={shade("#64748b")} keyboardType="numbers-and-punctuation" maxLength={5}
-            style={{ minWidth: 90, minHeight: 44, borderWidth: 1, borderColor: shade("#334155"), borderRadius: 10, color: shade("#f8fafc"), paddingHorizontal: 10 }} />
+          // 10.9.0: the wheel, as every time in the PWA; never a box to type in.
+          <TimeWheelField testID="airway-smart-time-input" value={picked} placeholder="HH:MM" onCommit={setPicked} labels={wheelLabels} />
         ) : null}
       </View>
 

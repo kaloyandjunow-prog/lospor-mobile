@@ -2,7 +2,8 @@ import { useMemo, useState } from "react"
 import { Text, TextInput, TouchableOpacity, View } from "react-native"
 import { contextLinkAnswerOps, type ContextLinkAnswer } from "@lospor/core/intraop-suggestions"
 import { airwayDeviceEntriesOf, airwayPrimaryConflict, isPrimaryAirwayDevice } from "@lospor/core/airway-device-entries"
-import { instantFromLocalTime, isValidTimeZone, localTimeOf } from "@lospor/core/intraop-time"
+import { isValidTimeZone, localTimeOf } from "@lospor/core/intraop-time"
+import { contextLinkInstant } from "@/lib/context-link-time"
 import { techniqueHasSide, type TechniqueSide } from "@lospor/core/technique-smart"
 import type { IntraopAttention } from "@/lib/use-intraop-attention"
 import { usePreferences } from "@/lib/preferences-context"
@@ -33,20 +34,7 @@ export function ContextLinkSheet({ entry, attention, sheets, onClose }: {
     const zone = link?.timeZone && isValidTimeZone(link.timeZone) ? link.timeZone : null
     return (zone && localTimeOf(instant, zone)) ?? instant.toISOString().slice(11, 16)
   })
-  const at = useMemo(() => {
-    if (!link) return null
-    const base = new Date(link.suggestedAt)
-    const match = /^(\d{1,2}):(\d{2})$/.exec(time.trim())
-    if (!match) return null
-    const hours = Number(match[1])
-    const minutes = Number(match[2])
-    if (hours > 23 || minutes > 59) return null
-    const zone = link.timeZone && isValidTimeZone(link.timeZone) ? link.timeZone : null
-    const zoned = zone ? instantFromLocalTime(base, `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`, zone) : null
-    if (zoned) return zoned.toISOString()
-    base.setHours(hours, minutes, 0, 0)
-    return Number.isFinite(base.getTime()) ? base.toISOString() : null
-  }, [link, time])
+  const at = useMemo(() => (link ? contextLinkInstant(link, time, new Date(sheets.nowIso())) : null), [link, time, sheets])
   if (!link) return null
   const lang = language === "bg" ? "bg" : "en"
   const button = { minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: shade("#475569"), backgroundColor: shade("#1c1c1c"), justifyContent: "center" as const }

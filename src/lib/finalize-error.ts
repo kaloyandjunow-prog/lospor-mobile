@@ -9,6 +9,7 @@ const FINALIZATION_MESSAGE_KEYS: Record<FinalizationErrorKind, ClinicalStringKey
   missing_end_time: "finalizeMissingEndTime",
   entries_after_case_end: "finalizeEntriesAfterEnd",
   unconfirmed_stops: "finalizeUnconfirmedStops",
+  running_at_case_end: "finalizeRunningAtEnd",
   missing_technique: "finalizeMissingTechnique",
   missing_postop: "finalizeMissingPostop",
   missing_aldrete: "finalizeMissingAldrete",

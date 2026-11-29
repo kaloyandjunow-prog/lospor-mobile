@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { assignTheatreFromMenu, nurseFacts, takeCase, useViewerIsNurse } from "@/lib/dashboard-menu-actions"
-import { CaseMenuButton } from "@/components/dashboard/CaseMenuButton"
+import { CaseMenuButton, CaseTeamText } from "@/components/dashboard/CaseMenuButton"
 import { ActivityIndicator, Animated, FlatList, RefreshControl, Text, TouchableOpacity, View } from "react-native"
 import { Stack, useRouter, type Href } from "expo-router"
 import { ApiError, apiFetch, apiJson } from "@/lib/api"
@@ -490,7 +490,7 @@ export default function DashboardScreen() {
               <Text style={{ color: colors.primary, fontSize: 12, fontWeight: "800" }} numberOfLines={1}>{item.theatre.name}</Text>
             </View>
           ) : null}
-          {item.user?.name ? <Text style={{ color: colors.textMuted, fontSize: 12 }}>{item.user.name}</Text> : null}
+          <CaseTeamText doctor={item.user?.name} nurses={(item as { nurses?: { user?: { name?: string | null } | null }[] }).nurses} language={language} />
           <Text style={{ color: colors.textMuted, fontSize: 12, fontVariant: ["tabular-nums"] }}>{item.caseCode}</Text>
         </View>
       </TouchableOpacity>

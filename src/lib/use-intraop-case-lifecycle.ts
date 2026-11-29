@@ -1,9 +1,10 @@
 import type { SaveIntraopEvent } from "@/lib/intraop-stamp"
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { serverNow } from "@/lib/server-clock"
 import { useCallback, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
 import { confirmAction, notify } from "@/lib/notify"
 import type { ActiveFluid, ActiveGasSettings, ActiveInfusion, LogEvent } from "@/lib/intraop-log-event"
-import { buildFinaliseCaseState, buildReopenedEndedState, buildResumeCaseState } from "@/lib/intraop-case-lifecycle"
+import { buildFinaliseCaseState, buildReopenedEndedState, buildResumeCaseState, endCaseOpeningBlockers } from "@/lib/intraop-case-lifecycle"
 import { buildEndCaseRunningItems, type EndCaseStopOptions } from "@/lib/intraop-end-case-items"
 import type { EndCaseAfterEndItem, EndCaseCleanupItem, EndCaseStopContext } from "@/components/intraop/EndCaseSheet"
 import type { RunningAgent } from "@/lib/use-intraop-running-state"
@@ -12,6 +13,8 @@ import { formatMessage } from "@/i18n/locale"
 import { intraopEndCaseStopIds } from "@lospor/core/intraop-commands"
 import { intraopAttentionItems, intraopAttentionText, type IntraopAttentionAction } from "@lospor/core/intraop-attention"
 import { localTimeOf } from "@lospor/core/intraop-time"
+import { clockTimeFromHhmm, instantForTimeInCase, instantWithinCase } from "@lospor/core/time-entry"
+import { startAsksForEnd } from "@lospor/core/intraop-commands"
 import { logAfterAttentionAnswer, useIntraopAttention } from "@/lib/use-intraop-attention"
 import type { SuggestionContext } from "@lospor/core/intraop-suggestions"
 import { useCaseSaveState } from "@/lib/use-case-save-state"
@@ -22,7 +25,6 @@ import {
   buildIntraopStartTiming,
   isValidTimeZone,
   localDateKey,
-  resolvedTimeZone,
 } from "@lospor/core/intraop-time"
 import {
   evaluateIntraopReadiness,
@@ -128,13 +130,16 @@ export function useIntraopCaseLifecycle({
 }: UseIntraopCaseLifecycleArgs) {
   const shade = useShade()
   const { tc, language } = usePreferences()
-  const [endCaseOpen, setEndCaseOpen] = useState(false)
+  const [endCaseOpen, setEndCaseOpenState] = useState(false)
+  // The sheet opened by itself because a case was started 12 hours back or more: it asks whether the case has ended (10.9.0).
+  const [endCaseAsked, setEndCaseAsked] = useState(false)
+  const setEndCaseOpen = (open: boolean) => { setEndCaseOpenState(open); if (!open) setEndCaseAsked(false) }
   const [startAtOpen, setStartAtOpen] = useState(false)
   const [startAtInput, setStartAtInput] = useState("")
   // The day the Start at sheet places its time on; null is today (a time ahead
   // of now then means yesterday). The Time tab has the same stepper.
   const [startAtDayKey, setStartAtDayKey] = useState<string | null>(null)
-  const startAtZone = isValidTimeZone(caseTimezone) ? caseTimezone : resolvedTimeZone()
+  const startAtZone = clinicalTimeZone(caseTimezone)
   const startAtTodayKey = (startAtZone && localDateKey(serverNow(), startAtZone)) ?? serverNow().toISOString().slice(0, 10)
   const [endCaseDecisions, setEndCaseDecisions] = useState<Record<string, "stop" | "continue">>({})
   const [continuedPostopItems, setContinuedPostopItems] = useState<string[]>([])
@@ -168,7 +173,7 @@ export function useIntraopCaseLifecycle({
   async function startCaseNow() {
     if (startRef.current) return
     const now = serverNow()
-    const zone = isValidTimeZone(caseTimezone) ? caseTimezone : resolvedTimeZone()
+    const zone = clinicalTimeZone(caseTimezone)
     const timing = zone ? buildIntraopStartTiming(now, zone) : null
     if (!timing) return
     startRef.current = now
@@ -184,7 +189,7 @@ export function useIntraopCaseLifecycle({
 
   async function startCaseAt(hhmm: string) {
     if (startRef.current) return
-    const zone = isValidTimeZone(caseTimezone) ? caseTimezone : resolvedTimeZone()
+    const zone = clinicalTimeZone(caseTimezone)
     const startDate = zone ? startInstantForEntry(serverNow(), hhmm, startAtDayKey, zone) : null
     const timing = startDate && zone ? buildIntraopStartTiming(startDate, zone) : null
     if (!startDate || !timing) return
@@ -195,6 +200,26 @@ export function useIntraopCaseLifecycle({
     setCaseInfo(promoteDraftCaseToInProgress)
     await save({ type: "clinical_event", label: "Anaesthesia start", color: shade("#22c55e") }, timing.startedAt)
     setStartAtOpen(false)
+    // Charted afterwards from 12 hours back or more: ask for the end at once. A question, not an assumption: closing the sheet
+    // leaves the case running.
+    // It passes the same check as the End case button: what End case cannot settle (no technique, ...) is said, and the sheet
+    // waits for the button. Opened a moment later, once the Start at sheet has gone: iOS does not present one modal while
+    // another is still being dismissed.
+    if (startAsksForEnd(startDate, serverNow())) {
+      setTimeout(() => {
+        const blockers = endCaseOpeningBlockers(evaluateIntraopReadiness({ ...getReadinessInput(), endedAt: serverNow().toISOString() }).blockers)
+        if (blockers.length > 0) {
+          const lines = blockers.map(issue => `• ${INTRAOP_ISSUE_LABEL_KEYS[issue.code] ? tc(INTRAOP_ISSUE_LABEL_KEYS[issue.code] as ClinicalStringKey) : issue.code}`)
+          notify(tc("requiredInfoMissing"), `${tc("completeBeforeEnding")}\n\n${lines.join("\n")}`)
+          return
+        }
+        setEndCaseAt(new Date(Math.floor(serverNow().getTime() / 60_000) * 60_000))
+        setEndCaseDecisions({})
+        setChosenEndTs(null)
+        setEndCaseAsked(true)
+        setEndCaseOpenState(true)
+      }, 450)
+    }
   }
 
   /** Opened after it ended: shown as ended, with Resume where allowed (9.12.1). */
@@ -217,7 +242,7 @@ export function useIntraopCaseLifecycle({
       Number.isNaN(parsedEnd.getTime()) ? serverNow() : parsedEnd,
     )
     if (next.continuedItems) setContinuedPostopItems(next.continuedItems)
-    const zone = isValidTimeZone(caseTimezone) ? caseTimezone : resolvedTimeZone()
+    const zone = clinicalTimeZone(caseTimezone)
     const timing = zone ? buildIntraopEndTiming(next.endedAt, zone) : null
     const endTime = timing?.endTime ?? next.endTime
     const startTime = startRef.current && zone
@@ -254,10 +279,13 @@ export function useIntraopCaseLifecycle({
         ? tc(INTRAOP_ISSUE_LABEL_KEYS[issue.code] as ClinicalStringKey)
         : issue.code,
     )
-    if (readiness.blockers.length > 0) {
+    // What is left open at the end -- something still running, an entry after now, a stop entered ahead -- is what the sheet itself
+    // asks about (10.9.0): it blocks leaving intraop afterwards, never opening the sheet that settles it.
+    const blockers = endCaseOpeningBlockers(readiness.blockers)
+    if (blockers.length > 0) {
       notify(
         tc("requiredInfoMissing"),
-        `${tc("completeBeforeEnding")}\n\n${labels(readiness.blockers).map(label => `• ${label}`).join("\n")}`,
+        `${tc("completeBeforeEnding")}\n\n${labels(blockers).map(label => `• ${label}`).join("\n")}`,
       )
       return
     }
@@ -312,6 +340,30 @@ export function useIntraopCaseLifecycle({
   // Times in the case's own zone, never the device's.
   const clockOf = (ts: string) =>
     (isValidTimeZone(caseTimezone) ? localTimeOf(new Date(ts), caseTimezone) : null) ?? formatDateHHMM(new Date(ts))
+  // A clock time typed on a card or in an edit (10.9.0): the first such time after the case started, never later than now (or the
+  // end). A case from 23:50 and a typed 00:05 is the next day; 23:55 is five minutes after the start. Null: it belongs to no day of the case.
+  const instantOf = (hhmm: string): string | null => {
+    const clock = clockTimeFromHhmm(hhmm)
+    const zone = clinicalTimeZone(caseTimezone)
+    const started = startRef.current ?? timeline.suggestions?.startedAt
+    if (!clock || !zone) return null
+    return instantWithinCase(clock, { timeZone: zone, startedAt: started ? new Date(started) : null, endedAt: timeline.endedAtRef.current, now: serverNow() })?.toISOString() ?? null
+  }
+  // An edited entry's new time (10.9.0): the moment with that clock time nearest the entry's own, so a case of more than a day
+  // never moves an entry back a whole day; still inside the case (not before its start minute, not after its end or now).
+  const instantNear = (hhmm: string, reference: string): string | null => {
+    const clock = clockTimeFromHhmm(hhmm)
+    const zone = clinicalTimeZone(caseTimezone)
+    const started = startRef.current ?? timeline.suggestions?.startedAt
+    if (!clock || !zone || !Number.isFinite(Date.parse(reference))) return null
+    const startDate = started ? new Date(started) : null
+    const endDate = timeline.endedAtRef.current
+    const at = instantForTimeInCase(clock, { timeZone: zone, reference: new Date(reference), startedAt: startDate, endedAt: endDate })
+    if (!at) return null
+    const startMs = startDate ? startDate.getTime() - (((startDate.getTime() % 60_000) + 60_000) % 60_000) : -Infinity
+    const upper = endDate ? endDate.getTime() : serverNow().getTime() + 5 * 60_000
+    return at.getTime() >= startMs && at.getTime() <= upper ? at.toISOString() : null
+  }
   const afterEndItems: EndCaseAfterEndItem[] = afterEndAt
     ? intraopAttentionItems(timeline.log, { now: afterEndAt, endedAt: afterEndAt }).map(item => ({
         id: item.key,
@@ -341,6 +393,7 @@ export function useIntraopCaseLifecycle({
 
   return {
     endCaseOpen,
+    endCaseAsked,
     setEndCaseOpen,
     startAtOpen,
     setStartAtOpen,
@@ -365,7 +418,7 @@ export function useIntraopCaseLifecycle({
     afterEndItems,
     resolveAfterEnd,
     setChosenEndTs,
-    attention: { ...attention, clockOf, labelOf: timeline.labelOf, log: timeline.log, saveState, keepLogging: timeline.vitals?.keepLogging },
+    attention: { ...attention, clockOf, instantOf, instantNear, labelOf: timeline.labelOf, log: timeline.log, saveState, keepLogging: timeline.vitals?.keepLogging },
   }
 }
 

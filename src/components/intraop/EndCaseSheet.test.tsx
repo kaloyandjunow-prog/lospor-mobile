@@ -17,6 +17,23 @@ import {
 } from "./EndCaseSheet"
 import { PumpTotalField } from "./TciSheetFields"
 
+// 10.9.0: the wheels have no box to type in; a test turns them as a finger does.
+type Tree = { root: { findAll: (match: (node: { type: unknown; props: Record<string, unknown> }) => boolean) => { props: Record<string, unknown> }[] } }
+function wheelColumn(tree: Tree, id: string) {
+  return tree.root.findAll(node => node.props?.testID === id && typeof node.type !== "string" && typeof node.props.onChange === "function")[0]!
+}
+function setWheel(tree: Tree, digits: string) {
+  const hour = Number(digits.slice(0, 2))
+  const minute = Number(digits.slice(2, 4))
+  act(() => { (wheelColumn(tree, "time-wheel-hours").props.onChange as (value: number) => void)(hour) })
+  act(() => { (wheelColumn(tree, "time-wheel-minutes").props.onChange as (value: number) => void)(minute) })
+}
+function wheelTime(tree: Tree): string {
+  const two = (value: unknown) => String(value).padStart(2, "0")
+  return `${two(wheelColumn(tree, "time-wheel-hours").props.value)}:${two(wheelColumn(tree, "time-wheel-minutes").props.value)}`
+}
+
+
 function renderSheet(items: EndCaseCleanupItem[], onFinalize = vi.fn()) {
   const decisions = Object.fromEntries(items.map(item => [item.key, "stop" as const]))
   const tree = render(
@@ -188,11 +205,11 @@ describe("End at (10.1.0)", () => {
       if (!back || back.props.disabled) break
       act(() => { back.props.onPress() })
     }
-    act(() => { byId("end-case-at-time").props.onChangeText("08:30") })
+    setWheel(tree as never, "0830")
     expect(byId("end-case-at-error")).toBeDefined()
     await act(async () => { await byId("end-case-finalize").props.onPress() })
     expect(onFinalize).not.toHaveBeenCalled()
-    act(() => { byId("end-case-at-time").props.onChangeText("11:00") })
+    setWheel(tree as never, "1100")
     await act(async () => { await byId("end-case-finalize").props.onPress() })
     expect(onFinalize).toHaveBeenCalledWith([], "2026-10-29T09:00:00.000Z")
   })
@@ -221,12 +238,65 @@ describe("End at (10.1.0)", () => {
       if (!back || back.props.disabled) break
       act(() => { back.props.onPress() })
     }
-    act(() => { byId("end-case-at-time").props.onChangeText("11:00") })
+    setWheel(tree as never, "1100")
     expect(onChosenEnd).toHaveBeenLastCalledWith("2026-10-29T09:00:00.000Z")
     // A time before the start is no end at all.
-    act(() => { byId("end-case-at-time").props.onChangeText("08:30") })
+    setWheel(tree as never, "0830")
     expect(onChosenEnd).toHaveBeenLastCalledWith(null)
     act(() => { byId("end-case-mode-now").props.onPress() })
     expect(onChosenEnd).toHaveBeenLastCalledWith(null)
+  })
+})
+
+describe("a case started days back asks for its end (10.9.0)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-10-30T12:00:00.000Z"))
+  })
+  afterEach(() => { vi.useRealTimers() })
+
+  const sheet = (asked: boolean, onFinalize = vi.fn()) => render(
+    <EndCaseSheet
+      visible
+      onClose={() => {}}
+      items={[]}
+      decisions={{}}
+      continueLabel="Finalise"
+      onDecision={() => {}}
+      onFinalize={onFinalize}
+      startedAt={new Date("2026-10-27T07:00:00.000Z")}
+      timeZone="Europe/Sofia"
+      asked={asked}
+    />,
+  )
+  const byId = (tree: ReturnType<typeof sheet>, id: string) => tree.root.findAll(node => node.props?.testID === id)[0]
+
+  it("opens on a given end, on the start's own day and time, and says it is a question", () => {
+    const tree = sheet(true)
+    expect(byId(tree, "end-case-asked")).toBeDefined()
+    expect(byId(tree, "end-case-at")).toBeDefined()
+    // 07:00 UTC is 09:00 in Sofia (UTC+2 on 27 Oct); the time field starts on it.
+    expect(wheelTime(tree as never)).toBe("09:00")
+  })
+
+  it("shows how long the case lasted for the end typed", () => {
+    const tree = sheet(true)
+    setWheel(tree as never, "1145")
+    const text = JSON.stringify(byId(tree, "end-case-duration")!.props.children)
+    expect(text).toContain("2 h 45 min")
+  })
+
+  it("ends the case at the typed time on the start's day", async () => {
+    const onFinalize = vi.fn()
+    const tree = sheet(true, onFinalize)
+    setWheel(tree as never, "1145")
+    await act(async () => { await byId(tree, "end-case-finalize")!.props.onPress() })
+    expect(onFinalize).toHaveBeenCalledWith([], "2026-10-27T09:45:00.000Z")
+  })
+
+  it("does not ask or open on a given end when the sheet was opened the ordinary way", () => {
+    const tree = sheet(false)
+    expect(byId(tree, "end-case-asked")).toBeUndefined()
+    expect(byId(tree, "end-case-at")).toBeUndefined()
   })
 })

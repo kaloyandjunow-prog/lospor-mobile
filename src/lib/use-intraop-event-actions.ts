@@ -1,7 +1,7 @@
 import type { SaveIntraopEvent } from "@/lib/intraop-stamp"
 import { useState, type Dispatch, type SetStateAction } from "react"
 
-import { actionSheet, confirmAction } from "@/lib/notify"
+import { actionSheet, confirmAction, notify } from "@/lib/notify"
 import { formatTs } from "@/lib/intraop-format"
 import { applyIntraopEventEdit, intraopEventEditDraft } from "@/lib/intraop-event-edit"
 import { buildIntraopEventActions, repeatDrugEventPayload } from "@/lib/intraop-event-actions"
@@ -32,6 +32,12 @@ type UseIntraopEventActionsArgs = {
   setSlotTs: Dispatch<SetStateAction<Date | null>>
   slotTs: Date | null
   setSlotOpen: Dispatch<SetStateAction<boolean>>
+  /** A typed clock time as the instant it means in this case (10.9.0). */
+  instantOf?: (hhmm: string) => string | null
+  /** An edited entry's new time, nearest its own (10.9.0); without it, instantOf. */
+  instantNear?: (hhmm: string, reference: string) => string | null
+  /** The case zone: the editor shows an entry's time on the hospital's clock (10.9.0). */
+  timeZone?: string | null
 }
 
 export function useIntraopEventActions({
@@ -52,6 +58,9 @@ export function useIntraopEventActions({
   setSlotTs,
   slotTs,
   setSlotOpen,
+  instantOf,
+  instantNear,
+  timeZone,
 }: UseIntraopEventActionsArgs) {
   const { tc } = usePreferences()
   const [editOpen, setEditOpen] = useState(false)
@@ -62,7 +71,7 @@ export function useIntraopEventActions({
 
   /** 10.8.0: the menu's Edit opens the editor at once -- dose and time for a drug, the time otherwise (as on the web). */
   function editEvent(ev: LogEvent) {
-    const draft = intraopEventEditDraft(ev)
+    const draft = intraopEventEditDraft(ev, timeZone)
     setEditEv(ev)
     setEditDose(draft.dose)
     setEditTime(draft.time)
@@ -89,7 +98,19 @@ export function useIntraopEventActions({
 
   function confirmEdit() {
     if (!editEv) return
-    const newLog = applyIntraopEventEdit(log, editEv.id, editTime, editDose)
+    // The time is checked only when it was changed: a dose-only edit keeps the entry where it is (10.9.0).
+    const timeChanged = editTime.trim() !== intraopEventEditDraft(editEv, timeZone).time
+    // A changed time is the moment nearest the entry's own, so an entry is never moved a whole day in a long case.
+    const editedInstant = instantNear ? (hhmm: string) => instantNear(hhmm, editEv.ts) : instantOf
+    // A changed time that belongs to no day of the case -- before its start, after its end or after now -- is refused in
+    // words, and the editor stays open.
+    if (timeChanged && editedInstant && /^\d{1,2}:\d{2}$/.test(editTime.trim()) && editedInstant(editTime.trim().padStart(5, "0")) === null) {
+      notify(tc("editTimeOnly"), tc("timelineOutsideCase"))
+      return
+    }
+    const newLog = timeChanged
+      ? applyIntraopEventEdit(log, editEv.id, editTime, editDose, editedInstant)
+      : log.map(event => event.id === editEv.id && event.type === "drug" ? { ...event, dose: editDose } : event)
     syncLog(newLog)
     setEditOpen(false)
     setEditEv(null)

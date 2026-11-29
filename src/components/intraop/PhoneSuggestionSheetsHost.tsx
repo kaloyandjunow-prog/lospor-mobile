@@ -8,6 +8,7 @@ import type { SaveIntraopEvent } from "@/lib/intraop-stamp"
 import type { useIntraopCaseLifecycle } from "@/lib/use-intraop-case-lifecycle"
 import type { usePhoneAirwayExchange } from "@/lib/use-phone-airway-exchange"
 import type { VascularEntry } from "@/lib/intraop-types"
+import { serverNow } from "@/lib/server-clock"
 
 type Build = Parameters<typeof buildPhoneSuggestionSheets>[0]
 
@@ -50,10 +51,11 @@ export function PhoneSuggestionSheetsHost({ attention, isWatching, pendingSugges
       setInfDrug: sheetArgs.setInfDrug as never,
       setFlFluid: sheetArgs.setFlFluid as never,
       pending: pendingSuggestion,
-      nowIso: () => new Date().toISOString(),
+      nowIso: () => serverNow().toISOString(),
       clockOf: attention.clockOf,
-      openShock: () => defibrillationSheet.open(new Date().toISOString()),
-      openLab: () => openLabs(new Date().toISOString()),
+      instantOf: attention.instantOf,
+      openShock: () => defibrillationSheet.open(serverNow().toISOString()),
+      openLab: () => openLabs(serverNow().toISOString()),
       openGas: (fio2, fgf, air) => (openGasSettings as (...a: unknown[]) => void)(undefined, { fgf, carrierGas: air ? "air" : activeGas?.carrierGas ?? null, fio2 }, activeGas ? "change" : "start"),
       deepenTargets: () => [
         ...activeAgents.map(agent => ({ key: `agent-${agent.name}`, label: eventLabel({ id: "a", ts: "", type: "agent_start", name: agent.name } as LogEvent).text || agent.name, open: () => openAgent() })),
@@ -63,7 +65,7 @@ export function PhoneSuggestionSheetsHost({ attention, isWatching, pendingSugges
       ],
       saveEvent: event => { void save(event as never) },
       extras: {
-        openAirway: complication => airwayExchange.setDialog({ reason: "reintubation", at: new Date().toISOString(), complication }),
+        openAirway: complication => airwayExchange.setDialog({ reason: "reintubation", at: serverNow().toISOString(), complication }),
         linesOf: kind => vascularAccesses.map((line, index) => ({ line: line as unknown as VascularLine, index }))
           .filter(({ line }) => accessKindOf(line.site) === kind)
           .map(({ line, index }) => ({ id: String(index), label: vascularLineText(line, { failed: "", time: () => "" }), failed: line.failed === true })),

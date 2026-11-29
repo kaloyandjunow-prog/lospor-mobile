@@ -12,6 +12,7 @@ import {
 import { tciPatientFromPreop } from "@/lib/intraop-preop-summary"
 import { tciTotalNote } from "@/components/intraop/TciSheetFields"
 import type { IntraopTabContentBuilderProps } from "./buildIntraopTabContentProps"
+import { serverNow } from "@/lib/server-clock"
 
 type Builder = IntraopTabContentBuilderProps
 
@@ -42,8 +43,8 @@ export function fluidsTabTotals({ timetable, preop, caseIbw, caseTbw, caseBsa, i
   if (bsaUsed != null) weightParts.push(`BSA ${bsaUsed} m²`)
   // Delivered volume, not the stored `volume` (written only when a fluid stops, so a running one read 0).
   // Infusions count in the balance by their pump rates, each drug's mL beside its amount (2026-10-18).
-  const fluidTotals = calculateDeliveredFluidTotals(timetable.fluids, new Date(), timetable.infusions ?? [], tciPatientFromPreop(preop))
-  const volumeByName = deliveredInfusionVolumesByName(timetable.infusions ?? [], new Date(), tciPatientFromPreop(preop))
+  const fluidTotals = calculateDeliveredFluidTotals(timetable.fluids, serverNow(), timetable.infusions ?? [], tciPatientFromPreop(preop))
+  const volumeByName = deliveredInfusionVolumesByName(timetable.infusions ?? [], serverNow(), tciPatientFromPreop(preop))
   return {
     infusionTotals: infusionRows.map(row => ({
       ...row,

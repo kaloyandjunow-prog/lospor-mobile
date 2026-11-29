@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react"
-import { Modal, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native"
-import { formatClockTime, parseTypedTime, typedTimeProgress } from "@lospor/core/time-entry"
+import { Modal, Platform, Pressable, ScrollView, Text, TouchableOpacity, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native"
+import { formatClockTime, parseTypedTime } from "@lospor/core/time-entry"
 import { useShade } from "@/theme/colors"
+import { hapticTick } from "@/lib/haptic"
 
 /**
  * One looping wheel column (10.8.0), the same as the web's: values repeat
@@ -25,16 +26,45 @@ export function WheelColumn({ values, value, onChange, format, label, testID }: 
   const middle = Math.floor(REPEATS / 2) * count
   const index = Math.max(0, values.indexOf(value))
 
+  // True from the first touch until the column has come to rest: the centred value is taken live meanwhile, and the column is not
+  // moved from outside (the value coming back from the parent) nor pulled to the middle repeat until it stops.
+  const moving = useRef(false)
+  const rest = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (rest.current) clearTimeout(rest.current) }, [])
+  const latest = useRef(value)
+  useEffect(() => { latest.current = value }, [value])
+
   useEffect(() => {
+    if (moving.current) return
     const timer = setTimeout(() => ref.current?.scrollTo({ y: (middle + index) * ITEM, animated: false }), 0)
     return () => clearTimeout(timer)
   }, [index, middle])
 
-  const settle = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const position = Math.round(event.nativeEvent.contentOffset.y / ITEM)
+  const rested = (y: number) => {
+    const position = Math.round(y / ITEM)
     const next = values[((position % count) + count) % count]
+    moving.current = false
     ref.current?.scrollTo({ y: (middle + values.indexOf(next)) * ITEM, animated: false })
-    if (next !== value) onChange(next)
+    if (next !== latest.current) { latest.current = next; onChange(next) }
+  }
+
+  // The value under the centre is the chosen one as the column moves; nothing to tap afterwards. Every scroll counts, from a
+  // finger, a mouse wheel or a browser: the touch-only drag and momentum events never fire in the PWA's browser, so the column is
+  // taken to be at rest when it has stopped moving for a moment.
+  const follow = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = event.nativeEvent.contentOffset.y
+    const position = Math.round(y / ITEM)
+    const next = values[((position % count) + count) % count]
+    if (next !== latest.current) {
+      moving.current = true
+      latest.current = next
+      onChange(next)
+      hapticTick()
+    }
+    if (moving.current) {
+      if (rest.current) clearTimeout(rest.current)
+      rest.current = setTimeout(() => rested(y), 140)
+    }
   }
 
   return (
@@ -44,13 +74,15 @@ export function WheelColumn({ values, value, onChange, format, label, testID }: 
         ref={ref}
         showsVerticalScrollIndicator={false}
         snapToInterval={ITEM}
-        decelerationRate="fast"
-        onMomentumScrollEnd={settle}
-        onScrollEndDrag={event => { if (!event.nativeEvent.velocity?.y) settle(event) }}
+        decelerationRate="normal"
+        scrollEventThrottle={16}
+        onScroll={follow}
+        onMomentumScrollEnd={event => rested(event.nativeEvent.contentOffset.y)}
+        onScrollEndDrag={event => { if (!event.nativeEvent.velocity?.y) rested(event.nativeEvent.contentOffset.y) }}
         contentContainerStyle={{ paddingVertical: ITEM * 2 }}
       >
         {Array.from({ length: REPEATS * count }, (_, i) => values[i % count]).map((item, i) => (
-          <TouchableOpacity key={i} onPress={() => onChange(item)} style={{ height: ITEM, alignItems: "center", justifyContent: "center" }}>
+          <TouchableOpacity key={i} onPress={() => { hapticTick(); onChange(item) }} style={{ height: ITEM, alignItems: "center", justifyContent: "center" }}>
             <Text style={{ fontSize: 20, fontVariant: ["tabular-nums"], fontWeight: item === value ? "800" : "500", color: item === value ? shade("#f8fafc") : shade("#64748b") }}>
               {format ? format(item) : item}
             </Text>
@@ -65,9 +97,26 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i)
 const MINUTES = Array.from({ length: 60 }, (_, i) => i)
 const two = (value: number) => String(value).padStart(2, "0")
 
+/** Digits typed this long apart begin a new time. */
+const TYPING_PAUSE_MS = 1500
+
 /**
- * The one time entry of the PWA (10.8.0): hours 00-23 and minutes 00-59, looping,
- * and typing above them -- 1024 becomes 10:24 -- as on the web.
+ * The digits typed so far after one more key (10.9.0): a digit is added (the last four kept), Backspace takes one back, and
+ * a pause starts a new time. Null for a key that is not part of a time.
+ */
+export function typedTimeStep(state: { digits: string; at: number }, key: string, now: number): { digits: string; at: number } | null {
+  const fresh = now - state.at > TYPING_PAUSE_MS
+  if (/^\d$/.test(key)) return { digits: ((fresh ? "" : state.digits) + key).slice(-4), at: now }
+  if (key === "Backspace" && !fresh && state.digits) return { digits: state.digits.slice(0, -1), at: now }
+  return null
+}
+
+/**
+ * The one time entry of the PWA (10.8.0): hours 00-23 and minutes 00-59, looping, the same wheels as the web's.
+ *
+ * There is no box to type in (10.9.0): in the PWA, digits typed on a keyboard while the wheels are open turn them -- 2243
+ * sets 22:43 -- and Backspace takes the last digit back, unless the typing is in another field of the sheet. A finger turns
+ * the wheels.
  */
 export function TimeWheel({ hour, minute, onChange, labels }: {
   hour: number
@@ -76,30 +125,29 @@ export function TimeWheel({ hour, minute, onChange, labels }: {
   labels: { hours: string; minutes: string; typed?: string }
 }) {
   const shade = useShade()
-  const [typed, setTyped] = useState("")
+  const latest = useRef(onChange)
+  useEffect(() => { latest.current = onChange }, [onChange])
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return
+    let typed = { digits: "", at: 0 }
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return
+      const next = typedTimeStep(typed, event.key, Date.now())
+      if (!next) return
+      event.preventDefault()
+      typed = next
+      const parsed = next.digits.length >= 3 ? parseTypedTime(next.digits) : null
+      if (parsed) latest.current(parsed)
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [])
   return (
-    <View style={{ alignItems: "center", gap: 8 }}>
-    <TextInput
-      testID="time-wheel-typed"
-      accessibilityLabel={labels.typed ?? labels.hours}
-      keyboardType="number-pad"
-      selectTextOnFocus
-      value={typed ? typedTimeProgress(typed) : formatClockTime({ hour, minute })}
-      onFocus={() => setTyped("")}
-      onBlur={() => setTyped("")}
-      onChangeText={value => {
-        const digits = value.replace(/\D/g, "").slice(0, 4)
-        setTyped(digits)
-        const parsed = digits.length >= 3 ? parseTypedTime(digits) : null
-        if (parsed) onChange(parsed)
-      }}
-      style={{ minHeight: 44, width: 128, borderRadius: 10, borderWidth: 1, borderColor: shade("#334155"), color: shade("#f8fafc"), fontSize: 20, fontWeight: "700", textAlign: "center", fontVariant: ["tabular-nums"] }}
-    />
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }}>
+    <View testID="time-wheel" accessibilityLabel={labels.typed ?? labels.hours} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }}>
       <WheelColumn values={HOURS} value={hour} format={two} label={labels.hours} testID="time-wheel-hours" onChange={next => onChange({ hour: next, minute })} />
       <Text style={{ color: shade("#94a3b8"), fontSize: 24, fontWeight: "800" }}>:</Text>
       <WheelColumn values={MINUTES} value={minute} format={two} label={labels.minutes} testID="time-wheel-minutes" onChange={next => onChange({ hour, minute: next })} />
-    </View>
     </View>
   )
 }

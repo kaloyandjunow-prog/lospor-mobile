@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore }
 import { View, FlatList, unstable_batchedUpdates, useWindowDimensions, type ScrollViewInstance } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import type { VascularEntry } from "@/lib/intraop-types"
-import { formatHHMM } from "@/lib/intraop-format"
+import { formatHHMM, startAtHhmm } from "@/lib/intraop-format"
 import { roundDown5Min } from "@/lib/intraop-projection"
 import { useCaseReminders } from "@/lib/use-case-reminders"
 import { usePreferences } from "@/lib/preferences-context"
@@ -356,7 +356,7 @@ export default function IntraopLiveScreen() {
   suggestionContextRef.current = suggestionContext
 
   const {
-    endCaseOpen, setEndCaseOpen, startAtOpen, setStartAtOpen, startAtInput, setStartAtInput,
+    endCaseOpen, endCaseAsked, setEndCaseOpen, startAtOpen, setStartAtOpen, startAtInput, setStartAtInput,
     startAtDay, openStartAt,
     endCaseDecisions, setEndCaseDecisions, continuedPostopItems, caseEnded, resumeSecsLeft, startCaseNow, startCaseAt, openEndCase, finaliseCase,
     resumeCase, resumeUnlimited, restoreEndedCase,
@@ -482,13 +482,13 @@ export default function IntraopLiveScreen() {
     editOpen, setEditOpen, editEv, editDose, setEditDose, editTime, setEditTime, eventActions, editEvent, confirmEdit, promptDelete, openRowQuickAdd,
     openSlotEvent,
   } = useIntraopEventActions({
-    log,
+    log, timeZone: caseTimezone,
     save,
     syncLog,
     removeEvent: deleteEvent, // a clinician's delete offers Undo (9.14.2)
     eventLabel,
     cancelLabel: tc("cancelLabel"),
-    chartStart, openVitals, openDrug, openInfusion, openFluid, openAgent, openGasSettings, openLabs, setSlotTs, slotTs, setSlotOpen,
+    instantOf: attention.instantOf, instantNear: attention.instantNear, chartStart, openVitals, openDrug, openInfusion, openFluid, openAgent, openGasSettings, openLabs, setSlotTs, slotTs, setSlotOpen,
   })
   const cellMenu = useIntraopCellMenu({
     log, syncLog, chartStart, startedAt: startRef.current, endedAt: endedAtRef.current, now: serverNow,
@@ -522,7 +522,7 @@ export default function IntraopLiveScreen() {
             started: !!startRef.current,
             elapsedMs,
             onStartNow: startCaseNow,
-            onStartAt: () => openStartAt(formatHHMM(new Date())),
+            onStartAt: () => openStartAt(startAtHhmm(caseTimezone, serverNow())),
             syncStatusStore,
             onRetrySync: retryPendingEvents,
             lastVitals,
@@ -604,7 +604,7 @@ export default function IntraopLiveScreen() {
           agPercent, editOpen, editEv, editDose, editTime, setEditOpen,
           setEditDose, setEditTime, confirmEdit,
           startAtOpen, startAtInput, setStartAtOpen, setStartAtInput,
-          startAtDay, startCaseAt, endCaseOpen, setEndCaseOpen, endCaseRunningItems, afterEndItems, resolveAfterEnd, setChosenEndTs, endCaseDecisions,
+          startAtDay, startCaseAt, endCaseOpen, endCaseAsked, setEndCaseOpen, endCaseRunningItems, afterEndItems, resolveAfterEnd, setChosenEndTs, endCaseDecisions,
           setEndCaseDecisions, finaliseCase, premedPickOpen, premedPickPhase, PREMED_LIBRARY,
           premedPickCat, premedPickDrug, premedPickDose, premedPickRoute, setPremedPickOpen,
           setPremedPickCat, setPremedPickDrug, setPremedPickDose, setPremedPickRoute,

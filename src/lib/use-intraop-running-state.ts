@@ -4,6 +4,7 @@ import type { TimetableData } from "@/components/IntraopTimetable"
 import { rebuildActiveState, type ActiveAgent } from "@/lib/intraop-active-state"
 import type { ActiveFluid, ActiveGasSettings, ActiveInfusion, LogEvent } from "@/lib/intraop-log-event"
 import { eventsToTimetable } from "@/lib/intraop-projection"
+import { serverNow } from "@/lib/server-clock"
 
 export type RunningAgent = NonNullable<ActiveAgent>
 
@@ -35,7 +36,7 @@ export function useIntraopRunningState(logRef: MutableRefObject<LogEvent[]>) {
 
   const resyncActiveRef = useRef<() => void>(() => {})
   resyncActiveRef.current = () => {
-    applyActiveState(rebuildActiveState(logRef.current, endedAtRef.current ?? new Date()))
+    applyActiveState(rebuildActiveState(logRef.current, endedAtRef.current ?? serverNow()))
   }
 
   const projectTimetable = useCallback((log: LogEvent[], startTs: Date, now?: Date): TimetableData =>

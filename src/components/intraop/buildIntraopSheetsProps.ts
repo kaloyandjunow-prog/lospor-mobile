@@ -58,6 +58,7 @@ export type IntraopSheetsBuilderProps = IntraopMedicationSheetBuilderProps & {
   startAtDay: Pick<StartAtProps, "dayKey" | "todayKey" | "onDayChange">
   startCaseAt: StartAtProps["onStart"]
   endCaseOpen: EndCaseProps["visible"]
+  endCaseAsked: boolean
   setEndCaseOpen: (open: boolean) => void
   endCaseRunningItems: EndCaseProps["items"]
   afterEndItems: NonNullable<EndCaseProps["afterEnd"]>
@@ -97,7 +98,7 @@ export function buildIntraopSheetsProps(props: IntraopSheetsBuilderProps): Intra
     editOpen, editEv, editDose, editTime, setEditOpen, setEditDose, setEditTime, confirmEdit,
     startAtOpen, startAtInput, setStartAtOpen, setStartAtInput, startCaseAt,
     startAtDay,
-    endCaseOpen, setEndCaseOpen, endCaseRunningItems, afterEndItems, resolveAfterEnd, setChosenEndTs, endCaseDecisions, setEndCaseDecisions,
+    endCaseOpen, endCaseAsked, setEndCaseOpen, endCaseRunningItems, afterEndItems, resolveAfterEnd, setChosenEndTs, endCaseDecisions, setEndCaseDecisions,
     finaliseCase, premedPickOpen, premedPickPhase, PREMED_LIBRARY, premedPickCat,
     premedPickDrug, premedPickDose, premedPickRoute, setPremedPickOpen, setPremedPickCat,
     setPremedPickDrug, setPremedPickDose, setPremedPickRoute, addSelectedPremedication,
@@ -152,13 +153,15 @@ export function buildIntraopSheetsProps(props: IntraopSheetsBuilderProps): Intra
     },
     endCase: {
       visible: endCaseOpen,
+      asked: endCaseAsked,
       onClose: () => setEndCaseOpen(false),
       items: endCaseRunningItems,
       afterEnd: afterEndItems,
       onResolveAfterEnd: resolveAfterEnd,
       onChosenEnd: setChosenEndTs,
       decisions: endCaseDecisions,
-      continueLabel: tc("continuePostop"),
+      // The button ends the case and stays on the chart; the footer that follows offers the way to postop (10.9.0).
+      continueLabel: tc("tfEndCase"),
       onDecision: (key, decision) => setEndCaseDecisions((previous) => ({ ...previous, [key]: decision })),
       onFinalize: finaliseCase,
       startedAt: props.startRef.current,

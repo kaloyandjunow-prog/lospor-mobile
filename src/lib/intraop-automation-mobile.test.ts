@@ -53,10 +53,12 @@ describe("End at", () => {
       .toEqual({ endTs: "2026-10-29T09:00:00.000Z", error: null })
   })
 
-  it("refuses an end before the start or in the future, and a malformed time", () => {
+  it("refuses an end before the start, in the future (a planned end is set on the Time tab) and a malformed time", () => {
     expect(endCaseInstant({ ...base, mode: "at", dayKey: "2026-10-29", hhmm: "08:00" }).error).toBe("before_start")
     expect(endCaseInstant({ ...base, mode: "at", dayKey: "2026-11-01", hhmm: "16:00" }).error).toBe("future")
     expect(endCaseInstant({ ...base, mode: "at", dayKey: "2026-10-29", hhmm: "25:00" }).error).toBe("invalid")
+    // An end at the start itself (09:00 in Sofia is the start, 07:00 UTC) is no end (10.9.0).
+    expect(endCaseInstant({ ...base, mode: "at", dayKey: "2026-10-29", hhmm: "09:00" }).error).toBe("before_start")
   })
 
   it("ends now when now is chosen", () => {
