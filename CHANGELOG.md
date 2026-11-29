@@ -54,7 +54,7 @@ Released with Core and API 10.9.0. The PWA's time entry becomes the web's wheel 
 ### Tests
 
 - End case sheet (asked, duration, no end in the future, wheel), what keeps End case from opening, Start at sheet (wheel), the wheel (follows scroll, rests on a timer),
-  context link time, event edit times, chart columns bound, the finalisation message for a running item.
+  context link time, event edit times, chart columns bound, the finalisation message for a running item; the typed digits on the wheels (`typedTimeStep`); the airway and vascular cards' Pick time on the wheel (`SmartPanelsPickTime.test.tsx`).
 
 ## [10.8.0] - 2026-11-23
 
