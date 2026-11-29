@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { Pressable, Text, TextInput, View } from "react-native"
 import { displayClinicalCode } from "@/lib/clinical-display"
-import { LAB_CATEGORIES, getLabOutOfRange, searchLabs, type LabTest } from "@/lib/labs"
+import { LAB_CATEGORIES, getLabOutOfRange, parseLabValue, searchLabs, type LabTest } from "@/lib/labs"
 import { usePreferences } from "@/lib/preferences-context"
 import { colors } from "@/theme/colors"
 
@@ -34,8 +34,9 @@ export function ManualLabPanel({ value, onChange, labelManualLabEntry, labelHide
         <View style={{ backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, overflow: "hidden", marginBottom: 12 }}>
           {value.map((row, idx) => {
             const testDef = searchLabs(row.test)[0]?.test
-            const numeric = Number.parseFloat(row.value)
-            const flag = testDef && Number.isFinite(numeric) ? getLabOutOfRange(testDef, numeric) : null
+            // "5,8" as typed here is 5.8: parseFloat read 5 and lost a high potassium flag (10.9.0).
+            const numeric = parseLabValue(row.value)
+            const flag = testDef && numeric != null ? getLabOutOfRange(testDef, numeric) : null
             return (
               <View key={row.test} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderBottomWidth: idx < value.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
                 <Text style={{ flex: 1, color: colors.textSecondary, fontSize: 12, fontWeight: "900" }} numberOfLines={1}>{displayClinicalCode("labTest", row.test, language, { label: row.test })}</Text>

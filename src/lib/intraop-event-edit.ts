@@ -1,10 +1,13 @@
+import { isValidTimeZone, localTimeOf } from "@lospor/core/intraop-time"
 import type { LogEvent } from "./intraop-log-event"
 import { formatTs } from "./intraop-format"
 
-export function intraopEventEditDraft(event: LogEvent): { dose: string; time: string } {
+/** The editor opens on the entry's time in the case zone (10.9.0), not the phone's; without a zone, the phone's, as before. */
+export function intraopEventEditDraft(event: LogEvent, timeZone?: string | null): { dose: string; time: string } {
+  const zoned = timeZone && isValidTimeZone(timeZone) ? localTimeOf(new Date(event.ts), timeZone) : null
   return {
     dose: event.type === "drug" ? (event.dose ?? "") : "",
-    time: formatTs(event.ts),
+    time: zoned ?? formatTs(event.ts),
   }
 }
 

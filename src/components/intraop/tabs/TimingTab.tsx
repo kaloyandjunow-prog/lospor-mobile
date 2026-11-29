@@ -1,4 +1,5 @@
 import { View, Text, TouchableOpacity } from "react-native"
+import { serverNow } from "@/lib/server-clock"
 import { useState, type RefObject } from "react"
 import {
   daysBetweenDateKeys,
@@ -54,7 +55,7 @@ export function TimingTab({
   // that date. The end follows the start, the next day when its clock time
   // is earlier, until the end's own stepper moves it.
   const zone = isValidTimeZone(caseTimezone) ? caseTimezone : resolvedTimeZone()
-  const todayKey = (zone && localDateKey(new Date(), zone)) ?? new Date().toISOString().slice(0, 10)
+  const todayKey = (zone && localDateKey(serverNow(), zone)) ?? serverNow().toISOString().slice(0, 10)
   const [startDayKey, setStartDayKey] = useState(todayKey)
   const startKey = startRef.current && zone ? localDateKey(startRef.current, zone) : null
   const endKey = endedAtRef?.current && zone ? localDateKey(endedAtRef.current, zone) : null
@@ -95,7 +96,8 @@ export function TimingTab({
       }
     }
   }
-  const nowHHMM = `${String(new Date().getHours()).padStart(2,"0")}:${String(new Date().getMinutes()).padStart(2,"0")}`
+  // Now on the server clock, in the case zone (10.9.0).
+  const nowHHMM = (zone ? localTimeOf(serverNow(), zone) : null) ?? `${String(serverNow().getHours()).padStart(2,"0")}:${String(serverNow().getMinutes()).padStart(2,"0")}`
   return (
     <OverflowCueScrollView style={{ flex:1 }} scrollViewStyle={{ flex:1 }} contentContainerStyle={{ padding:16, paddingBottom:40 }} onScroll={onScroll} scrollEventThrottle={scrollEventThrottle}>
 

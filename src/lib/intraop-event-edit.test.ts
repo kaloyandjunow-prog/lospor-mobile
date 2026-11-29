@@ -87,3 +87,12 @@ describe("applyIntraopEventEdit around midnight (10.9.0)", () => {
     expect(next!.ts).toBe(event.ts)
   })
 })
+
+describe("the editor's time in the case zone (10.9.0)", () => {
+  it("opens on the entry's time on the hospital's clock, whatever the phone's zone", async () => {
+    const { intraopEventEditDraft } = await import("./intraop-event-edit")
+    const event = { id: "d", ts: "2026-10-15T21:50:00.000Z", type: "drug", name: "Fentanyl", dose: "50" } as never
+    expect(intraopEventEditDraft(event, "Europe/Sofia").time).toBe("00:50")
+    expect(intraopEventEditDraft(event, "America/New_York").time).toBe("17:50")
+  })
+})

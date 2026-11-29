@@ -8,6 +8,7 @@ import { formatMessage } from "@/i18n/locale"
 import { usePreferences } from "@/lib/preferences-context"
 import { DayStepper } from "@/components/DayStepper"
 import { shiftDateKey } from "@lospor/core/intraop-time"
+import { serverNow } from "@/lib/server-clock"
 
 type Props = {
   visible: boolean
@@ -25,7 +26,7 @@ export function StartAtSheet({ visible, value, onClose, onChange, dayKey, todayK
   const shade = useShade()
   const { tc, language } = usePreferences()
   const parsed = clockTimeFromHhmm(value)
-  const now = new Date()
+  const now = serverNow()
   const wheel = parsed ?? { hour: now.getHours(), minute: now.getMinutes() }
   const shown = formatClockTime(wheel)
   const canStart = true

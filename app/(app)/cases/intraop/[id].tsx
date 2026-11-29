@@ -63,6 +63,7 @@ import { useIntraopEventActions } from "@/lib/use-intraop-event-actions"
 import { cellMenuSheets, useIntraopCellMenu } from "@/lib/use-intraop-cell-menu"
 import { repeatDrugEventPayload } from "@/lib/intraop-event-actions"
 import { serverNow } from "@/lib/server-clock"
+import { isValidTimeZone, localTimeOf } from "@lospor/core/intraop-time"
 import { useIntraopLabs } from "@/lib/use-intraop-labs"
 import { LabsSheet } from "@/components/intraop/LabsSheet"
 import { useIntraopRuntimeEffects } from "@/lib/use-intraop-runtime-effects"
@@ -483,6 +484,7 @@ export default function IntraopLiveScreen() {
     openSlotEvent,
   } = useIntraopEventActions({
     log,
+    timeZone: caseTimezone,
     save,
     syncLog,
     removeEvent: deleteEvent, // a clinician's delete offers Undo (9.14.2)
@@ -522,7 +524,7 @@ export default function IntraopLiveScreen() {
             started: !!startRef.current,
             elapsedMs,
             onStartNow: startCaseNow,
-            onStartAt: () => openStartAt(formatHHMM(new Date())),
+            onStartAt: () => openStartAt((isValidTimeZone(caseTimezone) ? localTimeOf(serverNow(), caseTimezone) : null) ?? formatHHMM(serverNow())),
             syncStatusStore,
             onRetrySync: retryPendingEvents,
             lastVitals,

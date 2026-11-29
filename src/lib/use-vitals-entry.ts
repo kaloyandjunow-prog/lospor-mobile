@@ -23,6 +23,7 @@ import {
 } from "@lospor/core/units"
 import { cvpToCanonical, cvpToDisplay } from "@lospor/core/monitoring-values"
 import { usePreferences } from "@/lib/preferences-context"
+import { serverNow } from "@/lib/server-clock"
 
 // Vitals entry, including the "change, not add" behavior (editing the vital
 // already charted for this 5-minute column instead of creating a duplicate)
@@ -135,12 +136,12 @@ export function useVitalsEntry(
         log,
         editingVitalId,
         vitalEntry,
-        entryTs ?? new Date().toISOString(),
+        entryTs ?? serverNow().toISOString(),
       )
       const newLog = edited.log
       logRef.current = newLog
       setLog(newLog)
-      if (startRef.current) setTimetable(eventsToTimetable(newLog, roundDown5Min(startRef.current), new Date()))
+      if (startRef.current) setTimetable(eventsToTimetable(newLog, roundDown5Min(startRef.current), serverNow()))
       // Optimistic close, same pattern as confirmInfusion/confirmFluid/confirmAgent —
       // don't block the sheet on the network round-trip.
       setEditingVitalId(null)

@@ -35,6 +35,8 @@ type UseIntraopEventActionsArgs = {
   setSlotOpen: Dispatch<SetStateAction<boolean>>
   /** A typed clock time as the instant it means in this case (10.9.0). */
   instantOf?: (hhmm: string) => string | null
+  /** The case zone: the editor shows an entry's time on the hospital's clock (10.9.0). */
+  timeZone?: string | null
 }
 
 export function useIntraopEventActions({
@@ -56,6 +58,7 @@ export function useIntraopEventActions({
   slotTs,
   setSlotOpen,
   instantOf,
+  timeZone,
 }: UseIntraopEventActionsArgs) {
   const { tc, language } = usePreferences()
   const [editOpen, setEditOpen] = useState(false)
@@ -66,7 +69,7 @@ export function useIntraopEventActions({
 
   /** 10.8.0: the menu's Edit opens the editor at once -- dose and time for a drug, the time otherwise (as on the web). */
   function editEvent(ev: LogEvent) {
-    const draft = intraopEventEditDraft(ev)
+    const draft = intraopEventEditDraft(ev, timeZone)
     setEditEv(ev)
     setEditDose(draft.dose)
     setEditTime(draft.time)

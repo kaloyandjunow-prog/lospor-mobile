@@ -28,6 +28,13 @@ Released with Core and API 10.9.0. The PWA's time entry becomes the web's wheel 
 - The chart's columns stop growing with the clock 48 hours after the start for an open case; an entry charted later still gives it
   its length.
 
+### Fixed
+
+- **Now comes from the server clock** (`serverNow`), not the phone's: Start at, the Time tab's now, the suggestion sheets, airway
+  charting, the totals and the End case fluid volume; Start at opens on now in the case zone.
+- **The event editor opens on the entry's time in the case zone**, not the phone's.
+- **A typed lab value with a comma** ("5,8") is 5.8 in the manual lab list: it was read as 5, and a high potassium lost its flag.
+
 ### Tests
 
 - End case sheet (asked, duration, no end in the future, wheel), what keeps End case from opening, Start at sheet (wheel), the wheel (follows scroll, rests on a timer),

@@ -14,6 +14,7 @@ import { formatCaseDuration } from "@lospor/core/intraop-commands"
 import { useShade } from "@/theme/shade"
 import { DayStepper } from "@/components/DayStepper"
 import { useEndCaseTime } from "@/lib/use-end-case-time"
+import { serverNow } from "@/lib/server-clock"
 
 export type EndCaseStopContext = {
   endTs: string
@@ -165,7 +166,7 @@ export function EndCaseSheet({
                 </Text>
                 <TextInput
                   testID={`end-case-fluid-actual-${item.key}`}
-                  value={fluidActualVolumes[item.key] ?? String(item.fluidVolume.atEnd(end.endTs ?? new Date().toISOString()))}
+                  value={fluidActualVolumes[item.key] ?? String(item.fluidVolume.atEnd(end.endTs ?? serverNow().toISOString()))}
                   onChangeText={value => setFluidActualVolumes(current => ({ ...current, [item.key]: value }))}
                   keyboardType="decimal-pad"
                   accessibilityLabel={formatMessage(tc("actualVolumeAccessibility"), { name: item.label })}

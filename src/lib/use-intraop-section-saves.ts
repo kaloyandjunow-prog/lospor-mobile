@@ -12,6 +12,7 @@ import {
   monthYearOf,
   resolvedTimeZone,
 } from "@lospor/core/intraop-time"
+import { serverNow } from "@/lib/server-clock"
 
 type CaseInfoState = {
   caseCode: string
@@ -77,7 +78,7 @@ export function useIntraopSectionSaves({
       if ("startTime" in overrides && overrides.startTime && !overrides.startedAt && zone) {
         // Left at today, a start time keeps the old rule (ahead of now means
         // yesterday); a stepped date places the time on that date.
-        const instant = startInstantForEntry(new Date(), overrides.startTime, overrides.startDayKey, zone)
+        const instant = startInstantForEntry(serverNow(), overrides.startTime, overrides.startDayKey, zone)
         const timing = instant ? buildIntraopStartTiming(instant, zone) : null
         const monthYear = instant ? monthYearOf(instant, zone) : null
         if (timing) Object.assign(enriched, timing, monthYear ? { monthYear } : {})
