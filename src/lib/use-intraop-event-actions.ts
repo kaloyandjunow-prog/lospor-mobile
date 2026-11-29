@@ -2,7 +2,6 @@ import type { SaveIntraopEvent } from "@/lib/intraop-stamp"
 import { useState, type Dispatch, type SetStateAction } from "react"
 
 import { actionSheet, confirmAction, notify } from "@/lib/notify"
-import { CELL_MENU_COPY } from "@/lib/intraop-cell-menu-copy"
 import { formatTs } from "@/lib/intraop-format"
 import { applyIntraopEventEdit, intraopEventEditDraft } from "@/lib/intraop-event-edit"
 import { buildIntraopEventActions, repeatDrugEventPayload } from "@/lib/intraop-event-actions"
@@ -60,7 +59,7 @@ export function useIntraopEventActions({
   instantOf,
   timeZone,
 }: UseIntraopEventActionsArgs) {
-  const { tc, language } = usePreferences()
+  const { tc } = usePreferences()
   const [editOpen, setEditOpen] = useState(false)
   const [editEv, setEditEv] = useState<LogEvent | null>(null)
   const [editDose, setEditDose] = useState("")
@@ -96,12 +95,17 @@ export function useIntraopEventActions({
 
   function confirmEdit() {
     if (!editEv) return
-    // A time that belongs to no day of the case is refused in words, and the editor stays open (10.9.0).
-    if (instantOf && /^\d{1,2}:\d{2}$/.test(editTime.trim()) && instantOf(editTime.trim().padStart(5, "0")) === null) {
-      notify(tc("editTimeOnly"), CELL_MENU_COPY[language === "bg" ? "bg" : "en"].refusals.BEFORE_CASE_START)
+    // The time is checked only when it was changed: a dose-only edit keeps the entry where it is (10.9.0).
+    const timeChanged = editTime.trim() !== intraopEventEditDraft(editEv, timeZone).time
+    // A changed time that belongs to no day of the case -- before its start, after its end or after now -- is refused in
+    // words, and the editor stays open.
+    if (timeChanged && instantOf && /^\d{1,2}:\d{2}$/.test(editTime.trim()) && instantOf(editTime.trim().padStart(5, "0")) === null) {
+      notify(tc("editTimeOnly"), tc("timelineOutsideCase"))
       return
     }
-    const newLog = applyIntraopEventEdit(log, editEv.id, editTime, editDose, instantOf)
+    const newLog = timeChanged
+      ? applyIntraopEventEdit(log, editEv.id, editTime, editDose, instantOf)
+      : log.map(event => event.id === editEv.id && event.type === "drug" ? { ...event, dose: editDose } : event)
     syncLog(newLog)
     setEditOpen(false)
     setEditEv(null)

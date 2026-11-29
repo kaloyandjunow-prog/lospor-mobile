@@ -18,13 +18,15 @@ function wantsCentring(element: HTMLElement): boolean {
   return keyboard || window.matchMedia("(pointer: coarse)").matches
 }
 
-function scrollableAncestors(element: HTMLElement): { node: HTMLElement; fixed: boolean }[] {
-  const found: { node: HTMLElement; fixed: boolean }[] = []
-  let fixed = false
+function scrollableAncestors(element: HTMLElement): { node: HTMLElement; behind: boolean }[] {
+  // `behind`: the container is outside a fixed panel the field sits in (a sheet over the page). The panel itself, and what
+  // scrolls inside it, may move; what lies behind it must not, or the page jumps under the overlay (10.9.0).
+  const found: { node: HTMLElement; behind: boolean }[] = []
+  let behind = false
   for (let node = element.parentElement; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
     const style = getComputedStyle(node)
-    if (style.position === "fixed") fixed = true
-    if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 1) found.push({ node, fixed })
+    if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 1) found.push({ node, behind })
+    if (style.position === "fixed") behind = true
   }
   return found
 }
@@ -38,7 +40,7 @@ export function centreField(element: HTMLElement): void {
   const viewport = window.visualViewport
   const middle = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) / 2
   const away = () => { const rect = element.getBoundingClientRect(); return rect.top + rect.height / 2 - middle }
-  const parents = scrollableAncestors(element)
+  const parents = scrollableAncestors(element).filter(entry => !entry.behind)
   for (const { node } of parents) {
     const delta = away()
     if (Math.abs(delta) <= 24) return
