@@ -96,3 +96,15 @@ describe("the editor's time in the case zone (10.9.0)", () => {
     expect(intraopEventEditDraft(event, "America/New_York").time).toBe("17:50")
   })
 })
+
+describe("an arrest dose edited by hand (10.9.0)", () => {
+  it("loses its approximate mark when its time changes, and keeps it when only the dose does", () => {
+    const dose = { id: "arrest-dose-epinephrine-arr-1", ts: "2026-11-02T10:00:00.000Z", type: "drug", name: "Epinephrine / Adrenaline", dose: "1", unit: "mg", timeApproximate: true } as LogEvent
+    const retimed = applyIntraopEventEdit([dose], dose.id, "10:03", "1", () => "2026-11-02T10:03:00.000Z")[0]!
+    expect(retimed.timeApproximate).toBeUndefined()
+    expect(retimed.ts).toBe("2026-11-02T10:03:00.000Z")
+    const sameTime = applyIntraopEventEdit([dose], dose.id, "10:00", "2", () => "2026-11-02T10:00:00.000Z")[0]!
+    expect(sameTime.timeApproximate).toBe(true)
+    expect(sameTime.dose).toBe("2")
+  })
+})

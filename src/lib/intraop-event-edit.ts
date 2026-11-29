@@ -31,10 +31,13 @@ export function applyIntraopEventEdit(
       nextTs.setHours(hours)
       nextTs.setMinutes(minutes)
     }
+    const ts = nextTs.toISOString()
+    // A time changed by hand is exact (10.9.0): an arrest dose loses its approximate mark.
+    const { timeApproximate: _approximate, ...exact } = event
     return {
-      ...event,
+      ...(ts !== event.ts ? exact : event),
       ...(event.type === "drug" ? { dose: editDose } : {}),
-      ts: nextTs.toISOString(),
+      ts,
     }
   })
 }

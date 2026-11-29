@@ -30,6 +30,8 @@ Released with Core and API 10.9.0. The PWA's time entry becomes the web's wheel 
 
 ### Fixed
 
+- **An arrest dose whose time is changed by hand is exact**: the editor takes away its approximate mark (≈), so a later ROSC or
+  Death does not move it again.
 - **An entry the server refuses by a timeline rule** is said in a dialog ("Not saved: this is before the start of the case."),
   and the entry leaves the chart, as on the web; it used to stay on the chart and appear only in the refused list.
 - **A new case starts in the hospital's time zone** where the deployment declares one (Hospital), read once at start and kept on
