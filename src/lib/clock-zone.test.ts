@@ -34,3 +34,19 @@ describe("the phone's clinical time zone (10.9.0)", () => {
     expect(store.read()).toBeNull()
   })
 })
+
+describe("a first answer missed on the phone (10.9.0)", () => {
+  afterEach(() => resetClockZoneForTests())
+
+  it("is asked for again, and once answered it is not asked again", async () => {
+    let calls = 0
+    const flaky = () => { calls += 1; return calls === 1 ? Promise.reject(new Error("unreachable")) : Promise.resolve({ ok: true, json: () => Promise.resolve({ clock: { zone: "Europe/Sofia" } }) } as Response) }
+    const store = memory()
+    await initClockZone(flaky, store)
+    expect(deploymentClockZone()).toBeNull()
+    await initClockZone(flaky, store)
+    expect(deploymentClockZone()).toBe("Europe/Sofia")
+    await initClockZone(flaky, store)
+    expect(calls).toBe(2)
+  })
+})

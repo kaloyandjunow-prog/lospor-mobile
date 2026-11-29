@@ -30,6 +30,12 @@ Released with Core and API 10.9.0. The PWA's time entry becomes the web's wheel 
 
 ### Fixed
 
+- **Review fixes:** a refused edit or batch is no longer deleted on the phone (the server still holds it, and the live refresh
+  brings it back); a refused new entry leaves the chart and no longer shows as running; an edited time is the moment nearest the
+  entry's own, so a case longer than a day never moves an entry back a day; Start at opens on now in the hospital's zone; the
+  End case sheet opened by a start 12 hours back passes the same check as the End case button, opens once the Start sheet has
+  gone (iOS), and an end at the start itself is no end; the hospital's zone is asked for again after a missed first answer
+  and when the app comes back to the front; the room added below a field near the end never grows past the screen.
 - **An arrest dose whose time is changed by hand is exact**: the editor takes away its approximate mark (≈), so a later ROSC or
   Death does not move it again.
 - **An entry the server refuses by a timeline rule** is said in a dialog ("Not saved: this is before the start of the case."),

@@ -25,7 +25,8 @@ export function endCaseInstant(input: {
   if (!zone || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.hhmm)) return { endTs: null, error: "invalid" }
   const end = instantFromDateKey(input.dayKey, input.hhmm, zone)
   if (!end) return { endTs: null, error: "invalid" }
-  if (input.startedAt && end.getTime() < input.startedAt.getTime()) return { endTs: null, error: "before_start" }
+  // An end at the start itself is no end either: a sheet opened on the start's own time must be moved before it ends the case.
+  if (input.startedAt && end.getTime() <= input.startedAt.getTime()) return { endTs: null, error: "before_start" }
   // A minute of grace: "now" typed as a clock time is not the future.
   if (end.getTime() > input.now.getTime() + 60_000) return { endTs: null, error: "future" }
   return { endTs: end.toISOString(), error: null }

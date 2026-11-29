@@ -52,7 +52,9 @@ export function centreField(element: HTMLElement): void {
     const missing = Math.ceil(away())
     let spacer = spacers.get(last)
     if (!spacer) { spacer = document.createElement("div"); spacer.setAttribute("aria-hidden", "true"); spacer.style.height = "0px"; last.appendChild(spacer); spacers.set(last, spacer) }
-    spacer.style.height = `${(parseFloat(spacer.style.height) || 0) + missing}px`
+    // Never more than the screen's height: moving through fields near the end, and the keyboard resizing the view, would
+    // otherwise keep adding to it (10.9.0).
+    spacer.style.height = `${Math.min(window.innerHeight, (parseFloat(spacer.style.height) || 0) + missing)}px`
     last.scrollTop += missing
     return
   }

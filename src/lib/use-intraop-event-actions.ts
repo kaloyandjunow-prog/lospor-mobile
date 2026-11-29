@@ -34,6 +34,8 @@ type UseIntraopEventActionsArgs = {
   setSlotOpen: Dispatch<SetStateAction<boolean>>
   /** A typed clock time as the instant it means in this case (10.9.0). */
   instantOf?: (hhmm: string) => string | null
+  /** An edited entry's new time, nearest its own (10.9.0); without it, instantOf. */
+  instantNear?: (hhmm: string, reference: string) => string | null
   /** The case zone: the editor shows an entry's time on the hospital's clock (10.9.0). */
   timeZone?: string | null
 }
@@ -57,6 +59,7 @@ export function useIntraopEventActions({
   slotTs,
   setSlotOpen,
   instantOf,
+  instantNear,
   timeZone,
 }: UseIntraopEventActionsArgs) {
   const { tc } = usePreferences()
@@ -97,14 +100,16 @@ export function useIntraopEventActions({
     if (!editEv) return
     // The time is checked only when it was changed: a dose-only edit keeps the entry where it is (10.9.0).
     const timeChanged = editTime.trim() !== intraopEventEditDraft(editEv, timeZone).time
+    // A changed time is the moment nearest the entry's own, so an entry is never moved a whole day in a long case.
+    const editedInstant = instantNear ? (hhmm: string) => instantNear(hhmm, editEv.ts) : instantOf
     // A changed time that belongs to no day of the case -- before its start, after its end or after now -- is refused in
     // words, and the editor stays open.
-    if (timeChanged && instantOf && /^\d{1,2}:\d{2}$/.test(editTime.trim()) && instantOf(editTime.trim().padStart(5, "0")) === null) {
+    if (timeChanged && editedInstant && /^\d{1,2}:\d{2}$/.test(editTime.trim()) && editedInstant(editTime.trim().padStart(5, "0")) === null) {
       notify(tc("editTimeOnly"), tc("timelineOutsideCase"))
       return
     }
     const newLog = timeChanged
-      ? applyIntraopEventEdit(log, editEv.id, editTime, editDose, instantOf)
+      ? applyIntraopEventEdit(log, editEv.id, editTime, editDose, editedInstant)
       : log.map(event => event.id === editEv.id && event.type === "drug" ? { ...event, dose: editDose } : event)
     syncLog(newLog)
     setEditOpen(false)

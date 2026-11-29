@@ -63,7 +63,8 @@ import { useIntraopEventActions } from "@/lib/use-intraop-event-actions"
 import { cellMenuSheets, useIntraopCellMenu } from "@/lib/use-intraop-cell-menu"
 import { repeatDrugEventPayload } from "@/lib/intraop-event-actions"
 import { serverNow } from "@/lib/server-clock"
-import { isValidTimeZone, localTimeOf } from "@lospor/core/intraop-time"
+import { localTimeOf } from "@lospor/core/intraop-time"
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { useIntraopLabs } from "@/lib/use-intraop-labs"
 import { LabsSheet } from "@/components/intraop/LabsSheet"
 import { useIntraopRuntimeEffects } from "@/lib/use-intraop-runtime-effects"
@@ -490,7 +491,7 @@ export default function IntraopLiveScreen() {
     removeEvent: deleteEvent, // a clinician's delete offers Undo (9.14.2)
     eventLabel,
     cancelLabel: tc("cancelLabel"),
-    instantOf: attention.instantOf, chartStart, openVitals, openDrug, openInfusion, openFluid, openAgent, openGasSettings, openLabs, setSlotTs, slotTs, setSlotOpen,
+    instantOf: attention.instantOf, instantNear: attention.instantNear, chartStart, openVitals, openDrug, openInfusion, openFluid, openAgent, openGasSettings, openLabs, setSlotTs, slotTs, setSlotOpen,
   })
   const cellMenu = useIntraopCellMenu({
     log, syncLog, chartStart, startedAt: startRef.current, endedAt: endedAtRef.current, now: serverNow,
@@ -524,7 +525,7 @@ export default function IntraopLiveScreen() {
             started: !!startRef.current,
             elapsedMs,
             onStartNow: startCaseNow,
-            onStartAt: () => openStartAt((isValidTimeZone(caseTimezone) ? localTimeOf(serverNow(), caseTimezone) : null) ?? formatHHMM(serverNow())),
+            onStartAt: () => { const zone = clinicalTimeZone(caseTimezone); openStartAt((zone ? localTimeOf(serverNow(), zone) : null) ?? formatHHMM(serverNow())) },
             syncStatusStore,
             onRetrySync: retryPendingEvents,
             lastVitals,

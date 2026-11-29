@@ -13,7 +13,7 @@ import { formatMessage } from "@/i18n/locale"
 import { intraopEndCaseStopIds } from "@lospor/core/intraop-commands"
 import { intraopAttentionItems, intraopAttentionText, type IntraopAttentionAction } from "@lospor/core/intraop-attention"
 import { localTimeOf } from "@lospor/core/intraop-time"
-import { clockTimeFromHhmm, instantWithinCase } from "@lospor/core/time-entry"
+import { clockTimeFromHhmm, instantForTimeInCase, instantWithinCase } from "@lospor/core/time-entry"
 import { startAsksForEnd } from "@lospor/core/intraop-commands"
 import { logAfterAttentionAnswer, useIntraopAttention } from "@/lib/use-intraop-attention"
 import type { SuggestionContext } from "@lospor/core/intraop-suggestions"
@@ -202,12 +202,23 @@ export function useIntraopCaseLifecycle({
     setStartAtOpen(false)
     // Charted afterwards from 12 hours back or more: ask for the end at once. A question, not an assumption: closing the sheet
     // leaves the case running.
+    // It passes the same check as the End case button: what End case cannot settle (no technique, ...) is said, and the sheet
+    // waits for the button. Opened a moment later, once the Start at sheet has gone: iOS does not present one modal while
+    // another is still being dismissed.
     if (startAsksForEnd(startDate, serverNow())) {
-      setEndCaseAt(new Date(Math.floor(serverNow().getTime() / 60_000) * 60_000))
-      setEndCaseDecisions({})
-      setChosenEndTs(null)
-      setEndCaseAsked(true)
-      setEndCaseOpenState(true)
+      setTimeout(() => {
+        const blockers = endCaseOpeningBlockers(evaluateIntraopReadiness({ ...getReadinessInput(), endedAt: serverNow().toISOString() }).blockers)
+        if (blockers.length > 0) {
+          const lines = blockers.map(issue => `• ${INTRAOP_ISSUE_LABEL_KEYS[issue.code] ? tc(INTRAOP_ISSUE_LABEL_KEYS[issue.code] as ClinicalStringKey) : issue.code}`)
+          notify(tc("requiredInfoMissing"), `${tc("completeBeforeEnding")}\n\n${lines.join("\n")}`)
+          return
+        }
+        setEndCaseAt(new Date(Math.floor(serverNow().getTime() / 60_000) * 60_000))
+        setEndCaseDecisions({})
+        setChosenEndTs(null)
+        setEndCaseAsked(true)
+        setEndCaseOpenState(true)
+      }, 450)
     }
   }
 
@@ -338,6 +349,21 @@ export function useIntraopCaseLifecycle({
     if (!clock || !zone) return null
     return instantWithinCase(clock, { timeZone: zone, startedAt: started ? new Date(started) : null, endedAt: timeline.endedAtRef.current, now: serverNow() })?.toISOString() ?? null
   }
+  // An edited entry's new time (10.9.0): the moment with that clock time nearest the entry's own, so a case of more than a day
+  // never moves an entry back a whole day; still inside the case (not before its start minute, not after its end or now).
+  const instantNear = (hhmm: string, reference: string): string | null => {
+    const clock = clockTimeFromHhmm(hhmm)
+    const zone = clinicalTimeZone(caseTimezone)
+    const started = startRef.current ?? timeline.suggestions?.startedAt
+    if (!clock || !zone || !Number.isFinite(Date.parse(reference))) return null
+    const startDate = started ? new Date(started) : null
+    const endDate = timeline.endedAtRef.current
+    const at = instantForTimeInCase(clock, { timeZone: zone, reference: new Date(reference), startedAt: startDate, endedAt: endDate })
+    if (!at) return null
+    const startMs = startDate ? startDate.getTime() - (((startDate.getTime() % 60_000) + 60_000) % 60_000) : -Infinity
+    const upper = endDate ? endDate.getTime() : serverNow().getTime() + 5 * 60_000
+    return at.getTime() >= startMs && at.getTime() <= upper ? at.toISOString() : null
+  }
   const afterEndItems: EndCaseAfterEndItem[] = afterEndAt
     ? intraopAttentionItems(timeline.log, { now: afterEndAt, endedAt: afterEndAt }).map(item => ({
         id: item.key,
@@ -392,7 +418,7 @@ export function useIntraopCaseLifecycle({
     afterEndItems,
     resolveAfterEnd,
     setChosenEndTs,
-    attention: { ...attention, clockOf, instantOf, labelOf: timeline.labelOf, log: timeline.log, saveState, keepLogging: timeline.vitals?.keepLogging },
+    attention: { ...attention, clockOf, instantOf, instantNear, labelOf: timeline.labelOf, log: timeline.log, saveState, keepLogging: timeline.vitals?.keepLogging },
   }
 }
 

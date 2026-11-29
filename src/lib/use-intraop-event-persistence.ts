@@ -84,17 +84,21 @@ export function useIntraopEventPersistence({
 
   // The server refused an entry by a timeline rule (10.9.0): the clinician is told why in a dialog, and the entry leaves the
   // chart, as on the web. A refusal for another reason stays in the refused list above the chart.
-  useEffect(() => onEventRefused(({ caseId: refusedCase, eventId, code }) => {
+  useEffect(() => onEventRefused(({ caseId: refusedCase, eventId, code, kind }) => {
     if (refusedCase !== caseId) return
     const key = timelineCodeMessageKey(code)
     if (!key) return
     notify(tc("refusedTitle"), tc(key))
+    // A refused edit or batch is not a deletion: the server still holds the entry as it was, and the case'''s live refresh brings
+    // it back. Only a new entry the server never took leaves the chart here, and what runs is read again without it.
+    if (kind !== "add") return
     const next = logRef.current.filter(event => event.id !== eventId)
     if (next.length === logRef.current.length) return
     logRef.current = next
     setLog(next)
     if (startRef.current) setTimetable(eventsToTimetable(next, roundDown5Min(startRef.current), serverNow(), endedAtRef?.current))
-  }), [caseId, endedAtRef, logRef, setLog, setTimetable, startRef, tc])
+    resyncActiveRef?.current()
+  }), [caseId, endedAtRef, logRef, resyncActiveRef, setLog, setTimetable, startRef, tc])
 
   function seedLegacyRevision(): void {
     if (

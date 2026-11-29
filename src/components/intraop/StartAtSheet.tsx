@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { Text, TouchableOpacity } from "react-native"
 import { colors, useShade } from "@/theme/colors"
 import { clockTimeFromHhmm, formatClockTime } from "@lospor/core/time-entry"
@@ -25,11 +26,10 @@ type Props = {
 export function StartAtSheet({ visible, value, onClose, onChange, dayKey, todayKey, onDayChange, onStart }: Props) {
   const shade = useShade()
   const { tc, language } = usePreferences()
-  const parsed = clockTimeFromHhmm(value)
-  const now = serverNow()
-  const wheel = parsed ?? { hour: now.getHours(), minute: now.getMinutes() }
+  // The time the sheet opens on comes with it (now, in the case's zone); without one, the minute it opened, kept while it is open.
+  const [opened] = useState(() => { const now = serverNow(); return { hour: now.getHours(), minute: now.getMinutes() } })
+  const wheel = clockTimeFromHhmm(value) ?? opened
   const shown = formatClockTime(wheel)
-  const canStart = true
   return (
     <Sheet visible={visible} onClose={onClose} title={tc("startAtTitle")}>
       <Text style={{ color:colors.textSecondary, fontSize:13, marginBottom:16 }}>
@@ -42,11 +42,10 @@ export function StartAtSheet({ visible, value, onClose, onChange, dayKey, todayK
       <TimeWheel hour={wheel.hour} minute={wheel.minute} onChange={next => onChange(formatClockTime(next))} labels={CELL_MENU_COPY[language === "bg" ? "bg" : "en"].wheel} />
       <TouchableOpacity
         onPress={() => onStart(shown)}
-        disabled={!canStart}
-        style={{ backgroundColor: canStart ? shade("#1e1a40") : shade("#111111"),
+        style={{ backgroundColor: shade("#1e1a40"),
           borderRadius:14, padding:18, alignItems:"center",
-          borderWidth:1, borderColor: canStart ? shade("#6366f1") : shade("#1e2d40") }}>
-        <Text style={{ color: canStart ? shade("#a5b4fc") : shade("#334155"),
+          borderWidth:1, borderColor: shade("#6366f1") }}>
+        <Text style={{ color: shade("#a5b4fc"),
           fontWeight:"900", fontSize:16 }}>
           {formatMessage(tc("startCaseAt"), { time: shown })}
         </Text>
