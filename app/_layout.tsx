@@ -2,6 +2,7 @@ import "../global.css"
 import { Slot, useRouter, useSegments } from "expo-router"
 import { useEffect, useState } from "react"
 import { Platform, Text, TextInput } from "react-native"
+import { installFieldCentring } from "@/lib/centre-field"
 import { useFonts } from "expo-font"
 import {
   Roboto_400Regular,
@@ -57,6 +58,12 @@ function Guard() {
     document.addEventListener("contextmenu", block)
     return () => document.removeEventListener("contextmenu", block)
   }, [inAuthScreens])
+
+  // 10.9.0: the field being typed in goes to the middle of what is visible above the keyboard (the PWA).
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return
+    return installFieldCentring()
+  }, [])
 
   useEffect(() => {
     if (state === "loading") return
