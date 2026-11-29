@@ -49,3 +49,14 @@ export function buildResumeCaseState(): {
     patch: { endTime: null, endedAt: null },
   }
 }
+
+/** Asked in the End case sheet itself (10.9.0): something still running, an entry after the end, a stop entered ahead. */
+const SETTLED_IN_END_CASE: ReadonlySet<string> = new Set(["running_at_case_end", "entries_after_case_end", "unconfirmed_stops"])
+
+/**
+ * The blockers that keep End case from opening: all but what the sheet itself settles. Those still block leaving intraop
+ * afterwards; they never keep closed the one sheet that settles them.
+ */
+export function endCaseOpeningBlockers<T extends { code: string }>(blockers: readonly T[]): T[] {
+  return blockers.filter(issue => !SETTLED_IN_END_CASE.has(issue.code))
+}

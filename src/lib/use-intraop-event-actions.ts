@@ -1,7 +1,8 @@
 import type { SaveIntraopEvent } from "@/lib/intraop-stamp"
 import { useState, type Dispatch, type SetStateAction } from "react"
 
-import { actionSheet, confirmAction } from "@/lib/notify"
+import { actionSheet, confirmAction, notify } from "@/lib/notify"
+import { CELL_MENU_COPY } from "@/lib/intraop-cell-menu-copy"
 import { formatTs } from "@/lib/intraop-format"
 import { applyIntraopEventEdit, intraopEventEditDraft } from "@/lib/intraop-event-edit"
 import { buildIntraopEventActions, repeatDrugEventPayload } from "@/lib/intraop-event-actions"
@@ -56,7 +57,7 @@ export function useIntraopEventActions({
   setSlotOpen,
   instantOf,
 }: UseIntraopEventActionsArgs) {
-  const { tc } = usePreferences()
+  const { tc, language } = usePreferences()
   const [editOpen, setEditOpen] = useState(false)
   const [editEv, setEditEv] = useState<LogEvent | null>(null)
   const [editDose, setEditDose] = useState("")
@@ -92,6 +93,11 @@ export function useIntraopEventActions({
 
   function confirmEdit() {
     if (!editEv) return
+    // A time that belongs to no day of the case is refused in words, and the editor stays open (10.9.0).
+    if (instantOf && /^\d{1,2}:\d{2}$/.test(editTime.trim()) && instantOf(editTime.trim().padStart(5, "0")) === null) {
+      notify(tc("editTimeOnly"), CELL_MENU_COPY[language === "bg" ? "bg" : "en"].refusals.BEFORE_CASE_START)
+      return
+    }
     const newLog = applyIntraopEventEdit(log, editEv.id, editTime, editDose, instantOf)
     syncLog(newLog)
     setEditOpen(false)

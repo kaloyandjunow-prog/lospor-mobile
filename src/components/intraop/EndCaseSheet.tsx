@@ -128,7 +128,7 @@ export function EndCaseSheet({
           <Text style={{ color:shade("#94a3b8"), fontSize:12, fontWeight:"700", letterSpacing:1.2, textTransform:"uppercase", marginBottom:6 }}>
             {tc("endCaseAtLabel")}
           </Text>
-          <DayStepper value={end.dayKey} onChange={end.setDayKey} todayKey={end.todayKey} min={end.startKey}
+          <DayStepper value={end.dayKey} onChange={end.setDayKey} todayKey={end.todayKey} min={end.startKey} max={end.todayKey}
             language={language} label={tc("timingEndDate")} testID="end-case-at-day" />
           <TimeWheel hour={wheel.hour} minute={wheel.minute} onChange={value => end.setHhmm(formatClockTime(value))} labels={CELL_MENU_COPY[language === "bg" ? "bg" : "en"].wheel} />
           {end.endTs && startedAt && !end.error ? (
@@ -136,9 +136,9 @@ export function EndCaseSheet({
               {tc("endCaseDuration")}: {formatCaseDuration(Date.parse(end.endTs) - startedAt.getTime())}
             </Text>
           ) : null}
-          {end.error === "before_start" ? (
+          {end.error === "before_start" || end.error === "future" ? (
             <Text testID="end-case-at-error" style={{ color:shade("#f87171"), fontSize:12, marginTop:6 }}>
-              {tc("endCaseAtBeforeStart")}
+              {end.error === "before_start" ? tc("endCaseAtBeforeStart") : tc("endCaseAtFuture")}
             </Text>
           ) : null}
         </View>

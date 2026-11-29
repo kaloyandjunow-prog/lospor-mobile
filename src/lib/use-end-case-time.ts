@@ -2,13 +2,14 @@ import { useState } from "react"
 import { instantFromDateKey, isValidTimeZone, localDateKey, localTimeOf, resolvedTimeZone } from "@lospor/core/intraop-time"
 import { serverNow } from "@/lib/server-clock"
 
-export type EndCaseTimeError = "before_start" | "invalid"
+export type EndCaseTimeError = "before_start" | "future" | "invalid"
 
 /**
  * The end the End case sheet records (10.1.0): now, or a time chosen the way
  * Start at chooses one -- a day and a clock time -- so a case charted after
- * the fact ends when it really ended. Never before the start; a live case
- * may be given a planned end after now (10.9.0).
+ * the fact ends when it really ended. Never before the start, and never after
+ * now: this sheet ends the case, marks it ended and stops what runs at that time. A planned end after now is set on the
+ * Time tab, the way the web's end chip sets one, and leaves the case running.
  */
 export function endCaseInstant(input: {
   mode: "now" | "at"
@@ -24,6 +25,8 @@ export function endCaseInstant(input: {
   const end = instantFromDateKey(input.dayKey, input.hhmm, zone)
   if (!end) return { endTs: null, error: "invalid" }
   if (input.startedAt && end.getTime() < input.startedAt.getTime()) return { endTs: null, error: "before_start" }
+  // A minute of grace: "now" typed as a clock time is not the future.
+  if (end.getTime() > input.now.getTime() + 60_000) return { endTs: null, error: "future" }
   return { endTs: end.toISOString(), error: null }
 }
 

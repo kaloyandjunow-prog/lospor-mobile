@@ -48,3 +48,32 @@ describe("buildReopenedEndedState", () => {
       .toEqual({ resumeSecsLeft: 0, resumeUnlimited: true })
   })
 })
+
+describe("what keeps End case from opening (10.9.0)", () => {
+  it("is not what the sheet itself settles: a running infusion, an entry after now, a stop entered ahead", async () => {
+    const { evaluateIntraopReadiness } = await import("@lospor/core/clinical-validation")
+    const { endCaseOpeningBlockers } = await import("./intraop-case-lifecycle")
+    const start = "2026-11-29T08:00:00.000Z"
+    const now = "2026-11-29T10:00:00.000Z"
+    const readiness = evaluateIntraopReadiness({
+      startedAt: start,
+      techniques: ["GENERAL"],
+      endedAt: now,
+      keyEvents: [
+        { id: "i1", ts: "2026-11-29T08:10:00.000Z", type: "infusion_start", infId: "prop", name: "Propofol", rate: "4", unit: "mg/kg/hr" },
+        { id: "p1", ts: "2026-11-29T10:30:00.000Z", type: "drug", name: "Ondansetron", dose: "4", unit: "mg" },
+      ],
+    })
+    const codes = readiness.blockers.map(issue => issue.code)
+    expect(codes).toContain("running_at_case_end")
+    expect(codes).toContain("entries_after_case_end")
+    expect(endCaseOpeningBlockers(readiness.blockers).map(issue => issue.code)).toEqual([])
+  })
+
+  it("still keeps it closed for what the sheet cannot settle, such as no start", async () => {
+    const { evaluateIntraopReadiness } = await import("@lospor/core/clinical-validation")
+    const { endCaseOpeningBlockers } = await import("./intraop-case-lifecycle")
+    const readiness = evaluateIntraopReadiness({ techniques: ["GENERAL"], endedAt: "2026-11-29T10:00:00.000Z" })
+    expect(endCaseOpeningBlockers(readiness.blockers).map(issue => issue.code)).toContain("missing_start_time")
+  })
+})

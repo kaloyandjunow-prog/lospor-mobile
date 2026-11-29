@@ -3,7 +3,7 @@ import { serverNow } from "@/lib/server-clock"
 import { useCallback, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
 import { confirmAction, notify } from "@/lib/notify"
 import type { ActiveFluid, ActiveGasSettings, ActiveInfusion, LogEvent } from "@/lib/intraop-log-event"
-import { buildFinaliseCaseState, buildReopenedEndedState, buildResumeCaseState } from "@/lib/intraop-case-lifecycle"
+import { buildFinaliseCaseState, buildReopenedEndedState, buildResumeCaseState, endCaseOpeningBlockers } from "@/lib/intraop-case-lifecycle"
 import { buildEndCaseRunningItems, type EndCaseStopOptions } from "@/lib/intraop-end-case-items"
 import type { EndCaseAfterEndItem, EndCaseCleanupItem, EndCaseStopContext } from "@/components/intraop/EndCaseSheet"
 import type { RunningAgent } from "@/lib/use-intraop-running-state"
@@ -268,10 +268,13 @@ export function useIntraopCaseLifecycle({
         ? tc(INTRAOP_ISSUE_LABEL_KEYS[issue.code] as ClinicalStringKey)
         : issue.code,
     )
-    if (readiness.blockers.length > 0) {
+    // What is left open at the end -- something still running, an entry after now, a stop entered ahead -- is what the sheet itself
+    // asks about (10.9.0): it blocks leaving intraop afterwards, never opening the sheet that settles it.
+    const blockers = endCaseOpeningBlockers(readiness.blockers)
+    if (blockers.length > 0) {
       notify(
         tc("requiredInfoMissing"),
-        `${tc("completeBeforeEnding")}\n\n${labels(readiness.blockers).map(label => `• ${label}`).join("\n")}`,
+        `${tc("completeBeforeEnding")}\n\n${labels(blockers).map(label => `• ${label}`).join("\n")}`,
       )
       return
     }
@@ -331,7 +334,7 @@ export function useIntraopCaseLifecycle({
   const instantOf = (hhmm: string): string | null => {
     const clock = clockTimeFromHhmm(hhmm)
     const zone = isValidTimeZone(caseTimezone) ? caseTimezone : resolvedTimeZone()
-    const started = timeline.suggestions?.startedAt
+    const started = startRef.current ?? timeline.suggestions?.startedAt
     if (!clock || !zone) return null
     return instantWithinCase(clock, { timeZone: zone, startedAt: started ? new Date(started) : null, endedAt: timeline.endedAtRef.current, now: serverNow() })?.toISOString() ?? null
   }
