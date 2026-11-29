@@ -1,4 +1,5 @@
 import { useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import type { VascularEntry } from "@/lib/intraop-types"
 import type { MonitoringOption } from "@/lib/intraop-option-mappers"
 import { buildMonitoringSelectionPatch, buildTechniqueMonitoringUpdate } from "@/lib/intraop-monitoring-defaults"
@@ -10,7 +11,6 @@ import {
   endInstantForWallClock,
   isValidTimeZone,
   monthYearOf,
-  resolvedTimeZone,
 } from "@lospor/core/intraop-time"
 import { serverNow } from "@/lib/server-clock"
 
@@ -68,11 +68,7 @@ export function useIntraopSectionSaves({
     setTimingSaving(true)
     setFieldSaveError(error => error === "timing" ? null : error)
     try {
-      const zone = isValidTimeZone(overrides.timezone)
-        ? overrides.timezone
-        : isValidTimeZone(caseTimezone)
-          ? caseTimezone
-          : resolvedTimeZone()
+      const zone = clinicalTimeZone(isValidTimeZone(overrides.timezone) ? overrides.timezone : caseTimezone)
       const enriched: IntraopTimingOverrides = { ...overrides }
 
       if ("startTime" in overrides && overrides.startTime && !overrides.startedAt && zone) {

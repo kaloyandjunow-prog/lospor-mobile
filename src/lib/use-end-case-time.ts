@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { instantFromDateKey, isValidTimeZone, localDateKey, localTimeOf, resolvedTimeZone } from "@lospor/core/intraop-time"
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
+import { instantFromDateKey, isValidTimeZone, localDateKey, localTimeOf } from "@lospor/core/intraop-time"
 import { serverNow } from "@/lib/server-clock"
 
 export type EndCaseTimeError = "before_start" | "future" | "invalid"
@@ -31,7 +32,7 @@ export function endCaseInstant(input: {
 }
 
 export function useEndCaseTime(startedAt: Date | null, timeZone: string | null, askedForEnd = false) {
-  const zone = timeZone && isValidTimeZone(timeZone) ? timeZone : resolvedTimeZone()
+  const zone = clinicalTimeZone(timeZone)
   const now = serverNow()
   const todayKey = (zone && localDateKey(now, zone)) ?? now.toISOString().slice(0, 10)
   const startKey = startedAt && zone ? localDateKey(startedAt, zone) : null

@@ -3,6 +3,7 @@ import { Slot, useRouter, useSegments } from "expo-router"
 import { useEffect, useState } from "react"
 import { Platform, Text, TextInput } from "react-native"
 import { installFieldCentring } from "@/lib/centre-field"
+import { initClockZone } from "@/lib/clock-zone"
 import { useFonts } from "expo-font"
 import {
   Roboto_400Regular,
@@ -58,6 +59,9 @@ function Guard() {
     document.addEventListener("contextmenu", block)
     return () => document.removeEventListener("contextmenu", block)
   }, [inAuthScreens])
+
+  // 10.9.0: the deployment's clinical time zone, read once at start: a new case is started in the hospital's zone.
+  useEffect(() => { void initClockZone() }, [])
 
   // 10.9.0: the field being typed in goes to the middle of what is visible above the keyboard (the PWA).
   useEffect(() => {

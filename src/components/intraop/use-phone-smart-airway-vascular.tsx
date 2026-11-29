@@ -8,7 +8,8 @@ import type { LogEvent } from "@/lib/intraop-log-event"
 import type { SaveIntraopEvent } from "@/lib/intraop-stamp"
 import type { VascularEntry } from "@/lib/intraop-types"
 import { airwayDeviceSummary } from "@lospor/core/intraop"
-import { resolvedTimeZone } from "@lospor/core/intraop-time"
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
+import { serverNow } from "@/lib/server-clock"
 import { clinicalRelationForEventLabel } from "@lospor/core/intraop-automation-actions"
 import { AIRWAY_RECORD_PATCH_KEYS, stripAirwayRecordPatch } from "@lospor/core/airway-smart"
 import type { AirwayDeviceEntry } from "@lospor/core/airway-device-entries"
@@ -73,7 +74,7 @@ export function usePhoneAirwaySmart({ airwayScreen, isWatching, airwayExchange, 
   const smartCase = {
     patient: { clinicalMode, ageYears: preop?.age ?? null, age: preop?.ageValue != null && preop.ageUnit ? { value: preop.ageValue, unit: preop.ageUnit } : null,
       weightKg: preop?.weight ?? null, heightCm: preop?.height ?? null, sex: preop?.sex ?? null },
-    techniques, startedAt: startRef.current?.toISOString() ?? null, now: () => new Date().toISOString(), timeZone: resolvedTimeZone(),
+    techniques, startedAt: startRef.current?.toISOString() ?? null, now: () => serverNow().toISOString(), timeZone: clinicalTimeZone(null),
     difficultAirway: preop?.mallampati === "III" || preop?.mallampati === "IV", deviceLabel: airwayLabel, toolLabel: airwayLabel,
     availableDevices: AIRWAY_DEVICES.map(option => option.code), availableTools: AIRWAY_TOOLS.map(option => option.code),
   }
@@ -124,7 +125,7 @@ export function usePhoneVascularSmart({ vascularScreen, isWatching, caseLoaded, 
   const vascularEvents = usePhoneVascularEvents({ log, active: caseLoaded && !isWatching, smart: vascularScreen === "smart", lines: vascularLines })
   const vascularCase = {
     patient: { clinicalMode, ageYears: preop?.age ?? null },
-    startedAt: startRef.current?.toISOString() ?? null, now: () => new Date().toISOString(), timeZone: resolvedTimeZone(),
+    startedAt: startRef.current?.toISOString() ?? null, now: () => serverNow().toISOString(), timeZone: clinicalTimeZone(null),
     siteLabel: (code: string) => displayClinicalCode("option:VASCULAR_ACCESS", code, language as never),
   }
   const vascularSmart = vascularScreen === "smart" && !isWatching ? (

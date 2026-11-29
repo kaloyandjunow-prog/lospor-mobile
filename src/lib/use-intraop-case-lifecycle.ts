@@ -1,4 +1,5 @@
 import type { SaveIntraopEvent } from "@/lib/intraop-stamp"
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { serverNow } from "@/lib/server-clock"
 import { useCallback, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
 import { confirmAction, notify } from "@/lib/notify"
@@ -24,7 +25,6 @@ import {
   buildIntraopStartTiming,
   isValidTimeZone,
   localDateKey,
-  resolvedTimeZone,
 } from "@lospor/core/intraop-time"
 import {
   evaluateIntraopReadiness,
@@ -139,7 +139,7 @@ export function useIntraopCaseLifecycle({
   // The day the Start at sheet places its time on; null is today (a time ahead
   // of now then means yesterday). The Time tab has the same stepper.
   const [startAtDayKey, setStartAtDayKey] = useState<string | null>(null)
-  const startAtZone = isValidTimeZone(caseTimezone) ? caseTimezone : resolvedTimeZone()
+  const startAtZone = clinicalTimeZone(caseTimezone)
   const startAtTodayKey = (startAtZone && localDateKey(serverNow(), startAtZone)) ?? serverNow().toISOString().slice(0, 10)
   const [endCaseDecisions, setEndCaseDecisions] = useState<Record<string, "stop" | "continue">>({})
   const [continuedPostopItems, setContinuedPostopItems] = useState<string[]>([])
@@ -173,7 +173,7 @@ export function useIntraopCaseLifecycle({
   async function startCaseNow() {
     if (startRef.current) return
     const now = serverNow()
-    const zone = isValidTimeZone(caseTimezone) ? caseTimezone : resolvedTimeZone()
+    const zone = clinicalTimeZone(caseTimezone)
     const timing = zone ? buildIntraopStartTiming(now, zone) : null
     if (!timing) return
     startRef.current = now
@@ -189,7 +189,7 @@ export function useIntraopCaseLifecycle({
 
   async function startCaseAt(hhmm: string) {
     if (startRef.current) return
-    const zone = isValidTimeZone(caseTimezone) ? caseTimezone : resolvedTimeZone()
+    const zone = clinicalTimeZone(caseTimezone)
     const startDate = zone ? startInstantForEntry(serverNow(), hhmm, startAtDayKey, zone) : null
     const timing = startDate && zone ? buildIntraopStartTiming(startDate, zone) : null
     if (!startDate || !timing) return
@@ -231,7 +231,7 @@ export function useIntraopCaseLifecycle({
       Number.isNaN(parsedEnd.getTime()) ? serverNow() : parsedEnd,
     )
     if (next.continuedItems) setContinuedPostopItems(next.continuedItems)
-    const zone = isValidTimeZone(caseTimezone) ? caseTimezone : resolvedTimeZone()
+    const zone = clinicalTimeZone(caseTimezone)
     const timing = zone ? buildIntraopEndTiming(next.endedAt, zone) : null
     const endTime = timing?.endTime ?? next.endTime
     const startTime = startRef.current && zone
@@ -333,7 +333,7 @@ export function useIntraopCaseLifecycle({
   // end). A case from 23:50 and a typed 00:05 is the next day; 23:55 is five minutes after the start. Null: it belongs to no day of the case.
   const instantOf = (hhmm: string): string | null => {
     const clock = clockTimeFromHhmm(hhmm)
-    const zone = isValidTimeZone(caseTimezone) ? caseTimezone : resolvedTimeZone()
+    const zone = clinicalTimeZone(caseTimezone)
     const started = startRef.current ?? timeline.suggestions?.startedAt
     if (!clock || !zone) return null
     return instantWithinCase(clock, { timeZone: zone, startedAt: started ? new Date(started) : null, endedAt: timeline.endedAtRef.current, now: serverNow() })?.toISOString() ?? null

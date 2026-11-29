@@ -1,4 +1,5 @@
 import { View, Text, TouchableOpacity } from "react-native"
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { serverNow } from "@/lib/server-clock"
 import { useState, type RefObject } from "react"
 import {
@@ -8,10 +9,8 @@ import {
   earliestEndDateKey,
   endInstantForWallClock,
   formatDateKeyShort,
-  isValidTimeZone,
   localDateKey,
   localTimeOf,
-  resolvedTimeZone,
   shiftDateKey,
 } from "@lospor/core/intraop-time"
 import { DayStepper } from "@/components/DayStepper"
@@ -54,7 +53,7 @@ export function TimingTab({
   // rule (a time ahead of now means yesterday); a stepped date places it on
   // that date. The end follows the start, the next day when its clock time
   // is earlier, until the end's own stepper moves it.
-  const zone = isValidTimeZone(caseTimezone) ? caseTimezone : resolvedTimeZone()
+  const zone = clinicalTimeZone(caseTimezone)
   const todayKey = (zone && localDateKey(serverNow(), zone)) ?? serverNow().toISOString().slice(0, 10)
   const [startDayKey, setStartDayKey] = useState(todayKey)
   const startKey = startRef.current && zone ? localDateKey(startRef.current, zone) : null

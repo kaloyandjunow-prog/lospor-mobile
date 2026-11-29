@@ -30,6 +30,8 @@ Released with Core and API 10.9.0. The PWA's time entry becomes the web's wheel 
 
 ### Fixed
 
+- **A new case starts in the hospital's time zone** where the deployment declares one (Hospital), read once at start and kept on
+  the device for a start without a network; a case keeps the zone it was started in; serverless is unchanged.
 - **Now comes from the server clock** (`serverNow`), not the phone's: Start at, the Time tab's now, the suggestion sheets, airway
   charting, the totals and the End case fluid volume; Start at opens on now in the case zone.
 - **The event editor opens on the entry's time in the case zone**, not the phone's.
