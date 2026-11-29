@@ -1,5 +1,8 @@
-import { Text, TextInput, TouchableOpacity } from "react-native"
+import { Text, TouchableOpacity } from "react-native"
 import { colors, useShade } from "@/theme/colors"
+import { clockTimeFromHhmm, formatClockTime } from "@lospor/core/time-entry"
+import { TimeWheel } from "@/components/TimeWheel"
+import { CELL_MENU_COPY } from "@/lib/intraop-cell-menu-copy"
 import { Sheet } from "./Sheet"
 import { formatMessage } from "@/i18n/locale"
 import { usePreferences } from "@/lib/preferences-context"
@@ -18,16 +21,14 @@ type Props = {
   onStart: (value: string) => void
 }
 
-function formatStartInput(value: string): string {
-  const digits = value.replace(/\D/g, "").slice(0, 4)
-  if (digits.length <= 2) return digits
-  return `${digits.slice(0, 2)}:${digits.slice(2)}`
-}
-
 export function StartAtSheet({ visible, value, onClose, onChange, dayKey, todayKey, onDayChange, onStart }: Props) {
   const shade = useShade()
   const { tc, language } = usePreferences()
-  const canStart = value.length >= 5
+  const parsed = clockTimeFromHhmm(value)
+  const now = new Date()
+  const wheel = parsed ?? { hour: now.getHours(), minute: now.getMinutes() }
+  const shown = formatClockTime(wheel)
+  const canStart = true
   return (
     <Sheet visible={visible} onClose={onClose} title={tc("startAtTitle")}>
       <Text style={{ color:colors.textSecondary, fontSize:13, marginBottom:16 }}>
@@ -37,27 +38,16 @@ export function StartAtSheet({ visible, value, onClose, onChange, dayKey, todayK
         language={language} label={tc("timingStartDate")} testID="intraop-start-at-day" />
       <Text style={{ color:colors.textMuted, fontSize:12, fontWeight:"700", letterSpacing:1.1,
         textTransform:"uppercase", marginBottom:8 }}>{tc("startTimeLabel")}</Text>
-      <TextInput
-        style={{ backgroundColor:shade("#111111"), color:shade("#a5b4fc"), borderRadius:12, padding:16,
-          fontSize:36, fontWeight:"200", borderWidth:1, borderColor:shade("#6366f166"),
-          textAlign:"center", fontVariant:["tabular-nums"], marginBottom:16, letterSpacing:4 }}
-        value={value}
-        onChangeText={next => onChange(formatStartInput(next))}
-        placeholder="HH:MM"
-        placeholderTextColor={shade("#334155")}
-        keyboardType="number-pad"
-        maxLength={5}
-        autoFocus
-      />
+      <TimeWheel hour={wheel.hour} minute={wheel.minute} onChange={next => onChange(formatClockTime(next))} labels={CELL_MENU_COPY[language === "bg" ? "bg" : "en"].wheel} />
       <TouchableOpacity
-        onPress={() => onStart(value)}
+        onPress={() => onStart(shown)}
         disabled={!canStart}
         style={{ backgroundColor: canStart ? shade("#1e1a40") : shade("#111111"),
           borderRadius:14, padding:18, alignItems:"center",
           borderWidth:1, borderColor: canStart ? shade("#6366f1") : shade("#1e2d40") }}>
         <Text style={{ color: canStart ? shade("#a5b4fc") : shade("#334155"),
           fontWeight:"900", fontSize:16 }}>
-          {formatMessage(tc("startCaseAt"), { time: value || "-" })}
+          {formatMessage(tc("startCaseAt"), { time: shown })}
         </Text>
       </TouchableOpacity>
     </Sheet>

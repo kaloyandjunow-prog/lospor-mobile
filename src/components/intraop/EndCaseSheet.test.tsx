@@ -188,11 +188,11 @@ describe("End at (10.1.0)", () => {
       if (!back || back.props.disabled) break
       act(() => { back.props.onPress() })
     }
-    act(() => { byId("end-case-at-time").props.onChangeText("08:30") })
+    act(() => { byId("time-wheel-typed").props.onChangeText("0830") })
     expect(byId("end-case-at-error")).toBeDefined()
     await act(async () => { await byId("end-case-finalize").props.onPress() })
     expect(onFinalize).not.toHaveBeenCalled()
-    act(() => { byId("end-case-at-time").props.onChangeText("11:00") })
+    act(() => { byId("time-wheel-typed").props.onChangeText("1100") })
     await act(async () => { await byId("end-case-finalize").props.onPress() })
     expect(onFinalize).toHaveBeenCalledWith([], "2026-10-29T09:00:00.000Z")
   })
@@ -221,10 +221,10 @@ describe("End at (10.1.0)", () => {
       if (!back || back.props.disabled) break
       act(() => { back.props.onPress() })
     }
-    act(() => { byId("end-case-at-time").props.onChangeText("11:00") })
+    act(() => { byId("time-wheel-typed").props.onChangeText("1100") })
     expect(onChosenEnd).toHaveBeenLastCalledWith("2026-10-29T09:00:00.000Z")
     // A time before the start is no end at all.
-    act(() => { byId("end-case-at-time").props.onChangeText("08:30") })
+    act(() => { byId("time-wheel-typed").props.onChangeText("0830") })
     expect(onChosenEnd).toHaveBeenLastCalledWith(null)
     act(() => { byId("end-case-mode-now").props.onPress() })
     expect(onChosenEnd).toHaveBeenLastCalledWith(null)
@@ -259,12 +259,12 @@ describe("a case started days back asks for its end (10.9.0)", () => {
     expect(byId(tree, "end-case-asked")).toBeDefined()
     expect(byId(tree, "end-case-at")).toBeDefined()
     // 07:00 UTC is 09:00 in Sofia (UTC+2 on 27 Oct); the time field starts on it.
-    expect(byId(tree, "end-case-at-time")!.props.value).toBe("09:00")
+    expect(byId(tree, "time-wheel-typed")!.props.value).toBe("09:00")
   })
 
   it("shows how long the case lasted for the end typed", () => {
     const tree = sheet(true)
-    act(() => { byId(tree, "end-case-at-time")!.props.onChangeText("11:45") })
+    act(() => { byId(tree, "time-wheel-typed")!.props.onChangeText("1145") })
     const text = JSON.stringify(byId(tree, "end-case-duration")!.props.children)
     expect(text).toContain("2 h 45 min")
   })
@@ -272,7 +272,7 @@ describe("a case started days back asks for its end (10.9.0)", () => {
   it("ends the case at the typed time on the start's day", async () => {
     const onFinalize = vi.fn()
     const tree = sheet(true, onFinalize)
-    act(() => { byId(tree, "end-case-at-time")!.props.onChangeText("11:45") })
+    act(() => { byId(tree, "time-wheel-typed")!.props.onChangeText("1145") })
     await act(async () => { await byId(tree, "end-case-finalize")!.props.onPress() })
     expect(onFinalize).toHaveBeenCalledWith([], "2026-10-27T09:45:00.000Z")
   })

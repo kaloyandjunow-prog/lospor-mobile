@@ -74,7 +74,7 @@ export function WheelColumn({ values, value, onChange, format, label, testID }: 
         ref={ref}
         showsVerticalScrollIndicator={false}
         snapToInterval={ITEM}
-        decelerationRate="fast"
+        decelerationRate="normal"
         scrollEventThrottle={16}
         onScroll={follow}
         onMomentumScrollEnd={event => rested(event.nativeEvent.contentOffset.y)}
