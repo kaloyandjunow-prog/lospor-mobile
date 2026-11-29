@@ -1,5 +1,23 @@
 # Changelog - LOSPOR Mobile
 
+## [10.9.1] - 2026-11-30
+
+Released with Core and API 10.9.1. Resuming what was stopped, as on the web.
+
+### Added
+
+- **Resume, for everything that continues**: the menu of a stopped agent, gas, jet, infusion or fluid has "Възобнови от сега" (a new start
+  at the cell) and "Възобнови от момента на спиране" (the stop taken away). A bag starts again with what was left in it.
+- **A running agent's menu has "Пусни втори инх. анестетик"**, which opens the agent sheet for a new one.
+
+### Changed
+
+- **The agent is called "Инхалационен анестетик"** ("Инх. анестетик" on the row) in Bulgarian; "Inhalational Agent" in English.
+
+### Tests
+
+- `use-intraop-cell-menu.resume.test.tsx`: both resumes for every kind, the bag, the rate, an empty bag, a second agent.
+
 ## [10.9.0] - 2026-11-29
 
 Released with Core and API 10.9.0. The PWA's time entry becomes the web's wheel everywhere, and a case can be charted afterwards.
