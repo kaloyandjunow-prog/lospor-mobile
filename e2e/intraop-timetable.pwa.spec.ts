@@ -142,7 +142,9 @@ test.describe("the intraop timetable", () => {
     // Anything charted after the end has to be answered for before the case can move on.
     await expect(page.getByText("Entries after the end time")).toBeVisible()
     await page.getByText("Happened", { exact: true }).click()
-    await page.getByText("Continue to Postoperative", { exact: false }).click()
+    // The sheet's button ends the case and stays on the chart (10.9.0): the way on to postop is the footer that follows. The sheet
+    // is titled "End case" too, so the button is the last of them.
+    await page.getByText("End case", { exact: true }).last().click()
 
     // The chart reads as ended and offers a way back, for the case ended by mistake.
     await expect(page.getByText("Case ended", { exact: false })).toBeVisible({ timeout: 20_000 })
