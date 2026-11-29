@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore }
 import { View, FlatList, unstable_batchedUpdates, useWindowDimensions, type ScrollViewInstance } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import type { VascularEntry } from "@/lib/intraop-types"
-import { formatHHMM } from "@/lib/intraop-format"
+import { formatHHMM, startAtHhmm } from "@/lib/intraop-format"
 import { roundDown5Min } from "@/lib/intraop-projection"
 import { useCaseReminders } from "@/lib/use-case-reminders"
 import { usePreferences } from "@/lib/preferences-context"
@@ -63,8 +63,6 @@ import { useIntraopEventActions } from "@/lib/use-intraop-event-actions"
 import { cellMenuSheets, useIntraopCellMenu } from "@/lib/use-intraop-cell-menu"
 import { repeatDrugEventPayload } from "@/lib/intraop-event-actions"
 import { serverNow } from "@/lib/server-clock"
-import { localTimeOf } from "@lospor/core/intraop-time"
-import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { useIntraopLabs } from "@/lib/use-intraop-labs"
 import { LabsSheet } from "@/components/intraop/LabsSheet"
 import { useIntraopRuntimeEffects } from "@/lib/use-intraop-runtime-effects"
@@ -484,8 +482,7 @@ export default function IntraopLiveScreen() {
     editOpen, setEditOpen, editEv, editDose, setEditDose, editTime, setEditTime, eventActions, editEvent, confirmEdit, promptDelete, openRowQuickAdd,
     openSlotEvent,
   } = useIntraopEventActions({
-    log,
-    timeZone: caseTimezone,
+    log, timeZone: caseTimezone,
     save,
     syncLog,
     removeEvent: deleteEvent, // a clinician's delete offers Undo (9.14.2)
@@ -525,7 +522,7 @@ export default function IntraopLiveScreen() {
             started: !!startRef.current,
             elapsedMs,
             onStartNow: startCaseNow,
-            onStartAt: () => { const zone = clinicalTimeZone(caseTimezone); openStartAt((zone ? localTimeOf(serverNow(), zone) : null) ?? formatHHMM(serverNow())) },
+            onStartAt: () => openStartAt(startAtHhmm(caseTimezone, serverNow())),
             syncStatusStore,
             onRetrySync: retryPendingEvents,
             lastVitals,
