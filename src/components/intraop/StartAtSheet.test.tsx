@@ -45,6 +45,24 @@ describe("the Start at sheet on the PWA", () => {
   })
 })
 
+describe("the time of the Start at sheet (10.9.0)", () => {
+  const find = (tree: ReturnType<typeof render>, id: string) => tree.root.findAll(node => node.props?.testID === id)[0]
+  it("is chosen on the wheel, with its hours and minutes, and gives the time shown", () => {
+    const onChange = vi.fn()
+    const onStart = vi.fn()
+    const tree = render(
+      <StartAtSheet visible value="08:30" onClose={() => {}} onChange={onChange}
+        dayKey="2026-10-16" todayKey="2026-10-16" onDayChange={() => {}} onStart={onStart} />,
+    )
+    expect(find(tree, "time-wheel-hours")).toBeDefined()
+    expect(find(tree, "time-wheel-minutes")).toBeDefined()
+    // The wheel's own field shows the time; a typed 0945 reaches the caller as 09:45.
+    expect(find(tree, "time-wheel-typed")!.props.value).toBe("08:30")
+    act(() => { find(tree, "time-wheel-typed")!.props.onChangeText("0945") })
+    expect(onChange).toHaveBeenCalledWith("09:45")
+  })
+})
+
 describe("the day the sheet's start lands on", () => {
   it("is today until stepped, and stepping back to today clears it", async () => {
     const { startAtDayProps } = await import("@/lib/intraop-timing")

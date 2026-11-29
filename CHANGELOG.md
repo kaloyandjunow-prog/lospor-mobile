@@ -1,5 +1,34 @@
 # Changelog - LOSPOR Mobile
 
+## [10.9.0] - 2026-11-29
+
+Released with Core and API 10.9.0. The PWA's time entry becomes the web's wheel everywhere, and a case can be charted afterwards.
+
+### Added
+
+- **The End case and Start at sheets use the wheel**, the same as the web, instead of a typed HH:MM. A case started 12 hours back or
+  more opens the End case sheet by itself, on a given end, asking whether the case has ended and showing its duration; closing it
+  leaves the case running. The End button says "End case" (it used to say "Continue to Postoperative", which read as if the sheet
+  went on to the postoperative form; "Continue to postoperative" stays in the footer).
+- **An end planned after now** is accepted by the End case sheet (it used to refuse the future); the day stepper goes forward.
+- **The wheel chooses while it scrolls**, with a haptic tick for each value, and coasts further after a flick. In the browser the touch
+  drag events never fire, so the column follows every scroll and counts as at rest after a moment.
+- **A time typed on a card, in the context link sheet and in an event edit** is the first such time at or after the case start
+  (`instantWithinCase`), so a case across midnight keeps its order.
+- **A field being typed in goes to the middle above the keyboard** (PWA), including in sheets, with room added below a field near the
+  end of its container and removed again when it is left.
+- Something still running at the case end is worded on the phone, in the readiness card and the finalisation message.
+
+### Changed
+
+- The chart's columns stop growing with the clock 48 hours after the start for an open case; an entry charted later still gives it
+  its length.
+
+### Tests
+
+- End case sheet (asked, duration, planned end, wheel), Start at sheet (wheel), the wheel (follows scroll, rests on a timer),
+  context link time, event edit times, chart columns bound, the finalisation message for a running item.
+
 ## [10.8.0] - 2026-11-23
 
 Released with Core and API 10.8.0.

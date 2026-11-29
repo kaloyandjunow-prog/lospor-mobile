@@ -23,6 +23,8 @@ describe("PWA finalization error messages", () => {
     expect(finalizationErrorMessage({ reason: "missing_start_time" }, tc)).toBe("finalizeMissingStartTime")
     expect(finalizationErrorMessage({ reason: "entries_after_case_end" }, tc)).toBe("finalizeEntriesAfterEnd")
     expect(finalizationErrorMessage({ reason: "unconfirmed_stops" }, tc)).toBe("finalizeUnconfirmedStops")
+    // 10.9.0: something still running at the case end is named, not the generic message.
+    expect(finalizationErrorMessage({ reason: "running_at_case_end" }, tc)).toBe("finalizeRunningAtEnd")
     expect(finalizationErrorMessage({
       reason: "incomplete_preop",
       blockers: [{ code: "incomplete_preop", path: ["preop.airway"] }],
