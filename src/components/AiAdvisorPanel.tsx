@@ -1,7 +1,8 @@
 import { View, Text, ActivityIndicator, type TextStyle } from "react-native"
 import Ionicons from "@expo/vector-icons/Ionicons"
-import { BooleanSwitch, Card, PrimaryButton, SectionHeader } from "@/components/ui"
-import { colors, withAlpha, useShade, useThemeRefresh } from "@/theme/colors"
+import { Card, PrimaryButton, SectionHeader } from "@/components/ui"
+import { ToggleCard } from "@/components/ToggleCard"
+import { colors, withAlpha, useThemeRefresh } from "@/theme/colors"
 import type { ClinicalStringKey } from "@/lib/preferences-context"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -107,24 +108,11 @@ function GdprCard({
   privacyNote: string
   enableLabel: string
 }) {
-  const shade = useShade()
+  // The whole card is the switch (10.9.2, as on the web); the privacy note shows for a few seconds after a press.
   return (
-    <Card className="border-l-4 border-amber-500 px-4 py-4 mb-4">
-      <Text className="text-slate-300 text-sm leading-relaxed mb-4">
-        {privacyNote}
-      </Text>
-      <View className="flex-row justify-between items-center">
-        <Text className="text-slate-200 text-sm font-medium flex-1 mr-3">
-          {enableLabel}
-        </Text>
-        <BooleanSwitch
-          value={aiOptIn}
-          onValueChange={onToggle}
-          trackColor={{ false: colors.borderStrong, true: colors.agent }}
-          thumbColor={shade("#fff")}
-        />
-      </View>
-    </Card>
+    <View style={{ marginBottom: 16 }}>
+      <ToggleCard testID="ai-opt-in" checked={aiOptIn} onChange={onToggle} label={enableLabel} hint={privacyNote} accent={colors.agent} />
+    </View>
   )
 }
 

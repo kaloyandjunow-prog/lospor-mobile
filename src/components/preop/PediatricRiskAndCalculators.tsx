@@ -5,7 +5,7 @@ import {
   calculatePovoc,
   normalizePediatricAge,
 } from "@lospor/core/pediatric"
-import { ClinicalSwitchRow } from "@/components/ui"
+import { ToggleCard } from "@/components/ToggleCard"
 import { PovocSection } from "@/components/preop/PovocSection"
 import { PEDIATRIC_PREOP_LABELS, type PediatricPreopLabels } from "@/components/preop/pediatric-preop-labels"
 import type { PreopFormInput } from "@/lib/preop-form-schema"
@@ -28,10 +28,10 @@ const COLDS_OPTIONS = {
 } as const
 type ColdsField = keyof typeof COLDS_OPTIONS
 
-function ChoicePills({ value, options, onChange }: { value?: string; options: { value: string; label: string }[]; onChange: (value: string) => void }) {
+function ChoicePills({ value, options, onChange, testIDPrefix }: { value?: string; options: { value: string; label: string }[]; onChange: (value: string) => void; testIDPrefix?: string }) {
   return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{options.map(option => {
     const selected = value === option.value
-    return <Pressable key={option.value} onPress={() => onChange(option.value)} style={{ minHeight: 38, justifyContent: "center", borderRadius: 9, borderWidth: 1, borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primarySoft : colors.surface, paddingHorizontal: 10, paddingVertical: 6 }}><Text style={{ color: selected ? colors.primary : colors.textSecondary, fontSize: 12, fontWeight: "800" }}>{option.label}</Text></Pressable>
+    return <Pressable key={option.value} testID={testIDPrefix ? `${testIDPrefix}-${option.value}` : undefined} accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={() => onChange(option.value)} style={{ minHeight: 38, justifyContent: "center", borderRadius: 9, borderWidth: 1, borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primarySoft : colors.surface, paddingHorizontal: 10, paddingVertical: 6 }}><Text style={{ color: selected ? colors.primary : colors.textSecondary, fontSize: 12, fontWeight: "800" }}>{option.label}</Text></Pressable>
   })}</View>
 }
 
@@ -70,8 +70,8 @@ export function PediatricRiskAndCalculators({ control, setValue, tc, language, i
   return <View style={{ gap: 16 }}>
     <PovocSection control={control} labels={labels} povoc={povoc} answered={povocAnsweredCount} answeredLabel={tc("preopQuestionsAnswered")} isShown={isShown} unavailableLabel={tc("preopScoreUnavailable")} />
     {isShown("coldsApplicable") ? <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 14, gap: 10 }}>
-      <Controller control={control} name="coldsApplicable" render={({ field }) => <ClinicalSwitchRow label={labels.coldsApplicable} value={!!field.value} onValueChange={field.onChange} activeColor={colors.warning} />} />
-      {coldsApplicable ? (Object.keys(COLDS_OPTIONS) as ColdsField[]).map(field => <View key={field} style={{ gap: 6 }}><Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "800" }}>{coldsFieldLabel(field, labels)}</Text><ChoicePills value={coldsValues[field]} options={COLDS_OPTIONS[field].map(value => ({ value, label: coldsOptionLabel(value, labels) }))} onChange={value => setValue(field, value as never, { shouldDirty: true })} /></View>) : null}
+      <Controller control={control} name="coldsApplicable" render={({ field }) => <ToggleCard testID="colds-applicable" label={labels.coldsApplicable} checked={!!field.value} onChange={field.onChange} accent={colors.warning} />} />
+      {coldsApplicable ? (Object.keys(COLDS_OPTIONS) as ColdsField[]).map(field => <View key={field} style={{ gap: 6 }}><Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "800" }}>{coldsFieldLabel(field, labels)}</Text><ChoicePills testIDPrefix={`colds-${field}`} value={coldsValues[field]} options={COLDS_OPTIONS[field].map(value => ({ value, label: coldsOptionLabel(value, labels) }))} onChange={value => setValue(field, (value === coldsValues[field] ? undefined : value) as never, { shouldDirty: true, shouldValidate: true })} /></View>) : null}
       {coldsApplicable ? <Text style={{ color: colors.warning, fontSize: 13, fontWeight: "900" }}>{labels.coldsScore}: {colds?.score ?? "-"}/25</Text> : null}
     </View> : null}
   </View>

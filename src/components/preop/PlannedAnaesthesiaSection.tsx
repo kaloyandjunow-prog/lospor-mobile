@@ -11,7 +11,6 @@ import type { ClinicalStringKey } from "@/lib/preferences-context"
 import { useOptionLibrary } from "@/lib/use-option-library"
 import { buildVascTree, VASC_PREEXISTING_QUICK, vascDefaultUnit, vascSiteColor } from "@/lib/vascular-access-tree"
 import { colors, useThemeRefresh } from "@/theme/colors"
-import { BooleanSwitch } from "@/components/ui"
 
 function Chips({ options, chosen, onChange, testID }: {
   options: { code: string; label: string }[]
@@ -91,11 +90,10 @@ export function PlannedAnaesthesiaSection({ value, onChange, language, tc, bare 
           vascSiteColor={vascSiteColor} vascTree={vascTree} vascDefaultUnit={vascDefaultUnit} vascPreexistingQuick={VASC_PREEXISTING_QUICK} tc={tc}
         />
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <BooleanSwitch testID="preop-planned-ventilation" value={plan.postopVentilation} onValueChange={postopVentilation => set({ postopVentilation })} />
-        <Text style={{ color: colors.textPrimary, fontSize: 14, flex: 1 }}>{tc("plannedPostopVentilation")}</Text>
-      </View>
-      <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17 }}>{tc("plannedAnaesthesiaHint")}</Text>
+      {/* A pill like the rest of the plan (10.9.2), not a switch. */}
+      <Chips options={[{ code: "postopVentilation", label: tc("plannedPostopVentilation") }]}
+        chosen={plan.postopVentilation ? ["postopVentilation"] : []}
+        onChange={next => set({ postopVentilation: next.length > 0 })} testID="preop-planned-ventilation" />
     </View>
   )
 }

@@ -22,7 +22,7 @@ import { localizedPreopSectionLabels } from "@/lib/preop-section-labels"
 import { valuesFromServerPreop, type ServerPreop } from "@/lib/preop-server-values"
 import { usePreopDraftLoader } from "@/lib/use-preop-draft-loader"
 import { autosaveDelayMs, isDiscreteTapChange } from "@/lib/preop-autosave-cadence"
-import { PREOP_REQUIRED_FIELD_SECTION, preopInvalidSubmitMessage, preopMissingFieldKeys } from "@/lib/preop-validation-navigation"
+import { coldsFieldLabels, PREOP_REQUIRED_FIELD_SECTION, preopInvalidSubmitMessage, preopMissingFieldKeys } from "@/lib/preop-validation-navigation"
 import { postPreopServerCase } from "@/lib/preop-server-create"
 import { suggestASAFromTags } from "@/lib/preop-asa-suggestion"
 import { startIntraop } from "@/lib/start-intraop"
@@ -760,6 +760,7 @@ export default function NewCaseScreen() {
   }
 
   const requiredFieldLabels = {
+    ...coldsFieldLabels(language),
     ageYears: tc("ageYears"),
     ageValue: tc("preciseAge"),
     sex: tc("sexLabel"),

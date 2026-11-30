@@ -45,3 +45,13 @@ describe("the fields Continue names", () => {
     })).toEqual([])
   })
 })
+
+describe("a refused COLDS answer (10.9.2)", () => {
+  it("is named in the notice and sends Continue to the risk section", async () => {
+    const { coldsFieldLabels } = await import("./preop-validation-navigation")
+    expect(PREOP_REQUIRED_FIELD_SECTION.coldsOnset).toBe("risk")
+    const labels = coldsFieldLabels("en")
+    expect(preopInvalidSubmitMessage(["coldsOnset"], labels, "Complete:")).toBe("Complete:\n\n- COLDS: Onset")
+    expect(coldsFieldLabels("bg").coldsSurgery).toMatch(/^COLDS: /)
+  })
+})
