@@ -1,5 +1,14 @@
 # Changelog - LOSPOR Mobile
 
+## [10.9.2] - 2026-11-30
+
+Released alone, as a patch: Core, API and Web stay 10.9.1.
+
+### Changed
+
+- **The login screen has no subtitle under the username field.** The rules for a username (case kept, 3–64 Latin characters) were a
+  paragraph of small print between the two fields; a screen reader still reads them as the field's hint. The web removed it in 10.9.0.
+
 ## [10.9.1] - 2026-11-30
 
 Released with Core and API 10.9.1. Resuming what was stopped, as on the web.

@@ -174,7 +174,7 @@ export default function LoginScreen() {
                 borderCurve: "continuous",
                 paddingHorizontal: 14,
                 paddingVertical: 13,
-                marginBottom: usernameMode ? 8 : 16,
+                marginBottom: 16,
                 fontSize: 16,
                 borderWidth: 1,
                 borderColor: colors.border,
@@ -187,12 +187,6 @@ export default function LoginScreen() {
               value={identifier}
               onChangeText={setIdentifier}
             />
-
-            {usernameMode ? (
-              <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 18, marginBottom: 16 }}>
-                {t("usernameRules")}
-              </Text>
-            ) : null}
 
             <Text style={{ color: colors.textSecondary, fontSize: 14, marginBottom: 6 }}>
               {t("password")}
