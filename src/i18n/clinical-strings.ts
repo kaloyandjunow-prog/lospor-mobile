@@ -6,9 +6,9 @@ export const CLINICAL_STRINGS = {
     // ── Preop form — sections ─────────────────────────────────────────────
     sectionPatient:      "Demographics",
     sectionCaseDetails:  "Case details",
-    sectionHistory:      "Medical History",
+    sectionHistory:      "Comorbidities",
     sectionMeds:         "Current Meds",
-    sectionAnamnesis:    "Clinical Anamnesis & History",
+    sectionAnamnesis:    "Anamnesis",
     sectionExam:         "Physical Exam",
     sectionAirway:       "Airway Evaluation",
     sectionLabs:         "Laboratory Results",
@@ -65,7 +65,6 @@ export const CLINICAL_STRINGS = {
 
     // Search placeholders
     diagnosisPlaceholder:"No patient-identifying information — diagnosis or ICD-10 code…",
-    historySubtitle:     "Search by condition name or ICD-10 code. Tagged conditions are grouped by body system below.",
     labsPrivacyNote:     "Lab report images are sent to the configured AI provider for text extraction. Before uploading, crop out all patient names, date of birth, ID or MRN numbers, and any other identifying information. Do not upload the image if patient identifiers cannot be removed.",
 
     // ── Patient ───────────────────────────────────────────────────────────
@@ -1515,9 +1514,9 @@ export const CLINICAL_STRINGS = {
     // ── Preop form — sections ─────────────────────────────────────────────
     sectionPatient:      "Демографски данни",
     sectionCaseDetails:  "Детайли на случая",
-    sectionHistory:      "Анамнеза",
+    sectionHistory:      "Придружаващи заболявания",
     sectionMeds:         "Текущи медикаменти",
-    sectionAnamnesis:    "Клинична анамнеза и история",
+    sectionAnamnesis:    "Анамнеза",
     sectionExam:         "Физикален преглед",
     sectionAirway:       "Оценка на дихателните пътища",
     sectionLabs:         "Лабораторни изследвания",
@@ -1570,7 +1569,6 @@ export const CLINICAL_STRINGS = {
     teamNotesPlaceholder:"Роли, зала, напомняния — без имена на пациента",
 
     diagnosisPlaceholder:"Без идентифицираща информация — диагноза или код МКБ-11…",
-    historySubtitle:     "Търсете по наименование или код МКБ-11. Избраните заболявания се групират по органова система.",
     labsPrivacyNote:     "Изображенията на лабораторни резултати се изпращат до Mistral AI (ЕС) за разпознаване на текст. Преди качване, изрежете всички имена, дата на раждане, ЕГН/МРН и всякакви идентифициращи данни. Не качвайте изображение, ако идентификаторите не могат да бъдат премахнати.",
 
     // ── Patient ───────────────────────────────────────────────────────────

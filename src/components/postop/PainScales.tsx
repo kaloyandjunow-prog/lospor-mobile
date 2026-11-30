@@ -47,7 +47,14 @@ export function ScaleTotal({ label, total, max, band, bandText, language, notCom
 }
 
 /** A scale scored item by item: each row its behaviour, each button an answer with its points. */
-export function ItemScale<K extends string>({ items, values, onChange, language, testID }: {
+/** FLACC's three answers by what they mean (10.9.2, as the web): 0 settled (green), 1 some (yellow), 2 marked (red). */
+export function flaccPointTone(points: number): string | undefined {
+  return points === 0 ? colors.success : points === 1 ? colors.warning : points === 2 ? colors.danger : undefined
+}
+
+export function ItemScale<K extends string>({ items, values, onChange, language, testID, pointTone }: {
+  /** The colour a chosen answer takes by its points; the scale's own blue when absent. */
+  pointTone?: (points: number) => string | undefined
   items: readonly ScaleItem<K>[]
   values: Partial<Record<K, number | null | undefined>>
   onChange: (key: K, value: number | null) => void
@@ -63,9 +70,11 @@ export function ItemScale<K extends string>({ items, values, onChange, language,
           <View style={{ flexDirection: "row", gap: 6 }}>
             {item.choices.map(choice => {
               const selected = values[item.key] === choice.points
+              const tone = pointTone?.(choice.points) ?? colors.primary
               return (
                 <TouchableOpacity
                   key={`${choice.points}-${choice.labelEn}`}
+                  testID={`${testID}-${item.key}-${choice.points}`}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                   onPress={() => onChange(item.key, selected ? null : choice.points)}
@@ -75,14 +84,14 @@ export function ItemScale<K extends string>({ items, values, onChange, language,
                     borderRadius: 12,
                     borderCurve: "continuous",
                     borderWidth: 1,
-                    borderColor: selected ? colors.primary : colors.border,
-                    backgroundColor: selected ? colors.primarySoft : colors.surfaceRaised,
+                    borderColor: selected ? tone : colors.border,
+                    backgroundColor: selected ? (pointTone ? withAlpha(tone, "33") : colors.primarySoft) : colors.surfaceRaised,
                     paddingVertical: 8,
                     paddingHorizontal: 4,
                     alignItems: "center",
                   }}
                 >
-                  <Text style={{ color: selected ? colors.primary : colors.textMuted, fontSize: 16, fontWeight: "900" }}>{choice.points}</Text>
+                  <Text style={{ color: selected ? tone : colors.textMuted, fontSize: 16, fontWeight: "900" }}>{choice.points}</Text>
                   <Text numberOfLines={3} style={{ color: selected ? colors.textPrimary : colors.textMuted, fontSize: 12, lineHeight: 12, textAlign: "center", marginTop: 2 }}>
                     {scaleText(choice, language)}
                   </Text>

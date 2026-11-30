@@ -17,6 +17,7 @@ import {
 } from "@lospor/core/pediatric"
 import { clinicalDisplayLabel } from "@lospor/core/display"
 import { ClinicalNumberInput } from "@/components/ClinicalNumberInput"
+import { HoursWheelField } from "@/components/HoursWheelField"
 import { Field } from "@/components/ui"
 import { SegmentedSelect } from "@/components/preop/PreopFormWidgets"
 import { PEDIATRIC_PREOP_LABELS, type PediatricPreopLabels } from "@/components/preop/pediatric-preop-labels"
@@ -265,15 +266,14 @@ export function PediatricFastingFields({ control, setValue, language }: Pick<Pro
           return (
             <View key={category} style={{ gap: 5 }} testID={`npo-${category}`}>
               <Field label={fastingLabel(category, labels)}>
-                <ClinicalNumberInput
+                <HoursWheelField
+                  testID={`npo-${category}-hours`}
                   value={row?.hoursBefore ?? null}
-                  onChange={value => assignFasting(category, value)}
-                  min={0}
-                  max={24}
-                  step={0.5}
-                  precision={1}
+                  minimum={minimum}
                   unit={labels.npoHoursBefore}
-                  placeholder={String(minimum)}
+                  setLabel={labels.npoSet}
+                  clearLabel={labels.npoClear}
+                  onChange={value => assignFasting(category, value)}
                 />
               </Field>
               {row && isFastingAssignmentBelowMinimum(row)

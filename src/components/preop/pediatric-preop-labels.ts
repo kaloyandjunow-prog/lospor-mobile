@@ -49,6 +49,8 @@ export type PediatricPreopLabels = {
   npoHint: string
   npoUsePolicy: string
   npoHoursBefore: string
+  npoSet: string
+  npoClear: string
   npoBelowMinimum: string
   npoStopBy: string
   npoPreviousDay: string
@@ -124,6 +126,8 @@ export const PEDIATRIC_PREOP_LABELS: Record<"en" | "bg", PediatricPreopLabels> =
     npoHint: "How many hours before surgery each intake stops. The times follow from the start of surgery.",
     npoUsePolicy: "Assign APAGBI 2023 hours",
     npoHoursBefore: "h before surgery",
+    npoSet: "Set",
+    npoClear: "Clear",
     npoBelowMinimum: "Shorter than the APAGBI minimum of {hours} h",
     npoStopBy: "{category}: by {time} ({hours} h before)",
     npoPreviousDay: "the day before",
@@ -196,6 +200,8 @@ export const PEDIATRIC_PREOP_LABELS: Record<"en" | "bg", PediatricPreopLabels> =
     npoHint: "Колко часа преди операцията се спира всеки прием. Часовете се изчисляват от началото на операцията.",
     npoUsePolicy: "Попълни часовете по APAGBI 2023",
     npoHoursBefore: "ч преди операцията",
+    npoSet: "Задай",
+    npoClear: "Изчисти",
     npoBelowMinimum: "По-кратко от минимума по APAGBI от {hours} h",
     npoStopBy: "{category}: до {time} ({hours} h преди)",
     npoPreviousDay: "предния ден",

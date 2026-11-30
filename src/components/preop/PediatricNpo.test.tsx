@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest"
 import { AuthProvider } from "@/lib/auth-context"
 import { PreferencesProvider } from "@/lib/preferences-context"
 import type { PreopFormInput } from "@/lib/preop-form-schema"
+import { act } from "react-test-renderer"
 import { pressByText, queryByText, render } from "@/test/render"
 import { PediatricFastingFields } from "./PediatricPreopSections"
 
@@ -27,5 +28,20 @@ describe("the nil-by-mouth assignment on the PWA", () => {
     expect(latest?.map(row => [row.category, row.hoursBefore])).toEqual([
       ["CLEAR_FLUIDS", 1], ["BREAST_MILK", 3], ["INFANT_FORMULA_UNDER_1_YEAR", 4], ["SOLID_FOOD_OR_COW_MILK", 6],
     ])
+  })
+
+  it("sets the hours of one intake on a wheel in a sheet, and clears them there (10.9.2)", () => {
+    const tree = render(<AuthProvider><PreferencesProvider initialLanguage="en"><Harness /></PreferencesProvider></AuthProvider>)
+    const press = (testID: string) => act(() => { tree.root.find(node => node.props.testID === testID && typeof node.props.onPress === "function").props.onPress() })
+    // No number box: a button with the value opens the wheel.
+    expect(tree.root.findAll(node => node.props.testID === "npo-CLEAR_FLUIDS-hours-wheel")).toHaveLength(0)
+    press("npo-CLEAR_FLUIDS-hours")
+    expect(tree.root.findAll(node => node.props.testID === "npo-CLEAR_FLUIDS-hours-wheel").length).toBeGreaterThan(0)
+    press("npo-CLEAR_FLUIDS-hours-set")
+    // The wheel opens on the policy minimum when nothing is set (1 h for clear fluids).
+    expect(latest?.map(row => [row.category, row.hoursBefore])).toEqual([["CLEAR_FLUIDS", 1]])
+    press("npo-CLEAR_FLUIDS-hours")
+    press("npo-CLEAR_FLUIDS-hours-clear")
+    expect(latest).toEqual([])
   })
 })
