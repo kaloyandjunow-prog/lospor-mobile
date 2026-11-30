@@ -69,7 +69,8 @@ test("Hospital capabilities use username-only login and administrator recovery",
   await page.goto("/")
   await page.getByText("EN · English", { exact: true }).click()
   await expect(page.getByLabel("Username", { exact: true })).toBeVisible()
-  await expect(page.getByText(/Usernames preserve the case entered/)).toBeVisible()
+  // No subtitle under the field (10.9.2): the rules stay as its hint for a screen reader.
+  await expect(page.getByText(/Usernames preserve the case entered/)).toHaveCount(0)
   await expect(page.getByPlaceholder("you@hospital.org")).toHaveCount(0)
   await expect(page.getByText("Register", { exact: true })).toHaveCount(0)
   await expect(page.getByText("Forgot password?", { exact: true })).toHaveCount(0)
