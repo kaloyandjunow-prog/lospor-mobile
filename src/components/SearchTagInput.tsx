@@ -19,7 +19,9 @@ import {
   type ClinicalSearchKind,
 } from "@lospor/core/search"
 
-export type TagItem = CanonicalSearchTag
+/** `typed`: written by the clinician, not picked from a list (no code, and marked as typed on its pill). */
+import { splitFreeText } from "@/lib/split-free-text"
+export type TagItem = CanonicalSearchTag & { typed?: boolean }
 
 type Props = {
   label: string
@@ -112,10 +114,33 @@ export function SearchTagInput({
     }, 300)
   }, [endpoint, queryParam, extraParams, language, kind, minQueryLength])
 
-  function handleChange(q: string) {
+  function handleChange(input: string) {
+    let q = input
+    // Where typing as written is allowed, a comma ends an entry: each part before it is its own pill (also for pasted text and for
+    // virtual keyboards, where the comma arrives in the text). A decimal comma ("0,5 g") is not one.
+    if (freeTextRow && q.includes(",")) {
+      const parts = splitFreeText(q)
+      if (parts.length > 1) {
+        addManyTyped(parts.slice(0, -1))
+        q = (parts[parts.length - 1] ?? "").replace(/^\s+/, "")
+      }
+    }
     setQuery(q)
     setOpen(true)
     search(q)
+  }
+
+  function addManyTyped(texts: string[]) {
+    const known = new Set(value.map(item => item.code || item.label))
+    const added: TagItem[] = []
+    for (const text of texts) {
+      const trimmed = text.trim()
+      if (!trimmed || known.has(trimmed)) continue
+      if (maxItems && value.length + added.length >= maxItems) break
+      known.add(trimmed)
+      added.push({ code: trimmed, label: trimmed, typed: true })
+    }
+    if (added.length > 0) onChange([...value, ...added])
   }
 
   function addItem(item: TagItem) {
@@ -130,7 +155,7 @@ export function SearchTagInput({
   function addTyped() {
     const typed = query.trim()
     if (!typed) return
-    addItem({ code: typed, label: typed })
+    addItem({ code: typed, label: typed, typed: true })
   }
 
   function closeSearch() {

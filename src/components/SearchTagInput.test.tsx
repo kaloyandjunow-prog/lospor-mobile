@@ -40,7 +40,7 @@ describe("typing a medication that is not in the list", () => {
     const tree = field(onChange, true)
     await type(tree, "Билков чай")
     act(() => { typedRow(tree)[0].props.onPress() })
-    expect(onChange).toHaveBeenCalledWith([{ code: "Билков чай", label: "Билков чай" }])
+    expect(onChange).toHaveBeenCalledWith([{ code: "Билков чай", label: "Билков чай", typed: true }])
   })
 
   it("marks a typed chip, not a drug from the list", () => {
@@ -55,5 +55,35 @@ describe("typing a medication that is not in the list", () => {
     const tree = field(() => {}, false)
     await type(tree, "Билков чай")
     expect(typedRow(tree)).toHaveLength(0)
+  })
+})
+
+describe("typed text with commas (10.9.2)", () => {
+  it("each part before a comma becomes its own pill, and the rest stays in the box", async () => {
+    api.apiJson.mockResolvedValue([])
+    const onChange = vi.fn()
+    const tree = field(onChange, true)
+    await type(tree, "Хипертония, Диабет тип 2, Астм")
+    expect(onChange).toHaveBeenCalledWith([
+      { code: "Хипертония", label: "Хипертония", typed: true },
+      { code: "Диабет тип 2", label: "Диабет тип 2", typed: true },
+    ])
+    expect(tree.root.findAll(node => typeof node.props?.onChangeText === "function")[0].props.value).toBe("Астм")
+  })
+
+  it("a decimal comma is part of the text, not a separator", async () => {
+    api.apiJson.mockResolvedValue([])
+    const onChange = vi.fn()
+    const tree = field(onChange, true)
+    await type(tree, "Аспирин 0,5 g")
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it("splits nothing where typing as written is not allowed", async () => {
+    api.apiJson.mockResolvedValue([])
+    const onChange = vi.fn()
+    const tree = field(onChange, false)
+    await type(tree, "a, b, c")
+    expect(onChange).not.toHaveBeenCalled()
   })
 })

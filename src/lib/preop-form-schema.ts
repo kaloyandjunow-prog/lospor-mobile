@@ -253,6 +253,31 @@ export function usePreopVitalsResolver(): {
   return { resolver, rule }
 }
 
+/**
+ * The extra row of a diagnosis or comorbidity field where the hospital lets it be typed as written (10.9.2, the web's since
+ * 10.9.0): what was typed is the last row of the dropdown, and a comma makes each part its own pill. Such a pill carries no ICD-10
+ * code and is marked as typed; it is exported as the text that was written.
+ */
+export function diagnosisFreeTextRow(tc: (key: ClinicalStringKey) => string) {
+  return {
+    label: (typed: string) => formatMessage(tc("medicationAddTyped"), { typed }),
+    typedMark: tc("medicationTypedMark"),
+    isTyped: (item: TagItem) => item.typed === true,
+  }
+}
+
+/** A saved diagnosis or comorbidity as the search field shows it: one with no code was typed. */
+export function diagnosisToTag(item: { code?: string; label: string; system?: string; labelEn?: string; labelBg?: string }): TagItem {
+  return item.code
+    ? { code: item.code, label: item.label, system: item.system, labelEn: item.labelEn, labelBg: item.labelBg }
+    : { code: item.label, label: item.label, typed: true }
+}
+
+/** The field's pills as saved: a typed one is just its text, with no code and no system. */
+export function typedTagsWithoutCode<T extends TagItem>(items: T[], coded: (item: T) => Record<string, unknown>): Record<string, unknown>[] {
+  return items.map(item => (item.typed ? { label: item.label } : coded(item)))
+}
+
 /** The medication search's last row, where the hospital lets a medication be typed as written (10.6.0). */
 export function medicationFreeTextRow(tc: (key: ClinicalStringKey) => string) {
   return {
