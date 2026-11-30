@@ -1,0 +1,49 @@
+import React from "react"
+import { useForm } from "react-hook-form"
+import { describe, expect, it, vi } from "vitest"
+import { act } from "react-test-renderer"
+import { CLINICAL_STRINGS } from "@/i18n/clinical-strings"
+import type { PreopFormInput } from "@/lib/preop-form-schema"
+import { render } from "@/test/render"
+import { PreopAnamnesisFields } from "./PreopAnamnesisFields"
+
+vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }))
+vi.mock("@/lib/haptic", () => ({ hapticTick: vi.fn() }))
+vi.mock("@/lib/preferences-context", () => ({ usePreferences: () => ({ language: "en", tc: (key: string) => key }) }))
+
+const tc = (key: string) => (CLINICAL_STRINGS.en as Record<string, string>)[key] ?? key
+
+function Harness({ shown = true }: { shown?: boolean }) {
+  const { control, setValue } = useForm<PreopFormInput>({ defaultValues: { difficultAirwayHistory: null } as never })
+  return <PreopAnamnesisFields control={control} setValue={setValue} tc={tc as never} allergies={null} familyAnesthesiaProblems={null}
+    pediatricMode rcriSuggested={{}} stopBangBPSuggested={false} RCRI_HINT="" sex={null} smoking={null} bmi={null} ageYears={null}
+    blockedErrorFor={() => undefined} scrollToSection={() => {}} shownField={field => shown && field === "difficultAirwayHistory"} />
+}
+
+const text = (tree: ReturnType<typeof render>) => JSON.stringify(tree.toJSON())
+
+describe("the anamnesis on the PWA (10.9.2)", () => {
+  it("asks about a difficult airway before, with its notes only after a Yes", () => {
+    const tree = render(<Harness />)
+    expect(text(tree)).toContain("Difficult airway history")
+    expect(text(tree)).not.toContain("Difficult airway details")
+    // Yes opens the notes; pressing Yes again (or No) closes them.
+    const yes = () => tree.root.findAll(node => typeof node.props.onPress === "function" && String(node.props.accessibilityLabel ?? "").startsWith("Difficult airway history: "))[0]
+    act(() => { yes().props.onPress() })
+    expect(text(tree)).toContain("Difficult airway details")
+    act(() => { yes().props.onPress() })
+    expect(text(tree)).not.toContain("Difficult airway details")
+  })
+
+  it("asks nothing the hospital's profile does not ask", () => {
+    expect(text(render(<Harness shown={false} />))).not.toContain("Difficult airway history")
+  })
+
+  it("names the two history cards as the web does", () => {
+    expect(CLINICAL_STRINGS.en.sectionHistory).toBe("Comorbidities")
+    expect(CLINICAL_STRINGS.en.sectionAnamnesis).toBe("Anamnesis")
+    expect(CLINICAL_STRINGS.bg.sectionHistory).toBe("Придружаващи заболявания")
+    expect(CLINICAL_STRINGS.bg.sectionAnamnesis).toBe("Анамнеза")
+    expect((CLINICAL_STRINGS.en as Record<string, string>).historySubtitle).toBeUndefined()
+  })
+})

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native"
+import { ToggleCard } from "@/components/ToggleCard"
 import { NHIS_SPECIALTY_BY_KEY, specialtyLabel } from "@lospor/core/nhis-specialties"
 import {
   MEDICATION_HOLD_HOURS,
@@ -32,22 +33,9 @@ function rowLabel(option: Pick<PreopOrderOption, "labelEn" | "labelBg"> | undefi
   return typeof label === "string" ? label : ""
 }
 
+/** A yes/no order, as the web's toggle card (10.9.2): the whole card switches. */
 function TickRow({ label, checked, onPress, testID }: { label: string; checked: boolean; onPress: () => void; testID: string }) {
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
-      accessibilityLabel={label}
-      testID={testID}
-      onPress={onPress}
-      style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingVertical: 8 }}
-    >
-      <View style={{ width: 24, height: 24, borderRadius: 8, borderCurve: "continuous", borderWidth: 2, borderColor: checked ? colors.primary : colors.borderStrong, backgroundColor: checked ? colors.primary : "transparent", alignItems: "center", justifyContent: "center" }}>
-        {checked ? <Text style={{ color: colors.background, fontSize: 14, fontWeight: "900", lineHeight: 16 }}>✓</Text> : null}
-      </View>
-      <Text style={{ flex: 1, color: checked ? colors.textPrimary : colors.textSecondary, fontSize: 14, lineHeight: 19, fontWeight: checked ? "800" : "600" }}>{label}</Text>
-    </Pressable>
-  )
+  return <ToggleCard testID={testID} label={label} checked={checked} onChange={() => onPress()} />
 }
 
 function RemoveButton({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {

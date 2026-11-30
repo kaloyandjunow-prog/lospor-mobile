@@ -1,5 +1,34 @@
 # Changelog - LOSPOR Mobile
 
+## [10.9.2] - 2026-11-30
+
+The preoperative form matches the web's 10.9.0 to 10.9.2. Released with Web 10.9.2; Core and API stay 10.9.1.
+
+### Added
+
+- **Whole-card switches** for the AI consent, the ward orders and "COLDS applies": one press switches the card, it glows when on, and what
+  it explains shows for a few seconds after a press instead of as text above it.
+- **The hours of each fasting intake are set on a wheel** in a sheet (whole and half hours, 0 to 24, Clear and Set), instead of a number box.
+- **FLACC answers are green, yellow and red** by their points (0, 1, 2).
+- **Diagnoses and comorbidities can be typed as written** where the hospital allows it (Status): what was typed is the last row of the
+  list, and a comma makes each part its own pill. A typed pill is marked and is saved without a code. The same comma rule now applies to a
+  current medication typed as written. A decimal comma ("0,5 g") stays in the text.
+
+### Changed
+
+- **COLDS is answered with pills; pressing the chosen pill clears it.** A COLDS answer the form refused is named in the notice Continue
+  shows ("COLDS: Onset"), and Continue goes to the risk section.
+- **Ventilation after the operation**, in the planned anaesthesia, is a pill like the rest of the plan; the small print under the plan is gone.
+- **The history of a difficult airway is asked in the Anamnesis**, with its notes, not in the airway examination.
+- **The history cards are named Comorbidities and Anamnesis** (Придружаващи заболявания, Анамнеза); the search subtitle under
+  Comorbidities is gone.
+- **The login has no subtitle under the username field.** The rules stay as the field's hint for a screen reader.
+
+### Tests
+
+- The toggle card, the COLDS card, the planned anaesthesia, the fasting wheel, FLACC's colours, the anamnesis and its card names, typed text
+  and its commas, a typed diagnosis saved with no code, and that a field marked wrong goes back to normal once filled.
+
 ## [10.9.1] - 2026-11-30
 
 Released with Core and API 10.9.1. Resuming what was stopped, as on the web.

@@ -1,4 +1,4 @@
-import { Controller, type Control, type UseFormSetValue } from "react-hook-form"
+import { Controller, useWatch, type Control, type UseFormSetValue } from "react-hook-form"
 import { ChecklistGroup, ChecklistRow, Field, SectionHeader, StyledInput } from "@/components/ui"
 import { ClinicalYesNoRow } from "@/components/ClinicalYesNoRow"
 import { SearchTagInput } from "@/components/SearchTagInput"
@@ -36,6 +36,7 @@ export function PreopAnamnesisFields({
   mhQuestions?: React.ReactNode
 }) {
   useThemeRefresh()
+  const difficultAirwayHistory = useWatch({ control, name: "difficultAirwayHistory" })
   return (
     <>
         {shownField("allergies") ? (
@@ -54,6 +55,14 @@ export function PreopAnamnesisFields({
         {shownField("dentalProsthetics") ? <Controller control={control} name="dentalProsthetics" render={({ field }) => <ClinicalYesNoRow label={tc("dentalProsthetics")} value={field.value ?? null} onValueChange={field.onChange} />} /> : null}
         {shownField("looseTeeth") ? <Controller control={control} name="looseTeeth" render={({ field }) => <ClinicalYesNoRow label={tc("looseTeeth")} value={field.value ?? null} onValueChange={field.onChange} activeColor={colors.warning} />} /> : null}
         {shownField("smoking") ? <Controller control={control} name="smoking" render={({ field }) => <ClinicalYesNoRow label={tc("smoking")} value={field.value ?? null} onValueChange={field.onChange} />} /> : null}
+        {/* A difficult airway before is history, not an examination finding (10.9.2, as the web since 10.9.0): asked here, with its notes. */}
+        {shownField("difficultAirwayHistory") ? <>
+                <Controller control={control} name="difficultAirwayHistory" render={({ field }) => <ClinicalYesNoRow label={tc("difficultAirwayHx")} value={field.value ?? null} onValueChange={(value) => {
+                  field.onChange(value)
+                  if (!value) setValue("difficultAirwayNotes", "", { shouldDirty: true })
+                }} activeColor={colors.danger} />} />
+                {difficultAirwayHistory === true ? <Field label={tc("difficultAirwayNotes")} error={blockedErrorFor("difficultAirwayNotes")}><Controller control={control} name="difficultAirwayNotes" render={({ field }) => <StyledInput value={field.value ?? ""} onChangeText={field.onChange} maxLength={500} multiline placeholder={tc("difficultAirwayHint")} />} /></Field> : null}
+        </> : null}
         {shownField("substanceAbuse") ? <Controller control={control} name="substanceAbuse" render={({ field }) => <ClinicalYesNoRow label={tc("substanceAbuse")} value={field.value ?? null} onValueChange={field.onChange} activeColor={colors.warning} />} /> : null}
         {/* Malignant hyperthermia susceptibility (10.0.0): the patient's own MH, the one
             family-history question with what it names, and the symptoms. */}

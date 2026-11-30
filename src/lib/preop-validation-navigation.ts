@@ -1,4 +1,5 @@
 import type { PreopSection } from "@/lib/preop-form-schema"
+import { PEDIATRIC_PREOP_LABELS } from "@/components/preop/pediatric-preop-labels"
 import { evaluatePreopReadiness, validatePreopPatch, type PreopVitalsRequirement } from "@lospor/core/clinical-validation"
 
 export const PREOP_REQUIRED_FIELD_SECTION: Record<string, PreopSection> = {
@@ -15,6 +16,24 @@ export const PREOP_REQUIRED_FIELD_SECTION: Record<string, PreopSection> = {
   respiratoryRate: "exam",
   mallampati: "airway",
   asaScore: "risk",
+  // A COLDS answer the form refused is shown where it is answered (10.9.2), never as a notice that names nothing.
+  coldsCurrentSymptoms: "risk",
+  coldsOnset: "risk",
+  coldsLungDisease: "risk",
+  coldsAirwayDevice: "risk",
+  coldsSurgery: "risk",
+}
+
+/** The COLDS answers by name, for the notice a refused one is listed in. */
+export function coldsFieldLabels(language: "en" | "bg"): PreopRequiredFieldLabels {
+  const labels = PEDIATRIC_PREOP_LABELS[language]
+  return {
+    coldsCurrentSymptoms: `COLDS: ${labels.currentSymptoms}`,
+    coldsOnset: `COLDS: ${labels.onset}`,
+    coldsLungDisease: `COLDS: ${labels.lungDisease}`,
+    coldsAirwayDevice: `COLDS: ${labels.airwayDevice}`,
+    coldsSurgery: `COLDS: ${labels.surgery}`,
+  }
 }
 
 export type PreopRequiredFieldLabels = Partial<Record<keyof typeof PREOP_REQUIRED_FIELD_SECTION, string>>

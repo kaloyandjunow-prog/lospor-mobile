@@ -162,7 +162,8 @@ describe("authentication capability screens", () => {
 
     expect(inputByLabel(tree, STRINGS.en.username).props.accessibilityHint)
       .toBe(STRINGS.en.usernameRules)
-    expect(getByText(tree, STRINGS.en.usernameRules)).toBeTruthy()
+    // The rules are for screen readers only: the login screen shows no subtitle under the field.
+    expect(queryByText(tree, STRINGS.en.usernameRules)).toBeNull()
     expect(queryByText(tree, STRINGS.en.register)).toBeNull()
     expect(queryByText(tree, STRINGS.en.forgotPassword)).toBeNull()
     expect(getByText(tree, STRINGS.en.accountAccessHelp)).toBeTruthy()
@@ -228,7 +229,7 @@ describe("authentication capability screens", () => {
       passwordRecovery: "ADMINISTRATOR",
     }
     const login = render(<LoginScreen />)
-    expect(getByText(login, STRINGS.bg.usernameRules)).toBeTruthy()
+    expect(queryByText(login, STRINGS.bg.usernameRules)).toBeNull()
     expect(getByText(login, STRINGS.bg.accountAccessHelp)).toBeTruthy()
     login.unmount()
 
