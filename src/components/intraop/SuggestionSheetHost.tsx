@@ -1,3 +1,4 @@
+import { gasRowSatisfied } from "@/lib/gas-row-satisfied"
 import { useEffect, useMemo, useState } from "react"
 import { Text, TextInput, TouchableOpacity, View } from "react-native"
 import {
@@ -225,7 +226,9 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
     }
   }
 
-  const opensSheet = (row: ResolvedRow) => ["drug", "infusion", "fluid", "gas", "shock", "lab", "deepen", "access", "airway"].includes(row.kind)
+  // An oxygen row already at its target is not pressed again: each press wrote another gas start at the same setting.
+  const gasDone = (row: ResolvedRow) => row.def.kind === "gas" && gasRowSatisfied(attention.log, complication.ts, row.def.fio2)
+  const opensSheet = (row: ResolvedRow) => ["drug", "infusion", "fluid", "gas", "shock", "lab", "deepen", "access", "airway"].includes(row.kind) && !gasDone(row)
 
   return (
     <Sheet visible onClose={onClose} title={name(card.complication)} full allowInline={false} footer={

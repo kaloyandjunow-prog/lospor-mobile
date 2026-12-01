@@ -10,6 +10,9 @@ A patch of the PWA alone; Core and API stay 10.10.0.
   the same empty 5-minute row from a log that did not yet show the first run's entry, and each saved a record of its own: two
   records for one row, one of the pair put away a little later. Each row now has one id, so a second fill is another version of
   the same entry and never a second entry. Found on the hospital test appliance.
+- **An oxygen row on a card could be pressed again and again.** "100 % oxygen" stayed open after it was given, and each press
+  wrote another gas start at the same setting. A row already at its target (the gas as last set after the complication) is not
+  pressed again; it opens again if the oxygen is turned down below the target.
 - **Start stayed grey on an infusion opened from a card.** "Switch to TIVA" on the malignant hyperthermia card (and any card
   row that starts an infusion) opened the sheet with the drug and rate but without the route and the rule the picker sets. For
   a child the rule is required, so Start stayed grey with everything filled in. The sheet now resolves them for a drug that
