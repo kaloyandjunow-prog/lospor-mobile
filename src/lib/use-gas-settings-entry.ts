@@ -38,8 +38,10 @@ export function useGasSettingsEntry(
     const settings = normalizeGasSettings(gasFgf ?? 0, gasCarrierGas, gasFio2)
     const isChange = gasMode === "change"
     setActiveGas(settings)
-    await save({ type: isChange ? "gas_change" : "gas_start", ...settings })
+    // Close first, then save (as the dose, infusion, fluid and agent sheets do): the sheet used to stay open until the
+    // save had finished, so a second tap on Start, or a card row pressed again, wrote the same setting twice.
     setGasOpen(false)
+    await save({ type: isChange ? "gas_change" : "gas_start", ...settings })
   }
 
   async function stopGasSettings(rowTs?: string | null, options: { exactTs?: string; endCaseStop?: boolean; continuesAfterEnd?: boolean } = {}) {

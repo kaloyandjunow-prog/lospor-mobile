@@ -13,6 +13,13 @@ A patch of the PWA alone; Core and API stay 10.10.0.
 - **An oxygen row on a card could be pressed again and again.** "100 % oxygen" stayed open after it was given, and each press
   wrote another gas start at the same setting. A row already at its target (the gas as last set after the complication) is not
   pressed again; it opens again if the oxygen is turned down below the target.
+- **The gas sheet stayed open until the save finished.** "Start" on the gas settings (from a card row or the chart) waited for
+  the save before closing, so it could be pressed again and wrote the same setting twice. It closes first now, as the dose,
+  infusion, fluid and agent sheets do.
+- **A search field keeps its results above the keyboard.** The field being typed in was centred alone, so the list under it
+  (diagnoses, planned procedure, medications, the drug and infusion pickers) fell behind the keyboard. The field and its
+  results are placed together, centred while they fit and at the top of what is visible when they do not, and again when the
+  results arrive.
 - **Start stayed grey on an infusion opened from a card.** "Switch to TIVA" on the malignant hyperthermia card (and any card
   row that starts an infusion) opened the sheet with the drug and rate but without the route and the rule the picker sets. For
   a child the rule is required, so Start stayed grey with everything filled in. The sheet now resolves them for a drug that

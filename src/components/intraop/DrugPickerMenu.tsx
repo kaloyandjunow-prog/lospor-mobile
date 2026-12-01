@@ -143,7 +143,8 @@ export function DrugPickerMenu({
 
   if (mode === "browse") {
     return (
-      <View>
+      // The field and its results: the PWA places the whole box above the keyboard (centre-field.ts).
+      <View {...({ dataSet: { searchField: "true" } } as object)}>
         <TouchableOpacity onPress={onBackHome} style={{ marginBottom:14 }}>
           <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{tc("back")}</Text>
         </TouchableOpacity>
