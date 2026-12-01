@@ -86,10 +86,32 @@ jobs:
       - uses: actions/checkout@v6
         with:
           path: lospor-mobile
+      # Which branch of each companion repository to test against: the one with the
+      # same name as this pull request's release branch, and main when that
+      # repository has no such branch (a release of one app alone).
+      - name: Pick the companion branches
+        id: companions
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          for repo in api; do
+            want=main
+            if [ "$EVENT" = pull_request ]; then
+              case "$HEAD_REF" in release/*) want="$HEAD_REF" ;; esac
+              if [ "$want" = main ] && { [ "$BASE_REF" = release-9.13.5-vendor ] || [ "$HEAD_REF" = release-9.13.5-vendor ]; }; then want=release-9.13.5-vendor; fi
+            fi
+            if [ "$want" != main ] && ! git ls-remote --exit-code --heads "https://github.com/kaloyandjunow-prog/lospor-$repo" "$want" >/dev/null 2>&1; then
+              echo "::notice::lospor-$repo has no branch $want; using main"
+              want=main
+            fi
+            echo "$repo=$want" >> "$GITHUB_OUTPUT"
+          done
       - uses: actions/checkout@v6
         with:
           repository: kaloyandjunow-prog/lospor-api
-          ref: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/') && github.head_ref || github.event_name == 'pull_request' && (github.base_ref == 'release-9.13.5-vendor' || github.head_ref == 'release-9.13.5-vendor') && 'release-9.13.5-vendor' || 'main' }}
+          ref: ${{ steps.companions.outputs.api }}
           path: lospor-api
       - uses: actions/setup-node@v6
         with:
