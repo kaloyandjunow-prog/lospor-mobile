@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react"
-import { Text, TextInput, TouchableOpacity, View } from "react-native"
+import { Text, TouchableOpacity, View } from "react-native"
+import { TimeWheelField } from "@/components/TimeWheel"
+import { CELL_MENU_COPY } from "@/lib/intraop-cell-menu-copy"
 import { contextLinkAnswerOps, type ContextLinkAnswer } from "@lospor/core/intraop-suggestions"
 import { airwayDeviceEntriesOf, airwayPrimaryConflict, isPrimaryAirwayDevice } from "@lospor/core/airway-device-entries"
 import { isValidTimeZone, localTimeOf } from "@lospor/core/intraop-time"
@@ -37,6 +39,8 @@ export function ContextLinkSheet({ entry, attention, sheets, onClose }: {
   const at = useMemo(() => (link ? contextLinkInstant(link, time, new Date(sheets.nowIso())) : null), [link, time, sheets])
   if (!link) return null
   const lang = language === "bg" ? "bg" : "en"
+  const menuCopy = CELL_MENU_COPY[lang]
+  const wheelLabels = { ...menuCopy.wheel, cancel: menuCopy.cancel, confirm: menuCopy.confirm }
   const button = { minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: shade("#475569"), backgroundColor: shade("#1c1c1c"), justifyContent: "center" as const }
   const commit = (answer: ContextLinkAnswer) => {
     const requiresClinicalTime = answer.type === "side"
@@ -130,7 +134,7 @@ export function ContextLinkSheet({ entry, attention, sheets, onClose }: {
         <View style={{ flexDirection: "row", gap: 7 }}><TouchableOpacity style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => chooseAirwayReplacement(true)}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{tc("contextYes")}</Text></TouchableOpacity><TouchableOpacity style={button} onPress={() => chooseAirwayReplacement(false)}><Text style={{ color: shade("#e2e8f0"), fontWeight: "800" }}>{tc("contextNo")}</Text></TouchableOpacity></View>
       </>}
       {step === "airway-device" && <><Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", letterSpacing: 1, marginBottom: 7 }}>{tc("contextChooseAirway")}</Text><View style={{ gap: 7 }}>{link.airwayChoices.map(choice => <TouchableOpacity key={choice.value} style={{ ...button, borderColor: shade("#818cf888") }} onPress={() => commit({ type: "induction", code: technique!, airwayDevice: choice.value, at: at ?? undefined, timeConfirmed, ...(replaceArrivalTube === true ? { replaceArrivalTube: true } : {}) })}><Text style={{ color: shade("#c7d2fe"), fontWeight: "700" }}>{label(choice)}</Text></TouchableOpacity>)}</View></>}
-      <View style={{ marginTop: 12 }}><Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", letterSpacing: 1 }}>{tc("contextTime")}</Text><TextInput value={time} onChangeText={value => { setTime(value); setTimeConfirmed(true) }} keyboardType="numbers-and-punctuation" placeholder={tc("sgTimePlaceholder")} placeholderTextColor={shade("#64748b")} style={{ marginTop: 5, minHeight: 44, borderWidth: 1, borderColor: shade("#475569"), borderRadius: 10, paddingHorizontal: 12, color: shade("#f8fafc") }} /></View>
+      <View style={{ marginTop: 12 }}><Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", letterSpacing: 1 }}>{tc("contextTime")}</Text><TimeWheelField testID="context-link-time" value={time} placeholder={tc("sgTimePlaceholder")} labels={wheelLabels} onCommit={value => { setTime(value); setTimeConfirmed(true) }} /></View>
     </Sheet>
   )
 }
