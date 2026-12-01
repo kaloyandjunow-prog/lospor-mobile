@@ -47,6 +47,27 @@ describe("autofilled vitals follow the chart's now, not the phone's clock", () =
     expect(saved.every(ts => Date.parse(ts) < at(10).getTime())).toBe(true)
   })
 
+  it("gives a row the same id however many times it is filled, so coming back to the app cannot write it twice", async () => {
+    // Two runs that both plan the 08:05 row from a log that does not show the other's entry: what coming back to the
+    // app did. Each used to save with its own random id and made two records for one row.
+    vi.setSystemTime(new Date(at(4, 30).getTime())) // the first tick only notes the row; the 08:05 row begins during the run
+    const saved: Array<{ id?: string; ts: string }> = []
+    const first = render(<Harness save={async (event, ts) => { saved.push({ id: (event as { id?: string }).id, ts }) }} />)
+    for (let tick = 0; tick < 6; tick++) await act(async () => { vi.advanceTimersByTime(10_000) })
+    first.unmount()
+    vi.setSystemTime(new Date(at(4, 30).getTime())) // the app is opened again, the log still without the entry
+    const second = render(<Harness save={async (event, ts) => { saved.push({ id: (event as { id?: string }).id, ts }) }} />)
+    for (let tick = 0; tick < 6; tick++) await act(async () => { vi.advanceTimersByTime(10_000) })
+    second.unmount()
+
+    const row = at(5).toISOString()
+    const forRow = saved.filter(item => item.ts === row)
+    expect(forRow.length).toBeGreaterThan(1) // it was saved by both runs
+    expect(new Set(forRow.map(item => item.id)).size).toBe(1) // and under one id
+    expect(forRow[0]!.id).toBe(`autofill-${Date.parse(row)}`)
+    for (const item of saved) expect(item.id).toBe(`autofill-${Date.parse(item.ts)}`)
+  })
+
   it("fills the row that is now, on a phone set slow", async () => {
     // The row is judged on the server's clock; a plan judged on the phone's
     // called it the future, and the tick then moved past it for good.

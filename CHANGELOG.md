@@ -1,5 +1,16 @@
 # Changelog - LOSPOR Mobile
 
+## [10.10.1] - 2026-12-01
+
+A patch of the PWA alone; Core and API stay 10.10.0.
+
+### Fixed
+
+- **An auto-filled row of vitals could be written twice.** After switching to another app and coming back, two runs could plan
+  the same empty 5-minute row from a log that did not yet show the first run's entry, and each saved a record of its own: two
+  records for one row, one of the pair put away a little later. Each row now has one id, so a second fill is another version of
+  the same entry and never a second entry. Found on the hospital test appliance.
+
 ## [10.10.0] - 2026-12-01
 
 Released with Core, API and Web 10.10.0. No change to what the PWA does. The CI of this repository now tests against the main branch of a companion repository when
