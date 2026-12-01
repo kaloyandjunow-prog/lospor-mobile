@@ -187,7 +187,8 @@ export function SearchTagInput({
       ) : null}
 
       {canAdd ? (
-        <View>
+        // The field and its results: the PWA places the whole box above the keyboard (centre-field.ts).
+        <View {...({ dataSet: { searchField: "true" } } as object)}>
           <View
             style={{
               minHeight: 50,

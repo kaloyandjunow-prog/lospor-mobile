@@ -9,6 +9,7 @@ import {
   planAutoFillVitalEvents,
 } from "@/lib/intraop-vital-log"
 import { roundDown5Min } from "@/lib/intraop-projection"
+import { autoFillVitalEventId } from "@/lib/intraop-autofill-id"
 import type { LogEvent } from "@/lib/intraop-log-event"
 import { actionSheet } from "@/lib/notify"
 import { serverNow } from "@/lib/server-clock"
@@ -82,7 +83,9 @@ export function useIntraopAutofillVitals(
     autoFillBusyRef.current = true
     try {
       for (const plannedEvent of plan(fromCol, toCol)) {
-        await save(plannedEvent.event, plannedEvent.ts, true)
+        // One id per row: a second run for the same row (a stale log after coming back to the app) saves
+        // another version of this entry, not a second entry.
+        await save({ ...plannedEvent.event, id: autoFillVitalEventId(plannedEvent.ts) }, plannedEvent.ts, true)
       }
     } finally {
       autoFillBusyRef.current = false

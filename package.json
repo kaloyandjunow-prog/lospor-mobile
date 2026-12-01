@@ -1,6 +1,6 @@
 {
   "name": "lospor-mobile",
-  "version": "10.10.0",
+  "version": "10.10.1",
   "license": "AGPL-3.0-or-later",
   "main": "expo-router/entry",
   "dependencies": {
@@ -79,7 +79,7 @@
     },
     "nanoid": "^3.3.18",
     "image-size": "2.0.4",
-    "minimatch": "11.0.5",
+    "minimatch": "11.0.8",
     "glob": "14.0.4"
   },
   "private": true

@@ -1,5 +1,9 @@
+import { gasRowSatisfied } from "@/lib/gas-row-satisfied"
 import { useEffect, useMemo, useState } from "react"
-import { Text, TextInput, TouchableOpacity, View } from "react-native"
+import { Text, TouchableOpacity, View } from "react-native"
+import { TimeWheelField } from "@/components/TimeWheel"
+import { CELL_MENU_COPY } from "@/lib/intraop-cell-menu-copy"
+import { notify } from "@/lib/notify"
 import {
   accessEventLabels,
   dantroleneCardVials,
@@ -98,10 +102,11 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
   const lang = language === "bg" ? "bg" : "en"
   const [branch, setBranch] = useState<string | null>(null)
   const [ticked, setTicked] = useState<Record<string, boolean>>({})
-  const [resolveTime, setResolveTime] = useState("")
-  const [eventTimes, setEventTimes] = useState<Record<string, string>>({})
   const [inline, setInline] = useState<Inline | null>(null)
   const nowIso = sheets.nowIso
+  // A time is turned on the wheels, never typed in a box (the one time entry of the app).
+  const menuCopy = CELL_MENU_COPY[lang === "bg" ? "bg" : "en"]
+  const wheelLabels = { ...menuCopy.wheel, cancel: menuCopy.cancel, confirm: menuCopy.confirm }
   const write = (ops: Parameters<IntraopAttention["applyOps"]>[0]) => { void attention.applyOps(ops) }
   const name = (label: string) => clinicalDisplayLabel("complication", label, lang, { label })
   const rows = card.rows.filter(row => !row.branches || (branch != null && row.branches.includes(branch)))
@@ -187,22 +192,19 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
       case "resolve":
         return <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 }}>
           <TouchableOpacity testID="card-resolve-now" style={pill("yes")} onPress={() => write(cardResolveOps(comp, nowIso()))}><Text style={pillText("yes")}>{tc("sgNow")}</Text></TouchableOpacity>
-          <TextInput value={resolveTime} onChangeText={setResolveTime} placeholder={tc("sgTimePlaceholder")} placeholderTextColor={shade("#64748b")} keyboardType="numbers-and-punctuation"
-            style={{ width: 76, minHeight: 40, borderWidth: 1, borderColor: shade("#334155"), borderRadius: 10, color: shade("#f8fafc"), paddingHorizontal: 8 }} />
-          <TouchableOpacity disabled={typedInstant(resolveTime) == null} style={pill("plain")} onPress={() => { const at = typedInstant(resolveTime); if (at) write(cardResolveOps(comp, at)) }}>
-            <Text style={pillText("plain")}>{tc("sgAt")}</Text>
-          </TouchableOpacity>
+          <View style={{ width: 96 }}>
+            <TimeWheelField testID="card-resolve-time" value="" placeholder={tc("sgAt")} labels={wheelLabels}
+              onCommit={hhmm => { const at = typedInstant(hhmm); if (at) write(cardResolveOps(comp, at)); else notify(tc("sgAt"), tc("contextInvalidTime")) }} />
+          </View>
         </View>
       case "event": {
         // Now, or the time it really happened: an arrest is often charted afterwards.
-        const typed = eventTimes[row.id] ?? ""
         return <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 }}>
           <TouchableOpacity testID={`card-event-${row.id}`} style={pill("yes")} onPress={() => writeEvent(row, def.label, nowIso())}><Text style={pillText("yes")}>{tc("sgNow")}</Text></TouchableOpacity>
-          <TextInput testID={`card-event-time-${row.id}`} value={typed} onChangeText={value => setEventTimes(prev => ({ ...prev, [row.id]: value }))} placeholder={tc("sgTimePlaceholder")} placeholderTextColor={shade("#64748b")} keyboardType="numbers-and-punctuation"
-            style={{ width: 76, minHeight: 40, borderWidth: 1, borderColor: shade("#334155"), borderRadius: 10, color: shade("#f8fafc"), paddingHorizontal: 8 }} />
-          <TouchableOpacity testID={`card-event-at-${row.id}`} disabled={typedInstant(typed) == null} style={pill("plain")} onPress={() => { const at = typedInstant(typed); if (at) writeEvent(row, def.label, at) }}>
-            <Text style={pillText("plain")}>{tc("sgAt")}</Text>
-          </TouchableOpacity>
+          <View style={{ width: 96 }}>
+            <TimeWheelField testID={`card-event-at-${row.id}`} value="" placeholder={tc("sgAt")} labels={wheelLabels}
+              onCommit={hhmm => { const at = typedInstant(hhmm); if (at) writeEvent(row, def.label, at); else notify(tc("sgAt"), tc("contextInvalidTime")) }} />
+          </View>
         </View>
       }
       case "stop": {
@@ -225,7 +227,9 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
     }
   }
 
-  const opensSheet = (row: ResolvedRow) => ["drug", "infusion", "fluid", "gas", "shock", "lab", "deepen", "access", "airway"].includes(row.kind)
+  // An oxygen row already at its target is not pressed again: each press wrote another gas start at the same setting.
+  const gasDone = (row: ResolvedRow) => row.def.kind === "gas" && gasRowSatisfied(attention.log, complication.ts, row.def.fio2)
+  const opensSheet = (row: ResolvedRow) => ["drug", "infusion", "fluid", "gas", "shock", "lab", "deepen", "access", "airway"].includes(row.kind) && !gasDone(row)
 
   return (
     <Sheet visible onClose={onClose} title={name(card.complication)} full allowInline={false} footer={

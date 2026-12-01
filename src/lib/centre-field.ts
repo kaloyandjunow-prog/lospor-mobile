@@ -35,11 +35,42 @@ function scrollableAncestors(element: HTMLElement): { node: HTMLElement; behind:
 const spacers = new Map<HTMLElement, HTMLElement>()
 function releasePadding() { for (const spacer of spacers.values()) spacer.remove(); spacers.clear() }
 
+/**
+ * A search field is marked `data-search-field` on the box that holds the field and its list of results. That whole box
+ * goes to the middle of what is visible, and to the top of it when it is taller than the room, so the results under the
+ * field are not left behind the keyboard. A plain field is centred by itself.
+ */
+function searchGroupOf(element: HTMLElement): HTMLElement | null {
+  return element.closest<HTMLElement>("[data-search-field]")
+}
+
+/** The box and, when the results are drawn elsewhere on the page (a portal), the results too: top of the first to the bottom of the last. */
+function groupBox(group: HTMLElement): { top: number; height: number } {
+  const rect = group.getBoundingClientRect()
+  const resultsId = group.getAttribute("data-search-results")
+  const results = resultsId ? document.getElementById(resultsId) : null
+  const bottom = results ? Math.max(rect.top + rect.height, results.getBoundingClientRect().bottom) : rect.top + rect.height
+  return { top: rect.top, height: bottom - rect.top }
+}
+
+const SEARCH_MARGIN = 8
+
 export function centreField(element: HTMLElement): void {
   if (!wantsCentring(element)) return
   const viewport = window.visualViewport
-  const middle = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) / 2
-  const away = () => { const rect = element.getBoundingClientRect(); return rect.top + rect.height / 2 - middle }
+  const visibleTop = viewport?.offsetTop ?? 0
+  const visibleHeight = viewport?.height ?? window.innerHeight
+  const middle = visibleTop + visibleHeight / 2
+  const group = searchGroupOf(element)
+  const away = () => {
+    if (group) {
+      const box = groupBox(group)
+      const wanted = visibleTop + Math.max(SEARCH_MARGIN, (visibleHeight - box.height) / 2)
+      return box.top - wanted
+    }
+    const rect = element.getBoundingClientRect()
+    return rect.top + rect.height / 2 - middle
+  }
   const parents = scrollableAncestors(element).filter(entry => !entry.behind)
   for (const { node } of parents) {
     const delta = away()
@@ -68,10 +99,20 @@ export function centreField(element: HTMLElement): void {
 /** Starts listening: on focus, and again when the keyboard has opened. Returns the stop function. */
 export function installFieldCentring(): () => void {
   let pending: ReturnType<typeof setTimeout> | null = null
+  let watching: ResizeObserver | null = null
+  const stopWatching = () => { watching?.disconnect(); watching = null }
   const onFocusIn = (event: FocusEvent) => {
     const target = event.target as Element | null
     if (!isTextField(target)) return
     centreField(target)
+    // The results arrive after the typing: when the box with the field grows or shrinks, it is placed again.
+    stopWatching()
+    const group = searchGroupOf(target)
+    if (group && typeof ResizeObserver !== "undefined") {
+      let first = true
+      watching = new ResizeObserver(() => { if (first) { first = false; return } if (document.activeElement === target) centreField(target) })
+      watching.observe(group)
+    }
     if (pending) clearTimeout(pending)
     pending = setTimeout(() => { if (document.activeElement === target) centreField(target) }, 350)
   }
@@ -79,7 +120,7 @@ export function installFieldCentring(): () => void {
     const active = document.activeElement
     if (isTextField(active)) centreField(active)
   }
-  const onFocusOut = () => { setTimeout(() => { if (!isTextField(document.activeElement)) releasePadding() }, 0) }
+  const onFocusOut = () => { setTimeout(() => { if (!isTextField(document.activeElement)) { releasePadding(); stopWatching() } }, 0) }
   document.addEventListener("focusin", onFocusIn)
   document.addEventListener("focusout", onFocusOut)
   window.visualViewport?.addEventListener("resize", onResize)
@@ -87,6 +128,7 @@ export function installFieldCentring(): () => void {
     document.removeEventListener("focusin", onFocusIn)
     document.removeEventListener("focusout", onFocusOut)
     releasePadding()
+    stopWatching()
     window.visualViewport?.removeEventListener("resize", onResize)
     if (pending) clearTimeout(pending)
   }

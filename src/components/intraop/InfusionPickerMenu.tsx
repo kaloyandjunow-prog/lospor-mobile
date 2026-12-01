@@ -118,6 +118,8 @@ export function InfusionPickerMenu({
         <TouchableOpacity onPress={() => openGroup && !query.trim() ? setOpenGroup(null) : (setOpenGroup(null), onBackHome())} style={{ marginBottom:14 }}>
           <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{tc("back")}</Text>
         </TouchableOpacity>
+        {/* The field and its results: the PWA places the whole box above the keyboard (centre-field.ts). */}
+        <View {...({ dataSet: { searchField: "true" } } as object)}>
         <TextInput
           testID="infusion-search-input"
           value={query}
@@ -151,6 +153,7 @@ export function InfusionPickerMenu({
                 onPress={() => setOpenGroup(group)}
               />
             ))}
+        </View>
         </View>
       </OverflowCueScrollView>
     )

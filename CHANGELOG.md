@@ -1,5 +1,37 @@
 # Changelog - LOSPOR Mobile
 
+## [10.10.1] - 2026-12-01
+
+A patch of the PWA alone; Core and API stay 10.10.0.
+
+### Fixed
+
+- **An auto-filled row of vitals could be written twice.** After switching to another app and coming back, two runs could plan
+  the same empty 5-minute row from a log that did not yet show the first run's entry, and each saved a record of its own: two
+  records for one row, one of the pair put away a little later. Each row now has one id, so a second fill is another version of
+  the same entry and never a second entry. Found on the hospital test appliance.
+- **A card's "at a time" is turned on the wheels.** ROSC, ROSB, Death and the resolve row of a card (and the time of a
+  context question) asked for the time in a box to type in. They now open the 24-hour wheels, the one time entry of the app, and
+  say when the time belongs to no day of the case.
+- **An oxygen row on a card could be pressed again and again.** "100 % oxygen" stayed open after it was given, and each press
+  wrote another gas start at the same setting. A row already at its target (the gas as last set after the complication) is not
+  pressed again; it opens again if the oxygen is turned down below the target.
+- **The gas sheet stayed open until the save finished.** "Start" on the gas settings (from a card row or the chart) waited for
+  the save before closing, so it could be pressed again and wrote the same setting twice. It closes first now, as the dose,
+  infusion, fluid and agent sheets do.
+- **A search field keeps its results above the keyboard.** The field being typed in was centred alone, so the list under it
+  (diagnoses, planned procedure, medications, the drug and infusion pickers) fell behind the keyboard. The field and its
+  results are placed together, centred while they fit and at the top of what is visible when they do not, and again when the
+  results arrive.
+- **Start stayed grey on an infusion opened from a card.** "Switch to TIVA" on the malignant hyperthermia card (and any card
+  row that starts an infusion) opened the sheet with the drug and rate but without the route and the rule the picker sets. For
+  a child the rule is required, so Start stayed grey with everything filled in. The sheet now resolves them for a drug that
+  arrives without them.
+
+### Security
+
+- `minimatch` 11.0.8 (GHSA-cf2h-pxjq-68xw, high; GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75, medium) and `ws` 7.5.14 (GHSA-37g9-w4hg-h9qr, high, in the React Native tooling). Development tooling only; nothing in what runs for a user changes.
+
 ## [10.10.0] - 2026-12-01
 
 Released with Core, API and Web 10.10.0. No change to what the PWA does. The CI of this repository now tests against the main branch of a companion repository when

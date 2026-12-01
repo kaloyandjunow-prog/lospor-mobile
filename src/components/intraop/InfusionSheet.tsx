@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Text, TouchableOpacity } from "react-native"
 import { Sheet } from "@/components/intraop/Sheet"
 import { DoseSelector } from "@/components/intraop/DoseSelector"
+import { useResolveOutsideInfusion } from "@/components/intraop/use-resolve-outside-infusion"
 import type { ScenarioGroup } from "@lospor/core"
 import { usePreferences } from "@/lib/preferences-context"
 import { displayClinicalCode } from "@/lib/clinical-display"
@@ -281,6 +282,7 @@ export function InfusionSheet({
     setInfRule?.(profile?.rule)
   }
 
+  useResolveOutsideInfusion({ visible, infDrug, infRoute, infRate, infRule, infConcentration, infFormulation, pediatricMode, searchOnly: !!searchOnlySelection, enabled: prospectiveGuidanceEnabled, availabilityFor, profileFor, autofillRate, routes, set: { setInfRoute, setInfDrug, setInfRate, setInfConcentration, setInfFormulation, setInfRule } })
   const filtered = filterInfusionPickerResults({
     query,
     visibleInfusions: visibleInfDrugs,
