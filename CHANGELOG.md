@@ -1,5 +1,16 @@
 # Changelog - LOSPOR Mobile
 
+## [10.10.0] - 2026-12-01
+
+Released with Core, API and Web 10.10.0. No change to what the PWA does. The CI of this repository now tests against the main branch of a companion repository when
+that repository has no branch of the same name, so a release of one app alone needs no matching branches.
+
+### Security
+
+- **`cross-spawn` 7.0.6 to 7.1.2** (a transitive dependency; advisory GHSA-ghv9-86vm-4v8m, CVE-2026-137199, published 2026-12-01). On Windows it could
+  be made to run commands through a batch file's arguments. It is not reachable on the Linux appliance; the dependency audit of the Hospital
+  appliance refuses a critical advisory all the same, so it is fixed here. The lock file changes in that one entry only.
+
 ## [10.9.2] - 2026-11-30
 
 The preoperative form matches the web's 10.9.0 to 10.9.2. Released with Web 10.9.2; Core and API stay 10.9.1.
