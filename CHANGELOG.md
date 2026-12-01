@@ -28,6 +28,10 @@ A patch of the PWA alone; Core and API stay 10.10.0.
   a child the rule is required, so Start stayed grey with everything filled in. The sheet now resolves them for a drug that
   arrives without them.
 
+### Security
+
+- `minimatch` 11.0.8 (GHSA-cf2h-pxjq-68xw, high; GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75, medium) and `ws` 7.5.14 (GHSA-37g9-w4hg-h9qr, high, in the React Native tooling). Development tooling only; nothing in what runs for a user changes.
+
 ## [10.10.0] - 2026-12-01
 
 Released with Core, API and Web 10.10.0. No change to what the PWA does. The CI of this repository now tests against the main branch of a companion repository when
