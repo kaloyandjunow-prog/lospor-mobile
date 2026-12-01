@@ -44,6 +44,15 @@ function searchGroupOf(element: HTMLElement): HTMLElement | null {
   return element.closest<HTMLElement>("[data-search-field]")
 }
 
+/** The box and, when the results are drawn elsewhere on the page (a portal), the results too: top of the first to the bottom of the last. */
+function groupBox(group: HTMLElement): { top: number; height: number } {
+  const rect = group.getBoundingClientRect()
+  const resultsId = group.getAttribute("data-search-results")
+  const results = resultsId ? document.getElementById(resultsId) : null
+  const bottom = results ? Math.max(rect.top + rect.height, results.getBoundingClientRect().bottom) : rect.top + rect.height
+  return { top: rect.top, height: bottom - rect.top }
+}
+
 const SEARCH_MARGIN = 8
 
 export function centreField(element: HTMLElement): void {
@@ -55,9 +64,9 @@ export function centreField(element: HTMLElement): void {
   const group = searchGroupOf(element)
   const away = () => {
     if (group) {
-      const rect = group.getBoundingClientRect()
-      const wanted = visibleTop + Math.max(SEARCH_MARGIN, (visibleHeight - rect.height) / 2)
-      return rect.top - wanted
+      const box = groupBox(group)
+      const wanted = visibleTop + Math.max(SEARCH_MARGIN, (visibleHeight - box.height) / 2)
+      return box.top - wanted
     }
     const rect = element.getBoundingClientRect()
     return rect.top + rect.height / 2 - middle
