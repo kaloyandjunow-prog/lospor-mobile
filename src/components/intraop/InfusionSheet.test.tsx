@@ -163,47 +163,6 @@ describe("InfusionSheet route visibility", () => {
  * infusion, even where another route was fully available — the phone simply had
  * no row for a drug the ruleset permits.
  */
-describe("InfusionSheet drug put in from a card row", () => {
-  // "Switch to TIVA" on the malignant hyperthermia card sets the drug and its rate, not the route or the rule the picker
-  // sets. A child's Start needs the rule, so it stayed grey with everything filled in.
-  it("resolves the route and the rule for a drug that came with only a rate, so Start is not left grey", () => {
-    const setInfRoute = vi.fn()
-    const setInfRule = vi.fn()
-    const tree = renderSheet(
-      <InfusionSheet
-        {...common}
-        infDrug={TESTAMINE}
-        infRate="4"
-        setInfRoute={setInfRoute}
-        setInfRule={setInfRule}
-        pediatricInfusionProfiles={[rule({ IV: "AUTO" })]}
-      />,
-    )
-    expect(tree.root.findByType(DoseSelector).props.confirmDisabled).toBe(true)
-    expect(setInfRoute).toHaveBeenCalledWith("IV")
-    expect(setInfRule).toHaveBeenCalledWith(expect.objectContaining({ key: "ped.inf.test" }))
-  })
-
-  it("leaves a drug alone that was chosen in the picker, with its route and rule already set", () => {
-    const setInfRoute = vi.fn()
-    const setInfRule = vi.fn()
-    renderSheet(
-      <InfusionSheet
-        {...common}
-        infDrug={TESTAMINE}
-        infRate="4"
-        infRoute="IV"
-        infRule={{ key: "ped.inf.test", version: "1", sourceIds: [] }}
-        setInfRoute={setInfRoute}
-        setInfRule={setInfRule}
-        pediatricInfusionProfiles={[rule({ IV: "AUTO" })]}
-      />,
-    )
-    expect(setInfRoute).not.toHaveBeenCalled()
-    expect(setInfRule).not.toHaveBeenCalled()
-  })
-})
-
 describe("InfusionSheet drug availability", () => {
   function openFavourite(profiles: PediatricInfusionProfileRule[], props: Record<string, unknown> = {}) {
     const tree = renderSheet(

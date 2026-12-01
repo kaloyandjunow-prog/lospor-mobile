@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Text, TouchableOpacity } from "react-native"
 import { Sheet } from "@/components/intraop/Sheet"
 import { DoseSelector } from "@/components/intraop/DoseSelector"
+import { useResolveOutsideInfusion } from "@/components/intraop/use-resolve-outside-infusion"
 import type { ScenarioGroup } from "@lospor/core"
 import { usePreferences } from "@/lib/preferences-context"
 import { displayClinicalCode } from "@/lib/clinical-display"
@@ -281,30 +282,7 @@ export function InfusionSheet({
     setInfRule?.(profile?.rule)
   }
 
-  // A drug put in from outside the picker (a card row such as "Switch to TIVA") arrives with its rate but not its route, rule,
-  // strength or formulation, which the picker sets when a drug is chosen. Without the rule a child's Start stays grey with
-  // everything filled in. Resolve them once for that drug, keeping the rate that came with it.
-  const resolvedForRef = useRef<string | null>(null)
-  useEffect(() => {
-    if (!visible) { resolvedForRef.current = null; return }
-    if (!infDrug || searchOnlySelection || !prospectiveGuidanceEnabled) return
-    if (resolvedForRef.current === infDrug.name) return
-    resolvedForRef.current = infDrug.name
-    if (infRoute && (!pediatricMode || infRule)) return
-    const available = availabilityFor(infDrug.name)
-    if (available?.conflict) return
-    const route = infRoute || (available ? available.defaultRoute : profileFor(infDrug.name)?.route ?? routes[infDrug.name]?.[0])
-    const profile = profileFor(infDrug.name, route)
-    if (!profile) return
-    setInfRoute?.(route ?? "")
-    if (profile.unit && profile.unit !== infDrug.unit) setInfDrug({ ...infDrug, unit: profile.unit })
-    if (!infRate) setInfRate(autofillRate(infDrug.name, profile))
-    if (!infConcentration) setInfConcentration?.(profile.suggestedConcentration)
-    if (!infFormulation) setInfFormulation?.(profile.formulation)
-    setInfRule?.(profile.rule)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, infDrug?.name])
-
+  useResolveOutsideInfusion({ visible, infDrug, infRoute, infRate, infRule, infConcentration, infFormulation, pediatricMode, searchOnly: !!searchOnlySelection, enabled: prospectiveGuidanceEnabled, availabilityFor, profileFor, autofillRate, routes, set: { setInfRoute, setInfDrug, setInfRate, setInfConcentration, setInfFormulation, setInfRule } })
   const filtered = filterInfusionPickerResults({
     query,
     visibleInfusions: visibleInfDrugs,
