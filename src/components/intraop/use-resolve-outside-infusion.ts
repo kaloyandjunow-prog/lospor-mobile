@@ -37,24 +37,29 @@ export function useResolveOutsideInfusion({
     setInfRule?: (value: InfusionRuleSelection | undefined) => void
   }
 }): void {
+  // The newest of everything, read when the drug changes: the effect runs for a drug, not for every keystroke of a rate.
+  const latest = useRef({ infDrug, infRoute, infRate, infRule, infConcentration, infFormulation, pediatricMode, searchOnly, enabled, availabilityFor, profileFor, autofillRate, routes, set })
+  useEffect(() => { latest.current = { infDrug, infRoute, infRate, infRule, infConcentration, infFormulation, pediatricMode, searchOnly, enabled, availabilityFor, profileFor, autofillRate, routes, set } })
   const resolvedFor = useRef<string | null>(null)
+  const drugName = infDrug?.name ?? null
   useEffect(() => {
     if (!visible) { resolvedFor.current = null; return }
-    if (!infDrug || searchOnly || !enabled) return
-    if (resolvedFor.current === infDrug.name) return
-    resolvedFor.current = infDrug.name
-    if (infRoute && (!pediatricMode || infRule)) return
-    const available = availabilityFor(infDrug.name)
+    const now = latest.current
+    const drug = now.infDrug
+    if (!drug || drugName === null || now.searchOnly || !now.enabled) return
+    if (resolvedFor.current === drugName) return
+    resolvedFor.current = drugName
+    if (now.infRoute && (!now.pediatricMode || now.infRule)) return
+    const available = now.availabilityFor(drugName)
     if (available?.conflict) return
-    const route = infRoute || (available ? available.defaultRoute : profileFor(infDrug.name)?.route ?? routes[infDrug.name]?.[0])
-    const profile = profileFor(infDrug.name, route)
+    const route = now.infRoute || (available ? available.defaultRoute : now.profileFor(drugName)?.route ?? now.routes[drugName]?.[0])
+    const profile = now.profileFor(drugName, route)
     if (!profile) return
-    set.setInfRoute?.(route ?? "")
-    if (profile.unit && profile.unit !== infDrug.unit) set.setInfDrug({ ...infDrug, unit: profile.unit })
-    if (!infRate) set.setInfRate(autofillRate(infDrug.name, profile))
-    if (!infConcentration) set.setInfConcentration?.(profile.suggestedConcentration)
-    if (!infFormulation) set.setInfFormulation?.(profile.formulation)
-    set.setInfRule?.(profile.rule)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, infDrug?.name])
+    now.set.setInfRoute?.(route ?? "")
+    if (profile.unit && profile.unit !== drug.unit) now.set.setInfDrug({ ...drug, unit: profile.unit })
+    if (!now.infRate) now.set.setInfRate(now.autofillRate(drugName, profile))
+    if (!now.infConcentration) now.set.setInfConcentration?.(profile.suggestedConcentration)
+    if (!now.infFormulation) now.set.setInfFormulation?.(profile.formulation)
+    now.set.setInfRule?.(profile.rule)
+  }, [visible, drugName])
 }
