@@ -5,12 +5,13 @@ import { describe, expect, it, vi } from "vitest"
 import { render } from "@/test/render"
 import type { ActiveFluid, LogEvent } from "./intraop-log-event"
 import { useFluidEntry } from "./use-fluid-entry"
+import type { FluidConflictCheck } from "./fluid-conflict-question"
 
 type FluidEntryHook = ReturnType<typeof useFluidEntry>
 
-function setup() {
+function setup(running: ActiveFluid[] = [], ask?: FluidConflictCheck["ask"]) {
   let result: FluidEntryHook | null = null
-  let activeFluids: ActiveFluid[] = []
+  let activeFluids: ActiveFluid[] = [...running]
   const save = vi.fn(async (
     partial: Omit<LogEvent, "id" | "ts">,
     tsOverride?: string | { rowTs: string | null },
@@ -25,7 +26,8 @@ function setup() {
 
   function Harness() {
     // The row stamp as the screen resolves it: a row time stays, no row is "now".
-    result = useFluidEntry(save, () => {}, setActiveFluids, rowTs => rowTs ?? "2026-08-02T09:00:00.000Z")
+    result = useFluidEntry(save, () => {}, setActiveFluids, rowTs => rowTs ?? "2026-08-02T09:00:00.000Z",
+      ask ? { running: activeFluids, ask } : undefined)
     return null
   }
 
@@ -138,6 +140,71 @@ describe("useFluidEntry", () => {
       administeredVolumeMl:175,
       volume:"175",
     }), expect.any(String))
+  })
+
+  describe("another fluid of the same kind already running (web parity)", () => {
+    const ringer: ActiveFluid = {
+      fluidId:"bag-ringer", name:"Ringer", category:"Crystalloids", volume:"500", bagVolumeMl:500,
+      color:"#06b6d4", fluidEntryMode:"VOLUME", startTs:"2026-08-02T07:00:00.000Z",
+    }
+    function startSaline(harness: ReturnType<typeof setup>, row = "2026-08-02T08:00:00.000Z") {
+      act(() => {
+        harness.hook.openFluid(row)
+        harness.hook.setFlFluid({ name:"Saline", cat:"Crystalloids", color:"#0ea5e9" })
+        harness.hook.setFlVol("1000")
+      })
+      act(() => harness.hook.confirmFluid())
+    }
+    const starts = (harness: ReturnType<typeof setup>) => harness.save.mock.calls.filter(([event]) => event.type === "fluid_start")
+
+    it("asks before starting, and Run in parallel starts it with the first still running", () => {
+      let choose: Parameters<FluidConflictCheck["ask"]>[1] | null = null
+      const ask = vi.fn<FluidConflictCheck["ask"]>((_existing, options) => { choose = options })
+      const harness = setup([ringer], ask)
+      startSaline(harness)
+      expect(ask).toHaveBeenCalledWith(ringer, expect.anything())
+      expect(starts(harness)).toHaveLength(0)
+      act(() => choose!.parallel())
+      expect(starts(harness)).toHaveLength(1)
+      expect(harness.activeFluids().map(fluid => fluid.name)).toEqual(["Ringer", "Saline"])
+    })
+
+    it("Stop first ends the running bag with what went in, at the new start, and then starts the new one", () => {
+      let choose: Parameters<FluidConflictCheck["ask"]>[1] | null = null
+      const harness = setup([ringer], (_existing, options) => { choose = options })
+      startSaline(harness)
+      act(() => choose!.stopFirst())
+      expect(harness.hook.flEndTarget?.fluidId).toBe("bag-ringer")
+      expect(starts(harness)).toHaveLength(0)
+      act(() => harness.hook.confirmFluidEnd(300))
+      const calls = harness.save.mock.calls.map(([event, ts]) => [event.type, ts, event.administeredVolumeMl])
+      expect(calls).toEqual([
+        ["fluid_end", "2026-08-02T08:00:00.000Z", 300],
+        ["fluid_start", "2026-08-02T08:00:00.000Z", undefined],
+      ])
+      expect(harness.activeFluids().map(fluid => fluid.name)).toEqual(["Saline"])
+    })
+
+    it("closing the stop sheet starts nothing, and a later ordinary stop does not start it either", () => {
+      let choose: Parameters<FluidConflictCheck["ask"]>[1] | null = null
+      const harness = setup([ringer], (_existing, options) => { choose = options })
+      startSaline(harness)
+      act(() => choose!.stopFirst())
+      act(() => harness.hook.setFlEndOpen(false))
+      act(() => harness.hook.openFluidEnd(ringer))
+      act(() => harness.hook.confirmFluidEnd())
+      expect(starts(harness)).toHaveLength(0)
+    })
+
+    it("does not ask about a fluid of another kind, or one charted to start after this one", () => {
+      const ask = vi.fn<FluidConflictCheck["ask"]>()
+      const colloid = { ...ringer, fluidId:"bag-colloid", name:"Gelofusine", category:"Colloids" }
+      const later = { ...ringer, fluidId:"bag-later", startTs:"2026-08-02T08:30:00.000Z" }
+      const harness = setup([colloid, later], ask)
+      startSaline(harness)
+      expect(ask).not.toHaveBeenCalled()
+      expect(starts(harness)).toHaveLength(1)
+    })
   })
 
   it("uses the shared end-case timestamp and actual-volume override for a direct stop", async () => {

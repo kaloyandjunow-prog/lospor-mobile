@@ -23,6 +23,8 @@ import type { IntraopTimingOverrides } from "@/lib/intraop-timing"
 import { useShade } from "@/theme/shade"
 import { useIntraopHeaderScroll } from "../IntraopHeaderCollapse"
 import { OverflowCueScrollView } from "../OverflowCueScrollView"
+import { useLocalSearchParams } from "expo-router"
+import { CaseNotesField } from "../CaseNotesField"
 
 export function TimingTab({
   caseStartTime, setCaseStartTime, caseEndTime, setCaseEndTime,
@@ -46,6 +48,7 @@ export function TimingTab({
 }) {
   const shade = useShade()
   const { language } = usePreferences()
+  const { id: caseId } = useLocalSearchParams<{ id?: string }>()
   const menuCopy = CELL_MENU_COPY[language === "bg" ? "bg" : "en"]
   const wheelLabels = { ...menuCopy.wheel, cancel: menuCopy.cancel, confirm: menuCopy.confirm }
   const { onScroll, scrollEventThrottle } = useIntraopHeaderScroll()
@@ -194,6 +197,8 @@ export function TimingTab({
       {timingSaving && (
         <Text style={{ color:shade("#64748b"), fontSize:12, textAlign:"center", marginTop:12 }}>{tc("draftSaving")}</Text>
       )}
+
+      {typeof caseId === "string" && caseId ? <CaseNotesField caseId={caseId} tc={tc} /> : null}
     </OverflowCueScrollView>
   )
 }
