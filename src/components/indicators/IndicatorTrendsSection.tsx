@@ -70,7 +70,8 @@ function Chart({ series, percent, width, height, months, language }: { series: S
   const { min, max } = scale(series, percent)
   const count = Math.max(1, (series[0]?.values.length ?? 1) - 1)
   const x = (index: number) => pad + (index / count) * (width - pad * 2)
-  const y = (value: number) => (months ? 10 : 2) + (1 - (value - min) / (max - min)) * (height - (months ? 30 : 4))
+  // A margin above and below, so a line at 0 % or 100 % stays inside its own row.
+  const y = (value: number) => (months ? 10 : 6) + (1 - (value - min) / (max - min)) * (height - (months ? 30 : 12))
   return (
     <Svg width={width} height={height}>
       {months ? (
@@ -122,7 +123,8 @@ export function IndicatorTrendsSection({ trends, config, t, language }: { trends
   })
   const latestText = (values: (number | null)[], kind: TrendFigure["kind"], unit?: string) => {
     const value = latest(values)
-    return value == null ? fewer : kind === "share" ? `${value} %` : `${value}${unit && kind === "spread" ? ` ${unit}` : ""}`
+    // Never recorded in any month: a dash, not "<5".
+    return value == null ? "—" : kind === "share" ? `${value} %` : `${value}${unit && kind === "spread" ? ` ${unit}` : ""}`
   }
 
   return (
@@ -168,7 +170,9 @@ export function IndicatorTrendsSection({ trends, config, t, language }: { trends
       <Sheet visible={!!detail} onClose={() => setDetail(null)} title={detail?.title ?? ""} allowInline={false}>
         {detail ? (
           <View testID="trend-detail" style={{ gap: 12 }}>
-            <Chart series={detail.series} percent={detail.percent} width={width} height={180} months={months.map(point => point.key)} language={language} />
+            {detail.series.some(item => item.values.some(value => value != null))
+              ? <Chart series={detail.series} percent={detail.percent} width={width} height={180} months={months.map(point => point.key)} language={language} />
+              : <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: "center", paddingVertical: 24 }}>{t("indTrendNotRecorded")}</Text>}
             {detail.series.some(item => item.name) ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
                 {detail.series.map(item => item.name ? (
