@@ -4,7 +4,7 @@ import * as SecureStore from "expo-secure-store"
 import { usePreferences } from "@/lib/preferences-context"
 import { ensurePermission, presentNow, getStatus, type NotifStatus } from "@/lib/notifications"
 import { REMINDERS_KEY, VITALS_INTERVAL_KEY, DEFAULT_INTERVAL_MIN } from "@/lib/use-case-reminders"
-import { BooleanSwitch, Card, SectionHeader, SettingsRow } from "@/components/ui"
+import { BooleanSwitch, Card, SettingsRow } from "@/components/ui"
 import { colors } from "@/theme/colors"
 
 const INTERVAL_CHOICES = [3, 5, 10, 15]
@@ -76,7 +76,6 @@ export function NotificationsCard() {
 
   return (
     <>
-      <SectionHeader title={t("notificationsSection")} />
       <Card>
         <SettingsRow
           label={t("caseReminders")}

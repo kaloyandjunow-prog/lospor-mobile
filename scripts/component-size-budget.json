@@ -1,7 +1,7 @@
 {
   "app/(app)/cases/new.tsx": 1226,
   "src/components/IntraopTimetable.tsx": 1074,
-  "app/(app)/settings.tsx": 220,
+  "app/(app)/settings.tsx": 219,
   "app/(app)/index.tsx": 758,
   "app/(app)/cases/intraop/[id].tsx": 635,
   "src/components/preop/PediatricPreopSections.tsx": 289,

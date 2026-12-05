@@ -16,18 +16,16 @@ import { formatMessage } from "@/i18n/locale"
 import { notify } from "@/lib/notify"
 import type { Institution } from "@/components/SettingsPickers"
 import { SettingsMainView } from "@/components/settings/SettingsMainView"
-import { SettingsPreferencesView } from "@/components/settings/SettingsPreferencesView"
+import { SettingsCategoryView, type SettingsCategory } from "@/components/settings/SettingsCategoryView"
 import type { DiagState } from "@/components/settings/DiagnosticsCard"
 import type { ProfileData } from "@/components/settings/types"
-
-// --- Main screen --------------------------------------------------------------
 
 export default function SettingsScreen() {
   const { logout } = useAuth()
   const { t } = usePreferences()
 
-  // Which panel is showing: "main" or the settings sub-screen
-  const [view, setView] = useState<"main" | "settings">("main")
+  // Which panel is showing: the list, or one section on its own page (10.10)
+  const [view, setView] = useState<"main" | SettingsCategory>("main")
 
   // -- Profile ------------------------------------------------------------------
   const [profile, setProfile]             = useState<ProfileData | null>(null)
@@ -202,13 +200,14 @@ export default function SettingsScreen() {
         authorityNavigation={authorityNavigation}
         isAdmin={isAdmin}
         displayName={displayName}
-        onOpenSettings={() => setView("settings")}
+        onOpenCategory={setView}
       />
     )
   }
 
   return (
-    <SettingsPreferencesView
+    <SettingsCategoryView
+      category={view}
       diag={diag}
       droppedCount={droppedCount}
       refreshDiagnostics={refreshDiagnostics}

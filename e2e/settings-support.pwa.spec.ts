@@ -59,7 +59,7 @@ test("profile correction, local help, support preview, and reminder limits are r
   await page.goto("/")
   await expect(page.getByText("New case", { exact: true })).toBeVisible()
   await page.goto("/settings")
-  await page.getByText("UI, Automation, Privacy & Data", { exact: true }).click()
+  await page.getByText("Notifications", { exact: true }).click()
   await expect(page.getByText(
     "PWA reminders are foreground-only. They stop when the app or active case screen is closed.",
     { exact: false },
@@ -67,7 +67,7 @@ test("profile correction, local help, support preview, and reminder limits are r
 
   await page.goto("/settings")
   await page.getByText("View profile", { exact: true }).click()
-  await expect(page.getByText("Profile correction", { exact: true })).toBeVisible()
+  await expect(page.getByText("Profile & account", { exact: true })).toBeVisible()
   await page.getByLabel("Professional title").fill("Prof")
   await page.getByLabel("First name").fill("E2E")
   await page.getByLabel("Last name").fill("Clinician")
@@ -76,14 +76,14 @@ test("profile correction, local help, support preview, and reminder limits are r
   expect(correction).toEqual({ firstName: "E2E", lastName: "Clinician", title: "Prof" })
 
   await page.goto("/settings")
-  await page.getByText("UI, Automation, Privacy & Data", { exact: true }).click()
+  await page.getByText("Help & about", { exact: true }).click()
   await page.getByText("Help and documentation", { exact: true }).click()
   await expect(page.getByText(/included with LOSPOR .*without internet access/)).toBeVisible()
   await expect(page.getByText("Optional public documentation", { exact: true })).toBeVisible()
   await expect(page.getByText("This installation has a configured support destination.", { exact: true })).toBeVisible()
 
   await page.goto("/settings")
-  await page.getByText("UI, Automation, Privacy & Data", { exact: true }).click()
+  await page.getByText("Help & about", { exact: true }).click()
   await page.getByText("Report a bug", { exact: true }).click()
   await expect(page.getByText("Diagnostic preview", { exact: true })).toBeVisible()
   await expect(page.getByText(/No patient, case, clinical, account, institution, token, or free-text content is included/)).toBeVisible()
