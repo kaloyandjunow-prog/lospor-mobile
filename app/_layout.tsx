@@ -17,6 +17,7 @@ import { PreferencesProvider, usePreferences } from "@/lib/preferences-context"
 import { configureForeground } from "@/lib/notifications"
 import { BootAnimation } from "@/components/BootAnimation"
 import { ActionSheetHost } from "@/components/ActionSheetHost"
+import { allowsContextMenu } from "@/lib/context-menu"
 
 const appFontFamily = "Roboto_400Regular"
 let defaultFontApplied = false
@@ -55,7 +56,8 @@ function Guard() {
   const inAuthScreens = segments[0] === "(auth)"
   useEffect(() => {
     if (Platform.OS !== "web" || inAuthScreens || typeof document === "undefined") return
-    const block = (event: Event) => event.preventDefault()
+    // Except inside a field that takes text: that is how an ИЗ № or ЕГН is pasted.
+    const block = (event: Event) => { if (!allowsContextMenu(event.target)) event.preventDefault() }
     document.addEventListener("contextmenu", block)
     return () => document.removeEventListener("contextmenu", block)
   }, [inAuthScreens])
