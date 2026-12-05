@@ -3,6 +3,8 @@ import { ActivityIndicator, ScrollView, Text, View } from "react-native"
 import { Stack, useRouter } from "expo-router"
 
 import { AppHeader } from "@/components/AppHeader"
+import { AccountPasswordCard } from "@/components/account/AccountPasswordCard"
+import { AccountSessionsCard } from "@/components/account/AccountSessionsCard"
 import { Card, Field, PrimaryButton, StyledInput } from "@/components/ui"
 import { usePreferences } from "@/lib/preferences-context"
 import {
@@ -15,7 +17,7 @@ import { colors } from "@/theme/colors"
 
 export default function AccountScreen() {
   const router = useRouter()
-  const { t } = usePreferences()
+  const { t, language } = usePreferences()
   const [profile, setProfile] = useState<AccountProfile | null>(null)
   const [firstName, setFirstName] = useState("")
   const [lastName, setLastName] = useState("")
@@ -158,7 +160,11 @@ export default function AccountScreen() {
               <PrimaryButton label={t("saveProfile")} onPress={() => { void save() }} loading={saving} />
             </View>
           </Card>
-        ) : (
+        ) : null}
+        {/* Password and devices (10.10, as on the web): each loads and saves on its own. */}
+        {!loading && profile ? <AccountPasswordCard t={t} /> : null}
+        {!loading && profile ? <AccountSessionsCard t={t} language={language} /> : null}
+        {loading || profile ? null : (
           <Card>
             <View style={{ padding: 16, gap: 14 }}>
               <Text
