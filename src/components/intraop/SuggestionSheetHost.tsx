@@ -32,6 +32,7 @@ import { usePreferences } from "@/lib/preferences-context"
 import { useShade } from "@/theme/shade"
 import { colors } from "@/theme/colors"
 import { Sheet } from "./Sheet"
+import { CardDoseRow } from "./CardDoseRow"
 import { InlineSheetSlot } from "./InlineSheetSlot"
 import { inlineSheet } from "./inline-sheet"
 import { DantroleneVials } from "./DantroleneVials"
@@ -272,20 +273,7 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
           </View>
         )}
         {rows.map(row => {
-          if (row.collapsed && row.used) {
-            // A dose already given: folded and greyed with its tick; the next dose is the fresh row below.
-            return (
-              <View key={row.key} testID={`card-dose-${row.key}`} style={{ opacity: 0.55, flexDirection: "row", gap: 10, alignItems: "center", borderWidth: 1, borderColor: shade("#262626"), borderRadius: 12, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 8 }}>
-                <View style={{ width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: colors.success }}>
-                  <Text style={{ color: shade("#ffffff"), fontSize: 12, fontWeight: "900" }}>✓</Text>
-                </View>
-                <Text style={{ flex: 1, color: shade("#f1f5f9"), fontSize: 15, fontWeight: "700" }}>{say(row.title, lang)}</Text>
-                <Text testID={`card-used-${row.key}`} style={{ color: shade("#86efac"), fontSize: 13 }}>
-                  {[row.used.lastAmount ? `${row.used.lastAmount} ${row.used.lastUnit ?? ""}`.trim() : null, sheets.clockOf(row.used.lastTs)].filter(Boolean).join(" · ")}
-                </Text>
-              </View>
-            )
-          }
+          if (row.collapsed && row.used) return <CardDoseRow key={row.key} row={row} title={say(row.title, lang)} clock={sheets.clockOf} />
           const prefill = row.prefill && row.prefill.amount !== "catalogue"
             ? row.prefill.amount == null ? tc("sgNoDose") : `${row.prefill.amount} ${row.prefill.unit ?? ""}`.trim()
             : null
