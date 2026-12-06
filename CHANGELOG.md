@@ -1,5 +1,21 @@
 # Changelog - LOSPOR Mobile
 
+## [10.12.0] - 2026-12-06
+
+Released with Core 10.12.0, API 10.12.0 and Web 10.12.0.
+
+### Changed
+
+- **A card action folds and is offered again.** What is done from a suggestion card (a drug, an infusion, a fluid, a shock, a stop, an airway, a line, an event)
+  folds into a greyed row with its tick, the dose and the time, and the same is offered again in a fresh row below it. The dose controls close once a dose
+  is charted.
+- **Dismiss and Complication managed.** The card button reads Dismiss (Откажи), not Not now, and so do the follow-up sheet and the suggestion line.
+  Complication managed (Усложнението е овладяно) appears next to it once any suggestion on the card was used and closes the card as done.
+
+### Fixed
+
+- **Airway exchange asks the size with buttons.** Reintubation and Airway exchange showed typed text fields for the tube size, the double-lumen type and side, and the LMA size; they now ask exactly what the add-a-device panel asks (sizes, cuffed or not, type, side) with buttons.
+
 ## [10.11.1] - 2026-12-06
 
 Released with Hospital 1.17.0. Core stays 10.11.0, API 10.11.1. No change to what the app does.

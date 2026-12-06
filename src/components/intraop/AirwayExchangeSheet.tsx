@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
-import { Text, TextInput, TouchableOpacity, View } from "react-native"
-import { AIRWAY_DEVICE_REQUIRED_FIELDS } from "@lospor/core/intraop"
+import { Text, TouchableOpacity, View } from "react-native"
+import { airwayAsks } from "@lospor/core/airway-smart"
 import { airwayDevicesInUse, replaceAirwayDevice, type AirwayDeviceEntry, type AirwayExchangeReason } from "@lospor/core/airway-device-entries"
 import { clinicalRecordId } from "@lospor/core/clinical-record-id"
 import { usePreferences } from "@/lib/preferences-context"
@@ -36,7 +36,10 @@ export function AirwayExchangeSheet({ entries, devices, reason: fixedReason, at,
   const [outId, setOutId] = useState<string | null>(last?.id ?? null)
   const [device, setDevice] = useState<string | null>(last?.device ?? null)
   const [details, setDetails] = useState<Details>(() => ({ ...(last?.details as Details | undefined) }))
-  const fields = device ? (AIRWAY_DEVICE_REQUIRED_FIELDS as Record<string, readonly string[]>)[device] ?? [] : []
+  // The same questions the add-a-device panel asks, answered with buttons: sizes, cuff, and the double-lumen type and side.
+  const asks = device ? airwayAsks(device) : []
+  const fields = asks.map(ask => ask.field as string)
+  const askLabel = (field: string, kind: string) => kind === "cuff" ? tc("asmCuff") : field === "dltType" ? tc("awDltType") : field === "dltSide" ? tc("awDltSide") : tc("asmSize")
   const label = (code: string) => devices.find(item => item.code === code)?.label ?? code
   const pill = (on: boolean) => ({ minHeight: 44, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, justifyContent: "center" as const,
     borderColor: on ? shade("#3b82f6") : shade("#334155"), backgroundColor: on ? shade("#3b82f6") + "33" : shade("#1c1c1c") })
@@ -76,16 +79,23 @@ export function AirwayExchangeSheet({ entries, devices, reason: fixedReason, at,
         <TouchableOpacity key={option.code} testID={`airway-device-${option.code}`} style={pill(device === option.code)}
           onPress={() => { if (option.code !== device) setDetails({}); setDevice(option.code) }}><Text style={pillText(device === option.code)}>{option.label}</Text></TouchableOpacity>
       ))}</View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{fields.map(field => field.endsWith("Cuffed") ? (
-        <TouchableOpacity key={field} testID={`airway-field-${field}`} style={pill(details[field] === true)} onPress={() => setDetails(prev => ({ ...prev, [field]: prev[field] !== true }))}>
-          <Text style={pillText(details[field] === true)}>{tc("awCuffed")}</Text>
-        </TouchableOpacity>
-      ) : (
-        <TextInput key={field} testID={`airway-field-${field}`} value={String(details[field] ?? "")} placeholder={field === "dltType" || field === "dltSide" ? "—" : "#"}
-          placeholderTextColor={shade("#64748b")} keyboardType={field === "dltType" || field === "dltSide" ? "default" : "decimal-pad"}
-          onChangeText={raw => { const n = Number(raw.replace(",", ".")); setDetails(prev => ({ ...prev, [field]: field === "dltType" || field === "dltSide" || raw === "" || !Number.isFinite(n) ? raw : n })) }}
-          style={{ minWidth: 80, minHeight: 44, borderWidth: 1, borderColor: shade("#334155"), borderRadius: 10, color: shade("#f8fafc"), paddingHorizontal: 10 }} />
-      ))}</View>
+      {asks.map(ask => (
+        <View key={ask.field} style={{ marginBottom: 12 }}>
+          <Text style={{ color: shade("#94a3b8"), marginBottom: 6 }}>{askLabel(ask.field, ask.kind)}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {ask.kind === "cuff" ? (
+              <>
+                <TouchableOpacity testID="airway-exchange-cuffed" style={pill(details[ask.field] === true)} onPress={() => setDetails(prev => ({ ...prev, [ask.field]: true }))}><Text style={pillText(details[ask.field] === true)}>{tc("asmCuffed")}</Text></TouchableOpacity>
+                <TouchableOpacity testID="airway-exchange-uncuffed" style={pill(details[ask.field] === false)} onPress={() => setDetails(prev => ({ ...prev, [ask.field]: false }))}><Text style={pillText(details[ask.field] === false)}>{tc("asmUncuffed")}</Text></TouchableOpacity>
+              </>
+            ) : ask.values.map(value => (
+              <TouchableOpacity key={String(value)} testID={`airway-exchange-${ask.field}-${value}`} style={pill(details[ask.field] === value)} onPress={() => setDetails(prev => ({ ...prev, [ask.field]: value }))}>
+                <Text style={pillText(details[ask.field] === value)}>{String(value)}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      ))}
     </Sheet>
   )
 }

@@ -133,9 +133,9 @@ test.describe("cards that ask a question", () => {
     await expectSaved(request, session, /card:Hypotension/, "the drug does not name the card that asked for it")
   })
 
-  test("Not now sets the question aside without charting anything", async ({ page, request }) => {
+  test("Dismiss sets the question aside without charting anything", async ({ page, request }) => {
     const session = await withHypotension(page, request)
-    await page.getByText("Not now", { exact: true }).last().click()
+    await page.getByText("Dismiss", { exact: true }).last().click()
     await expect(page.getByText(/· Treat now\?$/)).toHaveCount(0, { timeout: 15_000 })
     // The question is gone from the waiting list too, not only from the sheet.
     await page.getByText("Timetable", { exact: true }).click()
