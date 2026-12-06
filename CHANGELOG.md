@@ -1,5 +1,23 @@
 # Changelog - LOSPOR Mobile
 
+## [10.11.0] - 2026-12-06
+
+Released with Core 10.11.0, API 10.11.0 and Web 10.11.0. **Ship it with the API 10.11.0** (indicators over all time).
+
+### Added
+
+- **Intraosseous access** in the Vascular access tab and from the `IO access` event: place, side, needle (15, 25, 45 mm or manual), as the
+  other lines.
+- **Settings in sections**, in the web's order, each on its own page; **Account**: change the password and sign out the other devices.
+- **Indicators for all time** with trends by month and year (small curves in a row, the detail in a sheet).
+- **Case notes** in the Timing tab (1000 characters, with a counter).
+- **A running fluid of the same kind**: the PWA asks whether to stop the first one (the stop sheet), run both, or cancel.
+
+### Changed
+
+- The long-press menu stays inside text fields; in the search fields Enter adds what the web's Enter adds.
+- Minor updates of Expo (58.1.1) and its packages, as `expo install` asks.
+
 ## [10.10.1] - 2026-12-01
 
 A patch of the PWA alone; Core and API stay 10.10.0.

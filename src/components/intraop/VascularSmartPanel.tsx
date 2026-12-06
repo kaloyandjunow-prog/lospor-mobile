@@ -170,7 +170,7 @@ export function VascularSmartPanel({
           <View key="needle">{label(tc("vsmNeedle"))}<View style={row}>{ask.values.map(value => (
             <TouchableOpacity key={value} testID={`vascular-smart-needle-${value}`} style={pill(size === value)} onPress={() => setSize(value)}>
               {ask.colors[value] ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ask.colors[value] }} /> : null}
-              <Text style={pillText(size === value)}>{value === "manual" ? tc("vsmManualNeedle") : `${value} mm`}{suggested === value ? `  ${tc("vsmSuggested")}` : ""}</Text>
+              <Text style={pillText(size === value)}>{value === "manual" ? tc("vsmManualNeedle") : `${value} ${ask.unit}`}{suggested === value ? `  ${tc("vsmSuggested")}` : ""}</Text>
             </TouchableOpacity>
           ))}</View></View>
         )
