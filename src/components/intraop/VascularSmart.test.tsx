@@ -49,6 +49,17 @@ describe("Smart selection, the Vascular access tab on the phone (10.2.0)", () =>
     expect(saved(onChange)[0]).toMatchObject({ site: "VEN_PERIPHERAL", size: "18", sizeUnit: "G", insertedAt: START })
   })
 
+  it("adds an intraosseous line with its place, side and needle, as the line the IO event writes", () => {
+    const { tree, onChange } = setup()
+    press(tree, "vascular-smart-more")
+    press(tree, "vascular-smart-other-INTRAOSSEOUS")
+    press(tree, "vascular-smart-site-IO_HUM_PROX")
+    press(tree, "vascular-smart-side-L")
+    press(tree, "vascular-smart-needle-45")
+    press(tree, "vascular-smart-add")
+    expect(saved(onChange)[0]).toMatchObject({ site: "IO_HUM_PROX_L", size: "45", sizeUnit: "mm", insertedAt: START })
+  })
+
   it("opens the complete legacy site catalogue and carries a selected site into the panel", () => {
     const { tree } = setup({ techniques: ["REGIONAL_SPINAL"] })
     press(tree, "vascular-smart-catalog")
