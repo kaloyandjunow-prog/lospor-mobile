@@ -1,6 +1,8 @@
 # Changelog - LOSPOR Mobile
 
-## [Unreleased]
+## [10.11.1] - 2026-12-06
+
+Released with Hospital 1.17.0. Core stays 10.11.0, API 10.11.1. No change to what the app does.
 
 ### Changed
 
