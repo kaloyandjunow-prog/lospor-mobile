@@ -394,9 +394,9 @@ function FollowUpSheet({ entry, attention, sheets, onClose }: {
   }
   return (
     <Sheet visible onClose={onClose} title={intraopAttentionText(entry, language)} allowInline={false} footer={
-      <TouchableOpacity testID="follow-up-not-now" onPress={() => { void attention.resolve(entry.key, "not_now"); onClose() }}
+      <TouchableOpacity testID="follow-up-dismiss" onPress={() => { void attention.resolve(entry.key, "not_now"); onClose() }}
         style={{ minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: shade("#ef444466"), alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ color: shade("#fca5a5"), fontWeight: "700" }}>{tc("vitalNotNow")}</Text>
+        <Text style={{ color: shade("#fca5a5"), fontWeight: "700" }}>{tc("sgDismiss")}</Text>
       </TouchableOpacity>
     }>
       <View testID="suggestion-follow-up" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
