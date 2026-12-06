@@ -61,11 +61,33 @@ describe("the suggestion card on the phone (10.2.0)", () => {
     expect(inlineSheet.get().id).toBeNull()
   })
 
-  it("Not now writes the card's answer", () => {
+  it("Dismiss writes the card's answer", () => {
     const attention = attentionFor([hypotension], "card:c1")
     const tree = render(<SuggestionSheetHost attention={attention} sheets={sheetsSpy()} />)
-    act(() => { byId(tree, "suggestion-card-not-now").props.onPress() })
+    expect(tree.root.findAll(node => node.props?.testID === "suggestion-card-managed")).toHaveLength(0)
+    act(() => { byId(tree, "suggestion-card-dismiss").props.onPress() })
     expect(attention.applyOps.mock.calls[0][0].add[0]).toMatchObject({ type: "prompt_answer", answerKind: "card", answer: "not_now" })
+  })
+
+  it("a dose given folds into a greyed row with its tick and another dose is proposed below it", () => {
+    const given = { id: "d1", ts: "2026-11-02T10:29:30.000Z", type: "drug", name: "Ephedrine", dose: "10", unit: "mg" } as LogEvent
+    const sheets = sheetsSpy()
+    const tree = render(<SuggestionSheetHost attention={attentionFor([hypotension, given], "card:c1")} sheets={sheets} />)
+    expect(byId(tree, "card-dose-ephedrine:dose:0")).toBeTruthy()
+    expect(JSON.stringify(tree.toJSON())).toContain("10 mg")
+    // the dose row is folded; exactly one open row proposes the next dose
+    expect(JSON.stringify(tree.toJSON()).split("card-row-ephedrine\"").length - 1).toBe(1)
+    act(() => { byId(tree, "card-row-open-ephedrine").props.onPress() })
+    expect(sheets.openDrug).toHaveBeenCalledWith(expect.objectContaining({ name: "Ephedrine", suggestion: "card:Hypotension:ephedrine" }))
+  })
+
+  it("Complication managed appears once a suggestion was used, and closes the card as done", () => {
+    const given = { id: "d1", ts: "2026-11-02T10:29:30.000Z", type: "drug", name: "Ephedrine", dose: "10", unit: "mg" } as LogEvent
+    const attention = attentionFor([hypotension, given], "card:c1")
+    const tree = render(<SuggestionSheetHost attention={attention} sheets={sheetsSpy()} />)
+    expect(byId(tree, "suggestion-card-dismiss")).toBeTruthy()
+    act(() => { byId(tree, "suggestion-card-managed").props.onPress() })
+    expect(attention.applyOps.mock.calls[0][0].add[0]).toMatchObject({ type: "prompt_answer", answerKind: "card", answer: "done" })
   })
 
   it("a checklist has branches, a red strip and Done; the shock row opens the dial", () => {

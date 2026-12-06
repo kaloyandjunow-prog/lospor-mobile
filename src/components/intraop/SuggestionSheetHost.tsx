@@ -1,5 +1,5 @@
 import { gasRowSatisfied } from "@/lib/gas-row-satisfied"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Text, TouchableOpacity, View } from "react-native"
 import { TimeWheelField } from "@/components/TimeWheel"
 import { CELL_MENU_COPY } from "@/lib/intraop-cell-menu-copy"
@@ -149,6 +149,10 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
 
   // A card that closes takes its open controls with it.
   useEffect(() => () => inlineSheet.fold(), [])
+  // A dose just charted closes the controls it was given from; the fresh row below proposes the next one.
+  const usedNow = rows.reduce((sum, row) => sum + (row.used?.count ?? 0), 0)
+  const usedBefore = useRef(usedNow)
+  useEffect(() => { if (usedNow > usedBefore.current) inlineSheet.fold(); usedBefore.current = usedNow }, [usedNow])
 
   function onRow(row: ResolvedRow) {
     const tag = cardSuggestionTag(complication.label ?? "", row.id)
@@ -234,9 +238,14 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
   return (
     <Sheet visible onClose={onClose} title={name(card.complication)} full allowInline={false} footer={
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <TouchableOpacity testID="suggestion-card-not-now" style={[pill("no"), { flex: 1, alignItems: "center" }]} onPress={() => { write(cardCloseOps(comp, "not_now", nowIso())); onClose() }}>
-          <Text style={pillText("no")}>{tc("vitalNotNow")}</Text>
+        <TouchableOpacity testID="suggestion-card-dismiss" style={[pill("no"), { flex: 1, alignItems: "center" }]} onPress={() => { write(cardCloseOps(comp, "not_now", nowIso())); onClose() }}>
+          <Text style={pillText("no")}>{tc("sgDismiss")}</Text>
         </TouchableOpacity>
+        {card.kind !== "checklist" && rows.some(row => row.used) && (
+          <TouchableOpacity testID="suggestion-card-managed" style={[pill("yes"), { flex: 1, alignItems: "center" }]} onPress={() => { write(cardCloseOps(comp, "done", nowIso())); onClose() }}>
+            <Text style={pillText("yes")}>{tc("sgManaged")}</Text>
+          </TouchableOpacity>
+        )}
         {card.kind === "checklist" && (
           <TouchableOpacity testID="suggestion-card-done" style={[pill("yes"), { flex: 1, alignItems: "center" }]} onPress={() => { write(cardCloseOps(comp, "done", nowIso())); onClose() }}>
             <Text style={pillText("yes")}>{tc("sgDone")}</Text>
@@ -263,6 +272,20 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
           </View>
         )}
         {rows.map(row => {
+          if (row.collapsed && row.used) {
+            // A dose already given: folded and greyed with its tick; the next dose is the fresh row below.
+            return (
+              <View key={row.key} testID={`card-dose-${row.key}`} style={{ opacity: 0.55, flexDirection: "row", gap: 10, alignItems: "center", borderWidth: 1, borderColor: shade("#262626"), borderRadius: 12, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 8 }}>
+                <View style={{ width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: colors.success }}>
+                  <Text style={{ color: shade("#ffffff"), fontSize: 12, fontWeight: "900" }}>✓</Text>
+                </View>
+                <Text style={{ flex: 1, color: shade("#f1f5f9"), fontSize: 15, fontWeight: "700" }}>{say(row.title, lang)}</Text>
+                <Text testID={`card-used-${row.key}`} style={{ color: shade("#86efac"), fontSize: 13 }}>
+                  {[row.used.lastAmount ? `${row.used.lastAmount} ${row.used.lastUnit ?? ""}`.trim() : null, sheets.clockOf(row.used.lastTs)].filter(Boolean).join(" · ")}
+                </Text>
+              </View>
+            )
+          }
           const prefill = row.prefill && row.prefill.amount !== "catalogue"
             ? row.prefill.amount == null ? tc("sgNoDose") : `${row.prefill.amount} ${row.prefill.unit ?? ""}`.trim()
             : null
@@ -287,7 +310,7 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
             </View>
           )
           return (
-            <View key={row.id} testID={`card-row-${row.id}`} style={{ borderWidth: 1, borderColor: shade("#262626"), borderRadius: 12, padding: 10, marginBottom: 8 }}>
+            <View key={row.key ?? row.id} testID={`card-row-${row.id}`} style={{ borderWidth: 1, borderColor: shade("#262626"), borderRadius: 12, padding: 10, marginBottom: 8 }}>
               {opensSheet(row) && !arrestDrugOf(row) ? <TouchableOpacity testID={`card-row-open-${row.id}`} onPress={() => onRow(row)} style={{ minHeight: 44 }}>{head}</TouchableOpacity> : head}
               {arrestDrugOf(row) && attention.suggestions ? (
                 <TouchableOpacity testID={`card-arrest-give-${row.id}`} style={[pill("yes"), { marginTop: 6, alignSelf: "flex-start" }]}
