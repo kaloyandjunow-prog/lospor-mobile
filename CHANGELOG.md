@@ -1,5 +1,23 @@
 # Changelog - LOSPOR Mobile
 
+## [10.11.0] - 2026-12-06
+
+Released with Core 10.11.0, API 10.11.0 and Web 10.11.0. **Ship it with the API 10.11.0** (indicators over all time).
+
+### Added
+
+- **Intraosseous access** in the Vascular access tab and from the `IO access` event: place, side, needle (15, 25, 45 mm or manual), as the
+  other lines.
+- **Settings in sections**, in the web's order, each on its own page; **Account**: change the password and sign out the other devices.
+- **Indicators for all time** with trends by month and year (small curves in a row, the detail in a sheet).
+- **Case notes** in the Timing tab (1000 characters, with a counter).
+- **A running fluid of the same kind**: the PWA asks whether to stop the first one (the stop sheet), run both, or cancel.
+
+### Changed
+
+- The long-press menu stays inside text fields; in the search fields Enter adds what the web's Enter adds.
+- Minor updates of Expo (58.1.1) and its packages, as `expo install` asks.
+
 ## [10.10.1] - 2026-12-01
 
 A patch of the PWA alone; Core and API stay 10.10.0.
@@ -30,7 +48,7 @@ A patch of the PWA alone; Core and API stay 10.10.0.
 
 ### Security
 
-- `minimatch` 11.0.8 (GHSA-cf2h-pxjq-68xw, high; GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75, medium) and `ws` 7.5.14 (GHSA-37g9-w4hg-h9qr, high, in the React Native tooling). Development tooling only; nothing in what runs for a user changes.
+- `minimatch` 11.0.10 (GHSA-cf2h-pxjq-68xw, high; GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75 and GHSA-3924-r96c-gp9w, medium), `ws` 7.5.14 (GHSA-37g9-w4hg-h9qr, high, in the React Native tooling) and `terser` 5.51.4 (GHSA-6jpm-p5cq-9q44, medium). Development tooling only; nothing in what runs for a user changes.
 
 ## [10.10.0] - 2026-12-01
 

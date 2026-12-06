@@ -1,7 +1,7 @@
 import { Platform, Text } from "react-native"
 import { usePreferences } from "@/lib/preferences-context"
 import { API_BASE } from "@/lib/api"
-import { Card, SectionHeader, SettingsRow } from "@/components/ui"
+import { Card, SettingsRow } from "@/components/ui"
 import { colors } from "@/theme/colors"
 
 export type DiagState = {
@@ -22,7 +22,6 @@ export function DiagnosticsCard({
 
   return (
     <>
-      <SectionHeader title={t("diagnostics")} />
       <Card>
         <SettingsRow label={t("diagApiBase")} subtitle={API_BASE || t("diagSameOriginApi")} />
         <SettingsRow

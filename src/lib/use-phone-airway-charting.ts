@@ -12,7 +12,7 @@ export const AIRWAY_EVENT_COLORS: Record<string, string> = {
   Intubated: "#6366f1", Reintubation: "#f97316", "LMA in": "#6366f1", "DLT placed": "#6366f1", "Airway exchange": "#f97316",
 }
 export const VASCULAR_EVENT_COLORS: Record<string, string> = {
-  "IV line in": "#a67cff", "Art line in": "#22c55e", "CVC in": "#a67cff", PICC: "#a67cff",
+  "IV line in": "#a67cff", "Art line in": "#22c55e", "CVC in": "#a67cff", PICC: "#a67cff", "IO access": "#d97706",
 }
 
 type ChartedEvent = { id?: string; label: string; ts: string; suggestion?: string; clinicalRelation?: string; intraopPatch?: Record<string, unknown> }

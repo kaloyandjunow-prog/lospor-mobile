@@ -158,6 +158,13 @@ export function SearchTagInput({
     addItem({ code: typed, label: typed, typed: true })
   }
 
+  function submitFromKeyboard() {
+    if (query.trim().length < minQueryLength) return
+    const first = results.find(item => !value.some(v => (v.code || v.label) === (item.code || item.label)))
+    if (first && !loading) { addItem(first); return }
+    if (freeTextRow) addTyped()
+  }
+
   function closeSearch() {
     setOpen(false)
     setQuery("")
@@ -212,6 +219,10 @@ export function SearchTagInput({
               onChangeText={handleChange}
               autoCapitalize="none"
               returnKeyType="search"
+              // Enter adds what the web's Enter adds: the first result when there is one, else the text as typed where the
+              // hospital allows it. It used to do nothing, so a typed diagnosis could only be added with the row under the list.
+              blurOnSubmit={false}
+              onSubmitEditing={submitFromKeyboard}
             />
             {open || query.length > 0 ? (
               <TouchableOpacity onPress={closeSearch} style={{ paddingHorizontal: 4, paddingVertical: 6 }}>

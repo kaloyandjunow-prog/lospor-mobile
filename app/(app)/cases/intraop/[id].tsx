@@ -23,7 +23,7 @@ import { defibrillationSheet } from "@/lib/defibrillation-knob"
 import { VASC_PREEXISTING_QUICK, vascDefaultUnit, vascSiteColor } from "@/lib/vascular-access-tree"
 import { useAgentEntry } from "@/lib/use-agent-entry"
 import { useGasSettingsEntry } from "@/lib/use-gas-settings-entry"
-import { useFluidEntry } from "@/lib/use-fluid-entry"
+import { useFluidEntry, fluidConflictCheck } from "@/lib/use-fluid-entry"
 import { useInfusionEntry } from "@/lib/use-infusion-entry"
 import { useDrugEntry } from "@/lib/use-drug-entry"
 import { BOLUS_SCENARIOS, INFUSION_SCENARIOS } from "@lospor/core"
@@ -246,7 +246,7 @@ export default function IntraopLiveScreen() {
     flEndOpen, setFlEndOpen, flEndTarget, flEndCustom, setFlEndCustom,
     flEndRate, setFlEndRate, changeFluidRate,
     openFluid, confirmFluid, openFluidEnd, confirmFluidEnd, stopFluidDirect,
-  } = useFluidEntry(saveTagged, setEntryTs, setActiveFluids, stampFor)
+  } = useFluidEntry(saveTagged, setEntryTs, setActiveFluids, stampFor, fluidConflictCheck(activeFluids, tc, language))
   // (Cleared below, once the gas and shock sheets are known: a card can open those too.)
 
   // Agent sheet

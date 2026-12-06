@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from "react-native"
 import { Stack } from "expo-router"
-import type { IndicatorConfig, IndicatorsReport, Share, Spread } from "@lospor/core/indicators"
+import type { IndicatorConfig, IndicatorsReport, IndicatorTrends, Share, Spread } from "@lospor/core/indicators"
 import { calendarDayKey } from "@lospor/core/dashboard-date-scope"
 import { apiJson } from "@/lib/api"
 import { displayClinicalCode } from "@/lib/clinical-display"
@@ -9,15 +9,17 @@ import { usePreferences } from "@/lib/preferences-context"
 import { AppHeader } from "@/components/AppHeader"
 import { WorkflowPill } from "@/components/clinical-ui"
 import { colors, withAlpha } from "@/theme/colors"
+import { IndicatorTrendsSection } from "@/components/indicators/IndicatorTrendsSection"
 
 /**
  * The unit indicators on the phone (10.0.0): the department's figures,
  * compact, a few per section. The web has every figure and every filter.
  */
-type Response = { pending: number; config: IndicatorConfig; report: IndicatorsReport }
+type Response = { pending: number; config: IndicatorConfig; report: IndicatorsReport; trends?: IndicatorTrends }
 
 const DAY = 86_400_000
-const PERIODS = [{ days: 30, key: "indPeriod30" }, { days: 90, key: "indPeriod90" }, { days: 365, key: "indPeriod365" }] as const
+// 0 is all time (10.10): every case ever recorded, with the monthly trends.
+const PERIODS = [{ days: 30, key: "indPeriod30" }, { days: 90, key: "indPeriod90" }, { days: 365, key: "indPeriod365" }, { days: 0, key: "indPeriodAll" }] as const
 const MODES = [{ value: "", key: "indAll" }, { value: "ADULT", key: "indAdults" }, { value: "PEDIATRIC", key: "indChildren" }] as const
 
 export default function IndicatorsScreen() {
@@ -34,7 +36,7 @@ export default function IndicatorsScreen() {
       const to = new Date()
       const from = new Date(to.getTime() - (days - 1) * DAY)
       // Department calendar days, as the API reads them, not UTC ones.
-      const params = new URLSearchParams({ from: calendarDayKey(from), to: calendarDayKey(to), ...(mode ? { mode } : {}) })
+      const params = new URLSearchParams({ ...(days === 0 ? { period: "all" } : { from: calendarDayKey(from), to: calendarDayKey(to) }), ...(mode ? { mode } : {}) })
       setData(await apiJson<Response>(`/api/indicators?${params.toString()}`, { timeoutMs: 30_000 }))
       setFailed(false)
     } catch {
@@ -150,6 +152,9 @@ export default function IndicatorsScreen() {
             <Section title={t("indRecovery")}>
               <Row label={`${t("indPain")} (> ${data!.config.painAbove})`} value={share(report.recovery.painAboveThreshold)} />
               <Row label={t("indPonv")} value={share(report.recovery.ponv)} />
+              {report.recovery.ponvObservedExpected?.ratio != null ? (
+                <Row label={t("indPonvOE")} value={`${report.recovery.ponvObservedExpected.ratio} · ${t("indPonvOESub").replace("{observed}", String(report.recovery.ponvObservedExpected.observed)).replace("{expected}", String(report.recovery.ponvObservedExpected.expected))}`} />
+              ) : null}
               <Row label={t("indDelirium")} value={share(report.recovery.emergenceDelirium)} />
               <Row label={t("indIcu")} value={share(report.recovery.icu)} />
             </Section>
@@ -159,6 +164,8 @@ export default function IndicatorsScreen() {
               <Row label={t("indHoursToFinalise")} value={median(report.documentation.hoursToFinalise, "h")} />
               <Row label={t("indAwaitingReview")} value={report.documentation.awaitingReview == null ? fewer : String(report.documentation.awaitingReview)} />
             </Section>
+
+            {days === 0 && data?.trends ? <IndicatorTrendsSection trends={data.trends} config={data.config} t={t} language={language} /> : null}
 
             <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: "center" }}>{t("indMoreOnWeb")}</Text>
           </>

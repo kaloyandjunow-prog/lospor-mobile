@@ -6,6 +6,8 @@ import { TimingTab } from "./TimingTab"
 
 vi.mock("@/lib/preferences-context", () => ({ usePreferences: () => ({ language: "en" }) }))
 vi.mock("@/theme/shade", () => ({ useShade: () => (hex: string) => hex }))
+// No case id: the notes box (CaseNotesField, tested on its own) stays out.
+vi.mock("expo-router", () => ({ useLocalSearchParams: () => ({}) }))
 
 const SOFIA = "Europe/Sofia"
 // 16 Oct 2026, 10:00 in Sofia.

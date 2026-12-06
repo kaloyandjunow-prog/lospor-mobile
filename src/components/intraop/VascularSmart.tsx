@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Text, TouchableOpacity, View } from "react-native"
 import type { VascularLine } from "@lospor/core/vascular-access-lines"
-import { VASCULAR_CATALOG_LEAVES, suggestedArterialGauge, suggestedPeripheralGauge, vascularChoices, vascularTypeOfSite, type VascularPatient, type VascularType } from "@lospor/core/vascular-smart"
+import { VASCULAR_CATALOG_LEAVES, ioPlaceOf, suggestedArterialGauge, suggestedPeripheralGauge, vascularChoices, vascularTypeOfSite, type VascularPatient, type VascularType } from "@lospor/core/vascular-smart"
 import { usePreferences } from "@/lib/preferences-context"
 import { useShade } from "@/theme/shade"
 import { VascularSmartPanel, type VascularClinicalEvent, type VascularSmartRequest } from "./VascularSmartPanel"
@@ -37,7 +37,7 @@ export function VascularSmart({
   const choices = vascularChoices(techniques)
   const working = lines.filter(line => !line.failed)
   const ordered = lines.map((line, index) => ({ line, index })).sort((a, b) => Number(!!a.line.failed) - Number(!!b.line.failed) || b.index - a.index)
-  const typeName = (type: VascularType, site?: string) => type === "CENTRAL" ? (site?.startsWith("PICC") ? tc("vsmPicc") : tc("vsmCentral")) : tc(type === "PERIPHERAL" ? "vsmPeripheral" : "vsmArterial")
+  const typeName = (type: VascularType, site?: string) => type === "CENTRAL" ? (site?.startsWith("PICC") ? tc("vsmPicc") : tc("vsmCentral")) : tc(type === "PERIPHERAL" ? "vsmPeripheral" : type === "INTRAOSSEOUS" ? "vsmIo" : "vsmArterial")
   const eyebrow = (text: string) => <Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "700", letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 8 }}>{text}</Text>
   const small = { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: shade("#334155"), justifyContent: "center" as const }
   const toggleType = (type: VascularType) => {
@@ -61,7 +61,7 @@ export function VascularSmart({
       ) : (
         <View style={{ gap: 8, marginBottom: 16 }}>{ordered.map(({ line, index }) => {
           const type = vascularTypeOfSite(line.site) ?? "PERIPHERAL"
-          const detail = [line.depthCm ? `${line.depthCm} cm` : null, line.lumens ? tc("vsmLumenCount").replace("{count}", line.lumens) : null, type === "PERIPHERAL" ? null : siteLabel(line.site)].filter(Boolean).join(" · ")
+          const detail = [line.depthCm ? `${line.depthCm} cm` : null, line.lumens ? tc("vsmLumenCount").replace("{count}", line.lumens) : null, type === "PERIPHERAL" ? null : type === "INTRAOSSEOUS" ? `${siteLabel(ioPlaceOf(line.site))}, ${siteLabel(line.site)}` : siteLabel(line.site)].filter(Boolean).join(" · ")
           const tone = line.failed ? shade("#f87171") : line.preexisting ? shade("#fbbf24") : shade("#a67cff")
           return (
             <View key={`${line.id ?? line.site}-${index}`} testID={`vascular-smart-line-${index}`} style={{ borderWidth: 1, borderStyle: line.failed ? "dashed" : "solid", borderColor: shade("#2a3140"), borderRadius: 12, padding: 10, backgroundColor: shade("#141414"), opacity: line.failed ? 0.75 : 1 }}>
@@ -120,7 +120,7 @@ export function VascularSmart({
 
       {showCatalog ? (
         <View testID="vascular-smart-catalog-list" style={{ borderWidth: 1, borderColor: shade("#334155"), borderRadius: 12, padding: 10, gap: 10, marginBottom: 14 }}>
-          {(["PERIPHERAL", "ARTERIAL", "CENTRAL"] as const).map(group => {
+          {(["PERIPHERAL", "ARTERIAL", "CENTRAL", "INTRAOSSEOUS"] as const).map(group => {
             const sites = VASCULAR_CATALOG_LEAVES.filter(site => site.group === group)
             return (
               <View key={group} style={{ gap: 6 }}>

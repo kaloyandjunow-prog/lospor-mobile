@@ -71,6 +71,7 @@ export function ScreenChoiceCard({
     </>
   )
   return (
-    compact ? <View style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}>{body}</View> : <Card>{body}</Card>
+    // Compact: a row of the settings card it sits in, inset like the card's other rows.
+    compact ? <View style={{ paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>{body}</View> : <Card>{body}</Card>
   )
 }

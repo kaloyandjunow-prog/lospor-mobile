@@ -34,7 +34,7 @@ export function IntraopSmartSheets({ isWatching, tc, vascularEvents, vascularCas
   return (
     <>
       {vascularEvents.request ? (
-        <Sheet visible onClose={() => vascularEvents.setRequest(null)} title={say(vascularEvents.request.type === "PERIPHERAL" ? "vsmPeripheral" : vascularEvents.request.type === "ARTERIAL" ? "vsmArterial" : "vsmCentral")} full allowInline={false}>
+        <Sheet visible onClose={() => vascularEvents.setRequest(null)} title={say(vascularEvents.request.type === "PERIPHERAL" ? "vsmPeripheral" : vascularEvents.request.type === "ARTERIAL" ? "vsmArterial" : vascularEvents.request.type === "INTRAOSSEOUS" ? "vsmIo" : "vsmCentral")} full allowInline={false}>
           <VascularSmartPanel {...vascularCase} request={vascularEvents.request} lines={vascularLines()}
             onSave={(next, event) => { vascularEvents.setRequest(null); if (event) applyVascularLines(next, event as never); else applyVascularLines(next) }} onClose={() => vascularEvents.setRequest(null)} />
         </Sheet>

@@ -1,5 +1,8 @@
 import type { SaveIntraopEvent, StampFor } from "@/lib/intraop-stamp"
-import { useState } from "react"
+import { useRef, useState } from "react"
+import { runningFluidOfKind, type FluidConflictCheck } from "@/lib/fluid-conflict-question"
+// The screen builds the question beside the hook that asks it.
+export { fluidConflictCheck } from "@/lib/fluid-conflict-question"
 import { uid } from "@/lib/intraop-log-event"
 import type {
   ActiveFluid,
@@ -21,6 +24,8 @@ export function useFluidEntry(
   setActiveFluids: (updater: (prev: ActiveFluid[]) => ActiveFluid[]) => void,
   // Row time → instant to record (Core stamp rule). Defaults to now, to the minute.
   stampFor: StampFor = () => new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString(),
+  // Another fluid of the same kind already running is asked about before this one starts (web parity).
+  conflict?: FluidConflictCheck,
 ) {
   const [flOpen, setFlOpen]   = useState(false)
   const [flFluid, setFlFluid] = useState<FluidOption | null>(null)
@@ -35,7 +40,13 @@ export function useFluidEntry(
     "ruleKey" | "ruleVersion" | "sourceIds"
   > | null>(null)
 
-  const [flEndOpen, setFlEndOpen]     = useState(false)
+  const [flEndOpen, setFlEndOpenState] = useState(false)
+  // The new fluid waiting for the running one to be stopped first; started by that stop, dropped if the stop is not made.
+  const afterStopRef = useRef<{ fluidId: string; start: () => void } | null>(null)
+  const setFlEndOpen = (open: boolean) => {
+    if (!open) afterStopRef.current = null
+    setFlEndOpenState(open)
+  }
   const [flEndTarget, setFlEndTarget] = useState<ActiveFluid | null>(null)
   const [flEndCustom, setFlEndCustom] = useState("")
   const [flEndRate, setFlEndRate] = useState("")
@@ -62,53 +73,74 @@ export function useFluidEntry(
 
   function confirmFluid() {
     if (!flFluid) return
-    const startedAt = stampFor(flStartedAt)
+    const rowTs = flStartedAt
     const bagVolumeMl = flEntryMode === "VOLUME" ? Number(flVol) : undefined
     const rate = flEntryMode === "RATE" ? flRate : undefined
     if (flEntryMode === "VOLUME" && (!Number.isFinite(bagVolumeMl) || bagVolumeMl! <= 0)) return
     if (flEntryMode === "RATE" && (!Number.isFinite(Number(rate)) || Number(rate) <= 0)) return
-    const fl: ActiveFluid = {
-      fluidId: uid(),
-      name: flFluid.name,
-      volume: flEntryMode === "VOLUME" ? flVol : "",
-      color: flFluid.color,
-      fluidEntryMode: flEntryMode,
-      ...(bagVolumeMl !== undefined ? { bagVolumeMl } : {}),
-      ...(rate !== undefined ? { initialRate: rate, rate, unit: "mL/h" as const } : {}),
-      startTs: startedAt,
-      rateChanges: [],
-      category: flFluid.cat,
-      concentration: flConcentration,
-      clinicalRuleKey: flRule?.ruleKey,
-      clinicalRuleVersion: flRule?.ruleVersion,
-      clinicalRuleSourceIds: flRule?.sourceIds,
+    const start = startFluid(flFluid, rowTs, bagVolumeMl, rate)
+    const running = conflict ? runningFluidOfKind(conflict.running, flFluid, stampFor(rowTs)) : undefined
+    if (!conflict || !running) { start(); return }
+    // Cancel leaves the sheet open with the choice as it was.
+    conflict.ask(running, {
+      parallel: start,
+      stopFirst: () => {
+        setFlOpen(false)
+        // Stopped at the new one's time, then the new one starts.
+        openFluidEnd(running, rowTs)
+        afterStopRef.current = { fluidId: running.fluidId, start }
+      },
+    })
+  }
+
+  /** The start, made now or once the running fluid is stopped: the sheet's values are taken as they are when confirmed. */
+  function startFluid(fluid: FluidOption, rowTs: string | null, bagVolumeMl: number | undefined, rate: string | undefined) {
+    const entryMode = flEntryMode, volume = flEntryMode === "VOLUME" ? flVol : ""
+    const concentration = flConcentration, route = flRoute, rule = flRule
+    return () => {
+      const startedAt = stampFor(rowTs)
+      const fl: ActiveFluid = {
+        fluidId: uid(),
+        name: fluid.name,
+        volume,
+        color: fluid.color,
+        fluidEntryMode: entryMode,
+        ...(bagVolumeMl !== undefined ? { bagVolumeMl } : {}),
+        ...(rate !== undefined ? { initialRate: rate, rate, unit: "mL/h" as const } : {}),
+        startTs: startedAt,
+        rateChanges: [],
+        category: fluid.cat,
+        concentration,
+        clinicalRuleKey: rule?.ruleKey,
+        clinicalRuleVersion: rule?.ruleVersion,
+        clinicalRuleSourceIds: rule?.sourceIds,
+      }
+      // Optimistic add + close the sheet synchronously, then fire the save.
+      setActiveFluids(prev => [...prev, fl])
+      setFlOpen(false)
+      resetFluidDraft()
+      void save({
+        type: "fluid_start",
+        fluidId: fl.fluidId,
+        name: fl.name,
+        volume: fl.volume,
+        color: fl.color,
+        category: fluid.cat,
+        concentration,
+        drugRoute: route,
+        clinicalRuleKey: rule?.ruleKey,
+        clinicalRuleVersion: rule?.ruleVersion,
+        clinicalRuleSourceIds: rule?.sourceIds,
+        fluidEntryMode: fl.fluidEntryMode,
+        bagVolumeMl: fl.bagVolumeMl,
+        rate: fl.rate,
+        unit: fl.unit,
+      }, startedAt)
     }
-    const category = flFluid.cat
-    const concentration = flConcentration
-    // Optimistic add + close the sheet synchronously, then fire the save.
-    setActiveFluids(prev => [...prev, fl])
-    setFlOpen(false)
-    resetFluidDraft()
-    void save({
-      type: "fluid_start",
-      fluidId: fl.fluidId,
-      name: fl.name,
-      volume: fl.volume,
-      color: fl.color,
-      category,
-      concentration,
-      drugRoute: flRoute,
-      clinicalRuleKey: flRule?.ruleKey,
-      clinicalRuleVersion: flRule?.ruleVersion,
-      clinicalRuleSourceIds: flRule?.sourceIds,
-      fluidEntryMode: fl.fluidEntryMode,
-      bagVolumeMl: fl.bagVolumeMl,
-      rate: fl.rate,
-      unit: fl.unit,
-    }, startedAt)
   }
 
   function openFluidEnd(fl: ActiveFluid, rowTs?: string | null) {
+    afterStopRef.current = null
     setFlEndTs(rowTs ?? null)
     setFlEndTarget(fl)
     setFlEndCustom("")
@@ -122,6 +154,7 @@ export function useFluidEntry(
     // Recorded at the row the stop was entered in, not when it was tapped.
     const endedAt = stampFor(flEndTs)
     const resolvedVolumeMl = administeredVolumeMl ?? calculatedFluidVolumeMl(fl, endedAt)
+    const after = afterStopRef.current?.fluidId === fl.fluidId ? afterStopRef.current.start : null
     setActiveFluids(prev => prev.filter(x => x.fluidId !== fl.fluidId))
     setFlEndOpen(false); setFlEndTarget(null)
     void save({
@@ -133,6 +166,8 @@ export function useFluidEntry(
       administeredVolumeMl: resolvedVolumeMl,
       volume: String(resolvedVolumeMl),
     }, endedAt)
+    // The fluid that replaces it, at the same time.
+    after?.()
   }
 
   function changeFluidRate() {

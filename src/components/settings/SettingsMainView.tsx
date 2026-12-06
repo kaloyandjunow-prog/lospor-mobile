@@ -9,6 +9,7 @@ import { MedicalDisclaimer } from "@/components/MedicalDisclaimer"
 import { InstitutionPicker, type Institution } from "@/components/SettingsPickers"
 import type { AuthorityNavigation } from "@/lib/authority-navigation"
 import type { ProfileData } from "./types"
+import { SETTINGS_CATEGORIES, type SettingsCategory } from "./categories"
 import { OverflowCueScrollView } from "@/components/intraop/OverflowCueScrollView"
 
 /**
@@ -21,7 +22,7 @@ import { OverflowCueScrollView } from "@/components/intraop/OverflowCueScrollVie
 export function SettingsMainView({
   t, profile, institutionSaving, institutionRequest, pickerOpen, setPickerOpen,
   handleSelectInstitution, handleLeaveInstitution, handleSignOut,
-  authorityNavigation, isAdmin, displayName, onOpenSettings,
+  authorityNavigation, isAdmin, displayName, onOpenCategory,
 }: {
   t: ReturnType<typeof usePreferences>["t"]
   profile: ProfileData | null
@@ -35,7 +36,7 @@ export function SettingsMainView({
   authorityNavigation: AuthorityNavigation | null | undefined
   isAdmin: boolean
   displayName: string
-  onOpenSettings: () => void
+  onOpenCategory: (category: SettingsCategory) => void
 }) {
   useThemeRefresh()
   const router = useRouter()
@@ -140,19 +141,29 @@ export function SettingsMainView({
           </TouchableOpacity>
         </Card>
 
-        {/* Settings nav row */}
-        <SectionHeader title=" " />
+        {/* The sections, in the web's order (10.10); each opens its own page. */}
+        <SectionHeader title={t("settings")} />
         <Card>
-          <SettingsRow
-            label={t("settings")}
-            subtitle={t("uiAutomationPrivacySubtitle")}
-            onPress={onOpenSettings}
-          />
+          {SETTINGS_CATEGORIES.map((category, index) => (
+            <SettingsRow
+              key={category.id}
+              label={t(category.title)}
+              subtitle={t(category.subtitle)}
+              onPress={() => onOpenCategory(category.id)}
+              rightElement={<Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text>}
+              last={index === SETTINGS_CATEGORIES.length - 1}
+            />
+          ))}
+        </Card>
+
+        {authorityNavigation ? <SectionHeader title=" " /> : null}
+        {authorityNavigation ? <Card>
           {authorityNavigation && (
             <SettingsRow
               label={t(authorityNavigation === "ADMINISTRATION" ? "adminConsole" : "departmentRequestQueue")}
               subtitle={t(authorityNavigation === "ADMINISTRATION" ? "adminConsoleSub" : "departmentRequestQueueSub")}
               onPress={() => router.push("/(app)/admin" as Href)}
+              last={!isAdmin}
             />
           )}
           {isAdmin && (
@@ -160,15 +171,10 @@ export function SettingsMainView({
               label={t("auditLogs")}
               subtitle={t("auditLogsSub")}
               onPress={() => router.push("/(app)/audit-logs" as Href)}
+              last
             />
           )}
-          <SettingsRow
-            label={t("diagnosticsTitle")}
-            subtitle={t("diagnosticsSub")}
-            onPress={() => router.push("/(app)/diagnostics" as Href)}
-            last
-          />
-        </Card>
+        </Card> : null}
 
         {/* Sign out — standalone destructive button */}
         <View style={{ marginTop: 32 }}>

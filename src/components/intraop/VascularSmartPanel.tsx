@@ -6,6 +6,9 @@ import type { VascularLine } from "@lospor/core/vascular-access-lines"
 import {
   addVascularLine,
   defaultVascularSite,
+  ioPlaceOf,
+  ioSideOf,
+  suggestedIoNeedle,
   resolveVascularTime,
   suggestedArterialGauge,
   suggestedPeripheralGauge,
@@ -62,8 +65,9 @@ export function VascularSmartPanel({
   const [centralType, setCentralType] = useState<"CVK" | "PICC">(request.centralType ?? "CVK")
   const asks = vascularAsks(request.type, centralType)
   const [origin, setOrigin] = useState<"here" | "ward">(request.ward ? "ward" : "here")
-  const [site, setSite] = useState<string>(request.site ?? defaultVascularSite(request.type, request.centralType ?? "CVK"))
-  const suggested = request.type === "PERIPHERAL" ? suggestedPeripheralGauge(patient) : request.type === "ARTERIAL" ? suggestedArterialGauge(patient) : "7"
+  const [site, setSite] = useState<string>(() => { const first = request.site ?? defaultVascularSite(request.type, request.centralType ?? "CVK"); return request.type === "INTRAOSSEOUS" ? ioPlaceOf(first) : first })
+  const [side, setSide] = useState<"R" | "L">(ioSideOf(request.site) ?? "R")
+  const suggested = request.type === "PERIPHERAL" ? suggestedPeripheralGauge(patient) : request.type === "ARTERIAL" ? suggestedArterialGauge(patient) : request.type === "INTRAOSSEOUS" ? suggestedIoNeedle(patient) : "7"
   const [size, setSize] = useState<string>(suggested)
   const [lumens, setLumens] = useState<string>("3")
   const [depth, setDepth] = useState<string>("")
@@ -95,6 +99,7 @@ export function VascularSmartPanel({
     const next = addVascularLine(lines, {
       id: clinicalRecordId("vascular", at ?? now()), type: request.type, site,
       size, depthCm: depth, lumens: request.type === "CENTRAL" ? lumens : undefined,
+      ...(request.type === "INTRAOSSEOUS" ? { side } : {}),
       origin, insertedAt: at, replacesIndex: request.replacesIndex ?? null,
       ...(eventId ? { sourceEventId: eventId } : {}),
     })
@@ -111,7 +116,7 @@ export function VascularSmartPanel({
   const pillText = (on: boolean) => ({ color: on ? shade("#e9ddff") : shade("#e2e8f0"), fontWeight: "700" as const, fontSize: 14 })
   const label = (text: string) => <Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "700", letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 6 }}>{text}</Text>
   const row = { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6, marginBottom: 12 }
-  const typeName = request.type === "CENTRAL" ? (centralType === "PICC" ? tc("vsmPicc") : tc("vsmCentral")) : tc(request.type === "PERIPHERAL" ? "vsmPeripheral" : "vsmArterial")
+  const typeName = request.type === "CENTRAL" ? (centralType === "PICC" ? tc("vsmPicc") : tc("vsmCentral")) : tc(request.type === "PERIPHERAL" ? "vsmPeripheral" : request.type === "INTRAOSSEOUS" ? "vsmIo" : "vsmArterial")
   const times: Array<[VascularTimeChoice, string]> = origin === "ward"
     ? [["arrived", tc("vsmArrived")], ["pick", tc("vsmPickWhenPlaced")]]
     : [...(request.source === "timeline" ? [["timeline", fill("vsmFromTimeline", request.at)] as [VascularTimeChoice, string]] : []),
@@ -154,6 +159,19 @@ export function VascularSmartPanel({
         if (ask.field === "lumens") return (
           <View key="lumens">{label(tc("vsmLumens"))}<View style={row}>{ask.values.map(value => (
             <TouchableOpacity key={value} testID={`vascular-smart-lumens-${value}`} style={pill(lumens === value)} onPress={() => setLumens(value)}><Text style={pillText(lumens === value)}>{value}</Text></TouchableOpacity>
+          ))}</View></View>
+        )
+        if (ask.field === "side") return (
+          <View key="side">{label(tc("vsmSide"))}<View style={row}>{ask.values.map(value => (
+            <TouchableOpacity key={value} testID={`vascular-smart-side-${value}`} style={pill(side === value)} onPress={() => setSide(value)}><Text style={pillText(side === value)}>{tc(value === "R" ? "vsmRight" : "vsmLeft")}</Text></TouchableOpacity>
+          ))}</View></View>
+        )
+        if (ask.field === "needle") return (
+          <View key="needle">{label(tc("vsmNeedle"))}<View style={row}>{ask.values.map(value => (
+            <TouchableOpacity key={value} testID={`vascular-smart-needle-${value}`} style={pill(size === value)} onPress={() => setSize(value)}>
+              {ask.colors[value] ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ask.colors[value] }} /> : null}
+              <Text style={pillText(size === value)}>{value === "manual" ? tc("vsmManualNeedle") : `${value} ${ask.unit}`}{suggested === value ? `  ${tc("vsmSuggested")}` : ""}</Text>
+            </TouchableOpacity>
           ))}</View></View>
         )
         return (

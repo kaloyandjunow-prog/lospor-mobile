@@ -87,3 +87,37 @@ describe("typed text with commas (10.9.2)", () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 })
+
+describe("Enter on the keyboard adds what the web's Enter adds (10.10.x)", () => {
+  const submit = (tree: ReturnType<typeof render>) => {
+    const input = tree.root.findAll(node => typeof node.props?.onSubmitEditing === "function")[0]!
+    act(() => { input.props.onSubmitEditing() })
+  }
+
+  it("adds the typed text where the hospital allows it and nothing was found", async () => {
+    api.apiJson.mockResolvedValue([])
+    const onChange = vi.fn()
+    const tree = field(onChange, true)
+    await type(tree, "Hypertension stage 2")
+    submit(tree)
+    expect(onChange).toHaveBeenCalledWith([expect.objectContaining({ label: "Hypertension stage 2", typed: true })])
+  })
+
+  it("adds the first result when there is one, as on the web", async () => {
+    api.apiJson.mockResolvedValue([{ inn: "Ramipril", atcCode: "C09AA05" }])
+    const onChange = vi.fn()
+    const tree = field(onChange, true)
+    await type(tree, "rami")
+    submit(tree)
+    expect(onChange).toHaveBeenCalledWith([expect.objectContaining({ code: "C09AA05", label: "Ramipril" })])
+  })
+
+  it("adds nothing typed where the hospital has not allowed it", async () => {
+    api.apiJson.mockResolvedValue([])
+    const onChange = vi.fn()
+    const tree = field(onChange, false)
+    await type(tree, "Something unknown")
+    submit(tree)
+    expect(onChange).not.toHaveBeenCalled()
+  })
+})
