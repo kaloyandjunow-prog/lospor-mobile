@@ -1,5 +1,11 @@
 # Changelog - LOSPOR Mobile
 
+## [Unreleased]
+
+### Changed
+
+- The `react-native-css-interop` patch file is named for the installed version (0.2.7, was 0.2.4), so `patch-package` no longer warns of a version mismatch. The patch itself is unchanged.
+
 ## [10.11.0] - 2026-12-06
 
 Released with Core 10.11.0, API 10.11.0 and Web 10.11.0. **Ship it with the API 10.11.0** (indicators over all time).
