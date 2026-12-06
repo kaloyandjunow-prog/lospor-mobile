@@ -48,7 +48,7 @@ A patch of the PWA alone; Core and API stay 10.10.0.
 
 ### Security
 
-- `minimatch` 11.0.8 (GHSA-cf2h-pxjq-68xw, high; GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75, medium) and `ws` 7.5.14 (GHSA-37g9-w4hg-h9qr, high, in the React Native tooling). Development tooling only; nothing in what runs for a user changes.
+- `minimatch` 11.0.10 (GHSA-cf2h-pxjq-68xw, high; GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75 and GHSA-3924-r96c-gp9w, medium), `ws` 7.5.14 (GHSA-37g9-w4hg-h9qr, high, in the React Native tooling) and `terser` 5.51.4 (GHSA-6jpm-p5cq-9q44, medium). Development tooling only; nothing in what runs for a user changes.
 
 ## [10.10.0] - 2026-12-01
 
