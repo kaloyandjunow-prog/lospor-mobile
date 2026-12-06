@@ -19,10 +19,26 @@ describe("the airway picker on the phone (10.2.0)", () => {
   it("a reintubation keeps both tubes, the first failed", () => {
     const onSave = vi.fn()
     const tree = render(<AirwayExchangeSheet entries={[tube]} devices={devices} reason="reintubation" at={at} onSave={onSave} onClose={vi.fn()} />)
-    act(() => { byId(tree, "airway-field-oralTubeSize").props.onChangeText("8") })
+    act(() => { byId(tree, "airway-exchange-oralTubeSize-8").props.onPress() })
     act(() => { byId(tree, "airway-exchange-save").props.onPress() })
     const [next] = onSave.mock.calls[0] as [AirwayDeviceEntry[]]
     expect(next.map(entry => [entry.status, entry.details])).toEqual([["failed", { oralTubeSize: 7.5, oralCuffed: true }], ["in_use", { oralTubeSize: 8, oralCuffed: true }]])
+  })
+
+  it("asks the size with buttons, not typed text, for every device that has one", () => {
+    const asked = (device: string) => {
+      const tree = render(<AirwayExchangeSheet entries={[{ ...tube, device, details: {} }]} devices={[{ code: device, label: device }]} reason="reintubation" at={at} onSave={vi.fn()} onClose={vi.fn()} />)
+      return { tree, ids: tree.root.findAll(node => typeof node.props?.testID === "string" && String(node.props.testID).startsWith("airway-exchange-")).map(node => String(node.props.testID)) }
+    }
+    expect(asked("ORAL_ETT").ids).toEqual(expect.arrayContaining(["airway-exchange-oralTubeSize-7.5", "airway-exchange-cuffed", "airway-exchange-uncuffed"]))
+    expect(asked("NASAL_ETT").ids).toEqual(expect.arrayContaining(["airway-exchange-nasalTubeSize-7", "airway-exchange-cuffed"]))
+    expect(asked("LMA").ids).toEqual(expect.arrayContaining(["airway-exchange-lmaSize-4"]))
+    expect(asked("ENDOBRONCHIAL_TUBE").ids.some(id => id.startsWith("airway-exchange-endobronchialSize-"))).toBe(true)
+    const dlt = asked("DOUBLE_LUMEN_TUBE").ids
+    expect(dlt.some(id => id.startsWith("airway-exchange-dltType-"))).toBe(true)
+    expect(dlt.some(id => id.startsWith("airway-exchange-dltSide-"))).toBe(true)
+    expect(dlt.some(id => id.startsWith("airway-exchange-dltSize-"))).toBe(true)
+    expect(asked("ORAL_ETT").tree.root.findAll(node => String(node.props?.testID ?? "").startsWith("airway-field-"))).toHaveLength(0)
   })
 
   it("Airway exchange asks why first; planned marks the old device replaced", () => {
