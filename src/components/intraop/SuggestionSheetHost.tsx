@@ -22,7 +22,7 @@ import {
   type ResolvedCard,
   type ResolvedRow,
 } from "@lospor/core/intraop-suggestions"
-import { arrestQuickDoseOps, arrestRespaceOps, type ArrestDrug } from "@lospor/core/intraop-suggestions"
+import { arrestQuickDoseOps, arrestRespaceOps, withImpliedArrest, type ArrestDrug } from "@lospor/core/intraop-suggestions"
 import { intraopAttentionText } from "@lospor/core/intraop-attention"
 import { clinicalDisplayLabel } from "@lospor/core/display"
 import { resolveIntraopEventLabel } from "@lospor/core/clinical-display"
@@ -68,11 +68,13 @@ export function SuggestionSheetHost({ attention, sheets }: { attention: IntraopA
   // A card stays open after its rows are charted, so it is resolved from the log.
   const card = useMemo<{ card: ResolvedCard; complication: LogEvent } | null>(() => {
     if (!opened?.startsWith("card:") || !suggestions) return null
-    const complication = log.find(event => event.id === opened.slice(5) && event.type === "complication")
+    // The waiting list builds an arrest implied by "CPR started" from the log with that arrest added, so the card is looked up there too.
+    const withArrest = withImpliedArrest(log as never) as typeof log
+    const complication = withArrest.find(event => event.id === opened.slice(5) && event.type === "complication")
     const def = complication ? suggestionCardFor(complication.label) : undefined
     if (!complication || !def) return null
     return {
-      card: resolveCard(def, { log: log as never, patient: suggestions.patient, preop: suggestions.preop, complication: complication as never, tofMonitor: suggestions.tofMonitor, now: suggestions.now }),
+      card: resolveCard(def, { log: withArrest as never, patient: suggestions.patient, preop: suggestions.preop, complication: complication as never, tofMonitor: suggestions.tofMonitor, now: suggestions.now }),
       complication,
     }
   }, [opened, log, suggestions])
