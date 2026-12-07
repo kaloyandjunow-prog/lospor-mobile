@@ -1,5 +1,14 @@
 # Changelog - LOSPOR Mobile
 
+## [10.12.2] - 2026-12-07
+
+Released with Core 10.12.2, API 10.12.2 and Web 10.12.2.
+
+### Fixed
+
+- **"Next steps" for cardiac arrest no longer opens an empty sheet** when CPR was started without an arrest logged: the card is looked up in the log with the
+  implied arrest added, as the waiting list builds it.
+
 ## [10.12.0] - 2026-12-06
 
 Released with Core 10.12.0, API 10.12.0 and Web 10.12.0.
