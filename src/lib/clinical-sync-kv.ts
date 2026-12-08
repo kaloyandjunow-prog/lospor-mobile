@@ -37,8 +37,24 @@ export function clinicalSyncOwnerReady(): Promise<void> {
   return adoption
 }
 
-function scopedKey(key: string): string | null {
-  return activeOwnerId ? `${OWNER_PREFIX}${encodeURIComponent(activeOwnerId)}:${key}` : null
+function scopedKeyFor(owner: string | null, key: string): string | null {
+  return owner ? `${OWNER_PREFIX}${encodeURIComponent(owner)}:${key}` : null
+}
+
+/**
+ * The account an operation belongs to, settled once the hand-over of unowned data has finished.
+ *
+ * Every operation waits for that hand-over before it picks its storage key. If the signed-in account changed while
+ * it waited (A signed out and B signed in), the key picked afterwards would be B's, and a queued write made by A
+ * would be stored as B's work and later sent as B's. An operation that began under one account is therefore
+ * abandoned when the account is no longer that one. One that began with no account selected (the app starting up)
+ * takes whichever account is selected by the time the hand-over is done, as it always did.
+ */
+async function settledOwner(): Promise<{ owner: string | null; changed: boolean }> {
+  const started = activeOwnerId
+  await adoption
+  const owner = activeOwnerId
+  return { owner, changed: started !== null && owner !== started }
 }
 
 let ensureDirPromise: Promise<void> | null = null
@@ -280,8 +296,9 @@ async function adoptUnscopedClinicalData(ownerId: string): Promise<void> {
  */
 export const clinicalSyncKv: KVAdapter = {
   async get(key) {
-    await adoption
-    const storageKey = scopedKey(key)
+    const { owner, changed } = await settledOwner()
+    if (changed) return null
+    const storageKey = scopedKeyFor(owner, key)
     if (!storageKey) return null
     const migrated = await migrationComplete()
     const fileValue = await readFile(storageKey)
@@ -289,26 +306,28 @@ export const clinicalSyncKv: KVAdapter = {
     return migrated ? null : migrateValue(storageKey)
   },
   async set(key, value) {
-    await adoption
-    const storageKey = scopedKey(key)
+    const { owner, changed } = await settledOwner()
+    if (changed) throw new Error("Clinical sync account changed before the write")
+    const storageKey = scopedKeyFor(owner, key)
     if (!storageKey) throw new Error("Clinical sync account is not selected")
     const migrated = await migrationComplete()
     await writeFile(storageKey, value)
     if (!migrated) await SecureStore.deleteItemAsync(storageKey).catch(() => {})
   },
   async delete(key) {
-    await adoption
-    const storageKey = scopedKey(key)
+    const { owner, changed } = await settledOwner()
+    if (changed) return
+    const storageKey = scopedKeyFor(owner, key)
     if (!storageKey) return
     const migrated = await migrationComplete()
     await deleteFile(storageKey)
     if (!migrated) await SecureStore.deleteItemAsync(storageKey).catch(() => {})
   },
   async keys(prefix) {
-    await adoption
-    if (!activeOwnerId) return []
+    const { owner, changed } = await settledOwner()
+    if (changed || !owner) return []
     await migrationComplete()
-    const ownerPrefix = `${OWNER_PREFIX}${encodeURIComponent(activeOwnerId)}:`
+    const ownerPrefix = `${OWNER_PREFIX}${encodeURIComponent(owner)}:`
     if (Platform.OS === "web") {
       const storage = browserStorage()
       if (!storage) return []
