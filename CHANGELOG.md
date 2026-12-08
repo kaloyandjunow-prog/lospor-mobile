@@ -1,5 +1,14 @@
 # Changelog - LOSPOR Mobile
 
+## [10.12.3] - 2026-12-08
+
+Released with Core 10.12.2, API 10.12.3 and Web 10.12.3.
+
+### Fixed
+
+- **Queued clinical work can no longer land in another account (PWA).** If the signed-in account changed while a save or read of the offline store was
+  waiting, the operation is dropped instead of using the new account's keys.
+
 ## [10.12.2] - 2026-12-07
 
 Released with Core 10.12.2, API 10.12.2 and Web 10.12.2.
