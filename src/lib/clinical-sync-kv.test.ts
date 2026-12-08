@@ -44,6 +44,57 @@ describe("clinical sync file storage", () => {
     delete (globalThis as { localStorage?: unknown }).localStorage
   })
 
+  it("does not store a write under the next account when the account changes while it waits", async () => {
+    const values = new Map<string, string>()
+    const storage = {
+      get length() { return values.size },
+      key: (index: number) => [...values.keys()][index] ?? null,
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value) },
+      removeItem: (key: string) => { values.delete(key) },
+    }
+    Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true })
+    Platform.OS = "web"
+    const { clinicalSyncKv, setClinicalSyncOwner } = await import("./clinical-sync-kv")
+
+    setClinicalSyncOwner("account-a")
+    // Started while A is signed in, and still waiting for the hand-over of unowned data when B signs in.
+    const write = clinicalSyncKv.set("queued-patch", "A's edit")
+    const read = clinicalSyncKv.get("queued-patch")
+    const remove = clinicalSyncKv.delete("queued-patch")
+    const list = clinicalSyncKv.keys?.("queued-")
+    setClinicalSyncOwner("account-b")
+
+    await expect(write).rejects.toThrow(/account changed/)
+    expect(await read).toBeNull()
+    await remove
+    expect(await list).toEqual([])
+    expect([...values.keys()].filter(key => key.includes("account-b"))).toEqual([])
+    expect(await clinicalSyncKv.get("queued-patch")).toBeNull()
+    delete (globalThis as { localStorage?: unknown }).localStorage
+  })
+
+  it("still lets an operation begun before any account was chosen settle on the one chosen", async () => {
+    const values = new Map<string, string>()
+    const storage = {
+      get length() { return values.size },
+      key: (index: number) => [...values.keys()][index] ?? null,
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value) },
+      removeItem: (key: string) => { values.delete(key) },
+    }
+    Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true })
+    Platform.OS = "web"
+    const { clinicalSyncKv, setClinicalSyncOwner } = await import("./clinical-sync-kv")
+
+    const early = clinicalSyncKv.get("startup-key")
+    setClinicalSyncOwner("account-a")
+    await expect(early).resolves.toBeNull()
+    await clinicalSyncKv.set("startup-key", "value")
+    expect(await clinicalSyncKv.get("startup-key")).toBe("value")
+    delete (globalThis as { localStorage?: unknown }).localStorage
+  })
+
   it("stores clinical payloads larger than SecureStore's practical limit", async () => {
     const { clinicalSyncKv } = await import("./clinical-sync-kv")
     const { setClinicalSyncOwner } = await import("./clinical-sync-kv")
