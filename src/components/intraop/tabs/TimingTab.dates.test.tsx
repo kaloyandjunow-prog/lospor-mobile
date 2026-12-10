@@ -33,6 +33,9 @@ function tab(props: Partial<React.ComponentProps<typeof TimingTab>>) {
 const stepper = (tree: ReturnType<typeof render>, id: string) => tree.root.find(node => node.props.testID === id && typeof node.type !== "string")
 const arrows = (tree: ReturnType<typeof render>, id: string) =>
   stepper(tree, id).findAll(node => node.props.accessibilityRole === "button" && typeof node.props.onPress === "function" && typeof node.type !== "string")
+const press = (tree: ReturnType<typeof render>, id: string) =>
+  act(() => { tree.root.find(node => node.props.testID === id && typeof node.props.onPress === "function").props.onPress() })
+const has = (tree: ReturnType<typeof render>, id: string) => tree.root.findAll(node => node.props?.testID === id).length > 0
 const textOf = (tree: ReturnType<typeof render>, id: string) => stepper(tree, id).findAll(node => typeof node.type === "string").flatMap(node => [node.props.children].flat()).filter(child => typeof child === "string").join(" ")
 
 describe("the date beside the start and end of surgery on the PWA", () => {
@@ -40,15 +43,41 @@ describe("the date beside the start and end of surgery on the PWA", () => {
   afterEach(() => { vi.useRealTimers() })
 
   it("starts at today, and sends a stepped start date with the time", () => {
-    const { tree, saveTiming } = tab({ caseStartTime: "08:30" })
+    const { tree, saveTiming } = tab({})
+    // As on the web: one Start case button; the card it opens holds Start now, the date and the wheel.
+    expect(has(tree, "intraop-start-popover")).toBe(false)
+    press(tree, "intraop-start-case")
     expect(textOf(tree, "intraop-start-day")).toContain("Today")
     act(() => { arrows(tree, "intraop-start-day")[0]!.props.onPress() })
     act(() => { arrows(tree, "intraop-start-day")[0]!.props.onPress() })
     expect(JSON.stringify(tree.toJSON())).toContain("Wed 14.10")
-    // 10.8.0: the start is set on the shared time wheel; confirming it sends the stepped date with the time.
-    act(() => { tree.root.find(node => node.props.testID === "timing-start" && typeof node.props.onPress === "function").props.onPress() })
-    act(() => { tree.root.find(node => node.props.testID === "timing-start-ok" && typeof node.props.onPress === "function").props.onPress() })
-    expect(saveTiming).toHaveBeenLastCalledWith({ startTime: "08:30", startDayKey: "2026-10-14" })
+    // The wheel opens on now (10:00); confirming sends the stepped date with the time.
+    press(tree, "intraop-start-confirm")
+    expect(saveTiming).toHaveBeenLastCalledWith({ startTime: "10:00", startDayKey: "2026-10-14" })
+    expect(has(tree, "intraop-start-popover")).toBe(false)
+  })
+
+  it("Start now starts at now and closes the card", () => {
+    const { tree, saveTiming } = tab({})
+    press(tree, "intraop-start-case")
+    press(tree, "intraop-start-now")
+    expect(saveTiming).toHaveBeenLastCalledWith({ startTime: "10:00" })
+    expect(has(tree, "intraop-start-popover")).toBe(false)
+  })
+
+  it("a start 12 hours back or more opens the end card and asks whether the case has ended", () => {
+    const { tree } = tab({})
+    press(tree, "intraop-start-case")
+    act(() => { arrows(tree, "intraop-start-day")[0]!.props.onPress() })
+    press(tree, "intraop-start-confirm")
+    expect(has(tree, "intraop-end-popover")).toBe(true)
+    expect(has(tree, "intraop-end-asked")).toBe(true)
+  })
+
+  it("shows a started case's start as a locked badge, with no way to change it", () => {
+    const { tree } = tab({ caseStartTime: "08:00", startRef: { current: new Date("2026-10-16T05:00:00Z") } })
+    expect(has(tree, "intraop-start-locked")).toBe(true)
+    expect(has(tree, "intraop-start-case")).toBe(false)
   })
 
   it("shows the date of a started case, and moves the end by days", () => {
@@ -75,5 +104,55 @@ describe("the date beside the start and end of surgery on the PWA", () => {
     act(() => { tree.root.findAll(node => node.props?.testID === "end-correction-cancel")[0]!.props.onPress() })
     expect(saveTiming).not.toHaveBeenCalled()
     expect(tree.root.findAll(node => node.props?.testID === "end-correction-reasons")).toHaveLength(0)
+  })
+})
+
+describe("ending a running case from the Time tab", () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW) })
+  afterEach(() => { vi.useRealTimers() })
+  // Started at 08:00 in Sofia, running at 10:00.
+  const running = (extra: Partial<React.ComponentProps<typeof TimingTab>> = {}) => {
+    const onEndCase = vi.fn()
+    const result = tab({ caseStartTime: "08:00", startRef: { current: new Date("2026-10-16T05:00:00Z") }, onEndCase, ...extra })
+    return { ...result, onEndCase }
+  }
+  // The end chip opens the card on the end's time; Confirm gives that time.
+  const pick = (tree: ReturnType<typeof render>) => {
+    press(tree, "intraop-end-time")
+    press(tree, "intraop-end-confirm")
+  }
+
+  it("Now opens End case, which stops or continues what runs, instead of saving a bare end", () => {
+    const { tree, saveTiming, onEndCase } = running()
+    press(tree, "intraop-end-case")
+    press(tree, "intraop-end-now")
+    expect(onEndCase).toHaveBeenCalledWith(null)
+    expect(saveTiming).not.toHaveBeenCalled()
+  })
+
+  it("an end time that has come opens End case on that time", () => {
+    const { tree, saveTiming, onEndCase } = running({ caseEndTime: "09:30" })
+    pick(tree)
+    expect(onEndCase).toHaveBeenCalledWith({ dayKey: "2026-10-16", hhmm: "09:30" })
+    expect(saveTiming).not.toHaveBeenCalled()
+  })
+
+  it("an end still ahead stays a planned end, and the case keeps running", () => {
+    const { tree, saveTiming, onEndCase } = running({ caseEndTime: "11:30" })
+    pick(tree)
+    expect(onEndCase).not.toHaveBeenCalled()
+    expect(saveTiming).toHaveBeenLastCalledWith({ endTime: "11:30" })
+  })
+
+  it("the end card shows the length the chosen end gives, and an end at the start cannot be confirmed", () => {
+    const { tree } = running({ caseEndTime: "09:30" })
+    press(tree, "intraop-end-time")
+    expect(textOf(tree, "intraop-end-duration")).toContain("1")
+    const disabled = () => tree.root.find(node => node.props.testID === "intraop-end-confirm" && typeof node.props.onPress === "function").props.disabled
+    expect(disabled()).toBe(false)
+    // An end chip opened on the start's own time is no end.
+    const start = running({ caseEndTime: "08:00" })
+    press(start.tree, "intraop-end-time")
+    expect(start.tree.root.find(node => node.props.testID === "intraop-end-confirm" && typeof node.props.onPress === "function").props.disabled).toBe(true)
   })
 })

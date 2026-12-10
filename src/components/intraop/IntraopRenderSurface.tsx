@@ -1,4 +1,4 @@
-import { memo, Profiler, useCallback } from "react"
+import { memo, Profiler, useCallback, useEffect, useState } from "react"
 import { Animated, View, type PanResponderInstance } from "react-native"
 
 import { recordRenderPhases } from "@/lib/diagnostics"
@@ -28,6 +28,7 @@ type IntraopRenderSurfaceProps = IntraopTabContentBuilderProps
 
 export function IntraopRenderSurface(props: IntraopRenderSurfaceProps) {
   const { screenWidth, tabSwipeResponder, tabMotion, eventLabel } = props
+  useFluidsTabTick(props.tab === "fluids" && !props.caseEnded)
   // Vital abbreviations in the reader’s language (АН / СЧ in Bulgarian).
   const { language } = usePreferences()
   const logEventText = useCallback((event: LogEvent) => eventLabel(event).text, [eventLabel])
@@ -73,4 +74,19 @@ export function IntraopRenderSurface(props: IntraopRenderSurfaceProps) {
       </Profiler>
     </>
   )
+}
+
+const FLUIDS_TICK_MS = 1_000
+
+/**
+ * The Fluids tab counts what running fluids and pumps have given up to now, so it is drawn again every second while it
+ * is open; it used to change only on a switch of tab or a new entry (10.12.4).
+ */
+function useFluidsTabTick(active: boolean) {
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    if (!active) return
+    const id = setInterval(() => setTick(tick => tick + 1), FLUIDS_TICK_MS)
+    return () => clearInterval(id)
+  }, [active])
 }

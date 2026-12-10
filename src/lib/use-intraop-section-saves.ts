@@ -91,7 +91,7 @@ export function useIntraopSectionSaves({
         if (instant && endedAtRef) endedAtRef.current = instant
       }
 
-      await patchIntraopSection(buildIntraopTimingPatch({
+      const outcome: unknown = await patchIntraopSection(buildIntraopTimingPatch({
         monthYear: caseMonthYear,
         startTime: caseStartTime,
         endTime: caseEndTime,
@@ -99,9 +99,16 @@ export function useIntraopSectionSaves({
         startedAt: startRef.current?.toISOString(),
         timezone: zone,
       }, enriched))
+      // Refused by the server (a changed end without a reason, ...): not saved.
+      if (outcome && typeof outcome === "object" && (outcome as { result?: unknown }).result === "blocked") {
+        setFieldSaveError("timing")
+        return false
+      }
       if (enriched.startedAt) startRef.current = new Date(enriched.startedAt)
+      return true
     } catch {
       setFieldSaveError("timing")
+      return false
     } finally {
       setTimingSaving(false)
     }

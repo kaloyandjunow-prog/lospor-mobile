@@ -4,7 +4,7 @@
   "description": "Отворен периоперативен регистър — клинична анестезиологична документация",
   "start_url": "__BASE__/",
   "scope": "__BASE__/",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#090b0c",
   "theme_color": "#090b0c",
   "orientation": "portrait",

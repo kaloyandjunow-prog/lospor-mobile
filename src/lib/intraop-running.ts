@@ -34,6 +34,10 @@ export type RunningItem = {
   startCol?: number
   /** 10.8.0: what it has come to -- amount, volume with time and rate, or how long (Core, the same words as the web lane's total). */
   total?: string
+  /** The item alone, without its dose (the dock and the lane labels of the new layout). */
+  name?: string
+  /** Its dose, rate or setting in this row, without the name. */
+  dose?: string
 }
 
 /** How a running agent, infusion or fluid is named in its row; the stored name by default. */
@@ -62,6 +66,14 @@ function presentRunningItem(item: CoreRunningItem, nameOf: RunningNameOf = store
 }
 
 function presentRunningLabel(item: CoreRunningItem, nameOf: RunningNameOf): RunningItem {
+  const presented = presentRunningLabelOnly(item, nameOf)
+  const name = item.kind === "jet" ? "Jet" : item.kind === "gas" ? "FGF" : nameOf(item.kind, item.name)
+  presented.name = name
+  presented.dose = presented.label.startsWith(name) ? presented.label.slice(name.length).trim() : ""
+  return presented
+}
+
+function presentRunningLabelOnly(item: CoreRunningItem, nameOf: RunningNameOf): RunningItem {
   if (item.kind === "agent") {
     // 10.8.0: with the dose in force in this row (it had none, so "Dose" could not be read off the row).
     return { id: item.id, label: [nameOf("agent", item.name), item.percent != null ? `${item.percent}%` : null].filter(Boolean).join(" "), color: item.color }

@@ -95,6 +95,29 @@ describe("End case on the PWA", () => {
     expect(view.save).not.toHaveBeenCalled()
   })
 
+  it("opens on the end already saved, so what still runs stops at it and the end is not moved", async () => {
+    // 08:24 in Sofia, set on the Time tab before End case was pressed.
+    const view = harness({ endedAt: new Date("2026-10-29T06:24:00.000Z") })
+    await act(async () => { await view.get().openEndCase() })
+    expect(view.get().endCasePreset).toEqual({ dayKey: "2026-10-29", hhmm: "08:24" })
+  })
+
+  it("opens on a time given on the Time tab, and on End now without one", async () => {
+    const view = harness()
+    await act(async () => { await view.get().openEndCase({ dayKey: "2026-10-29", hhmm: "08:40" }) })
+    expect(view.get().endCasePreset).toEqual({ dayKey: "2026-10-29", hhmm: "08:40" })
+    act(() => { view.get().setEndCaseOpen(false) })
+    await act(async () => { await view.get().openEndCase() })
+    expect(view.get().endCasePreset).toBeNull()
+  })
+
+  it("says so when the end is refused, instead of passing over it", async () => {
+    const view = harness()
+    view.saveTiming.mockResolvedValueOnce(false as never)
+    await act(async () => { await view.get().finaliseCase([], "2026-10-29T06:30:00.000Z") })
+    expect(dialogs.notify).toHaveBeenCalledWith("tfEndCase", "endCaseNotSaved")
+  })
+
   it("asks first about incomplete sections, and opens the sheet only on Continue", async () => {
     readiness.value = { ...readiness.value, warnings: [{ code: "missing_airway" }] }
     dialogs.confirmAction.mockResolvedValueOnce(false)

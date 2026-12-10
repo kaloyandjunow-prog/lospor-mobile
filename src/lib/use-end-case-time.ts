@@ -32,15 +32,18 @@ export function endCaseInstant(input: {
   return { endTs: end.toISOString(), error: null }
 }
 
-export function useEndCaseTime(startedAt: Date | null, timeZone: string | null, askedForEnd = false) {
+/** An end the sheet opens on: a time given on the Time tab, or the end already saved. */
+export type EndCasePreset = { dayKey: string; hhmm: string }
+
+export function useEndCaseTime(startedAt: Date | null, timeZone: string | null, askedForEnd = false, preset: EndCasePreset | null = null) {
   const zone = clinicalTimeZone(timeZone)
   const now = serverNow()
   const todayKey = (zone && localDateKey(now, zone)) ?? now.toISOString().slice(0, 10)
   const startKey = startedAt && zone ? localDateKey(startedAt, zone) : null
   // Asked because the case was started days back (10.9.0): the end is a time to give, opening on the start's own day and time.
-  const [mode, setMode] = useState<"now" | "at">(askedForEnd ? "at" : "now")
-  const [dayKey, setDayKey] = useState(askedForEnd && startKey ? startKey : todayKey)
-  const [hhmm, setHhmm] = useState(() => (zone && localTimeOf(askedForEnd && startedAt ? startedAt : now, zone)) ?? "")
+  const [mode, setMode] = useState<"now" | "at">(askedForEnd || preset ? "at" : "now")
+  const [dayKey, setDayKey] = useState(preset?.dayKey ?? (askedForEnd && startKey ? startKey : todayKey))
+  const [hhmm, setHhmm] = useState(() => preset?.hhmm ?? (zone && localTimeOf(askedForEnd && startedAt ? startedAt : now, zone)) ?? "")
   const result = endCaseInstant({ mode, dayKey, hhmm, startedAt, timeZone: zone, now })
   return { mode, setMode, dayKey, setDayKey, hhmm, setHhmm, todayKey, startKey, ...result }
 }

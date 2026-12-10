@@ -13,6 +13,7 @@ import { formatMessage } from "@/i18n/locale"
 import { intraopEndCaseStopIds } from "@lospor/core/intraop-commands"
 import { intraopAttentionItems, intraopAttentionText, type IntraopAttentionAction } from "@lospor/core/intraop-attention"
 import { localTimeOf } from "@lospor/core/intraop-time"
+import type { EndCasePreset } from "@/lib/use-end-case-time"
 import { clockTimeFromHhmm, instantForTimeInCase, instantWithinCase } from "@lospor/core/time-entry"
 import { startAsksForEnd } from "@lospor/core/intraop-commands"
 import { logAfterAttentionAnswer, useIntraopAttention } from "@/lib/use-intraop-attention"
@@ -62,7 +63,8 @@ type CaseInfoState = {
 }
 
 type SaveEvent = SaveIntraopEvent
-type SaveTiming = (overrides?: IntraopTimingOverrides) => Promise<void>
+/** Resolves false when the change was refused or could not be saved. */
+type SaveTiming = (overrides?: IntraopTimingOverrides) => Promise<boolean | void>
 type PatchIntraopSection = (payload: Record<string, unknown>) => Promise<unknown>
 
 type UseIntraopCaseLifecycleArgs = {
@@ -133,7 +135,9 @@ export function useIntraopCaseLifecycle({
   const [endCaseOpen, setEndCaseOpenState] = useState(false)
   // The sheet opened by itself because a case was started 12 hours back or more: it asks whether the case has ended (10.9.0).
   const [endCaseAsked, setEndCaseAsked] = useState(false)
-  const setEndCaseOpen = (open: boolean) => { setEndCaseOpenState(open); if (!open) setEndCaseAsked(false) }
+  // The end the sheet opens on: a time given on the Time tab, or an end already saved. Null opens on End now.
+  const [endCasePreset, setEndCasePreset] = useState<EndCasePreset | null>(null)
+  const setEndCaseOpen = (open: boolean) => { setEndCaseOpenState(open); if (!open) { setEndCaseAsked(false); setEndCasePreset(null) } }
   const [startAtOpen, setStartAtOpen] = useState(false)
   const [startAtInput, setStartAtInput] = useState("")
   // The day the Start at sheet places its time on; null is today (a time ahead
@@ -217,6 +221,7 @@ export function useIntraopCaseLifecycle({
         setEndCaseDecisions({})
         setChosenEndTs(null)
         setEndCaseAsked(true)
+        setEndCasePreset(null)
         setEndCaseOpenState(true)
       }, 450)
     }
@@ -251,12 +256,14 @@ export function useIntraopCaseLifecycle({
     const nextDay = !!startTime && endTime < startTime
     setCaseEndTime(endTime)
     setCaseEndNextDay(nextDay)
-    await saveTiming({
+    const saved = await saveTiming({
       endTime,
       endedAt: timing?.endedAt,
       timezone: timing?.timezone,
       endTimeNextDay: nextDay,
     })
+    // Refused (the server keeps an end it already has): say so, rather than show an ended case whose stops fall after the saved end.
+    if (saved === false) notify(tc("tfEndCase"), tc("endCaseNotSaved"))
     // From here the chart is read at the end: continued items stop growing.
     timeline.endedAtRef.current = next.endedAt
     timeline.resyncActiveRef.current()
@@ -265,7 +272,12 @@ export function useIntraopCaseLifecycle({
     setResumeSecsLeft(next.resumeSecsLeft)
   }
 
-  async function openEndCase() {
+  /**
+   * Opens End case. `preset` is an end given on the Time tab. With none, a case
+   * that already has an end saved (set on the Time tab, or by an older version)
+   * opens on that end: what is still running stops at it, and the end is not moved.
+   */
+  async function openEndCase(preset: EndCasePreset | null = null) {
     if (caseEndedAtRef.current) {
       notify(tc("tfEndCase"), tc("caseEnded"))
       return
@@ -302,7 +314,19 @@ export function useIntraopCaseLifecycle({
     setEndCaseAt(new Date(Math.floor(serverNow().getTime() / 60_000) * 60_000))
     setEndCaseDecisions({})
     setChosenEndTs(null)
-    setEndCaseOpen(true)
+    setEndCaseAsked(false)
+    setEndCasePreset(preset ?? savedEndPreset())
+    setEndCaseOpenState(true)
+  }
+
+  /** The end already saved, when it is not ahead of now, as the sheet's End at. */
+  function savedEndPreset(): EndCasePreset | null {
+    const saved = timeline.endedAtRef.current
+    const zone = clinicalTimeZone(caseTimezone)
+    if (!saved || !zone || saved.getTime() > serverNow().getTime() + 60_000) return null
+    const dayKey = localDateKey(saved, zone)
+    const hhmm = localTimeOf(saved, zone)
+    return dayKey && hhmm ? { dayKey, hhmm } : null
   }
 
   async function resumeCase() {
@@ -394,6 +418,7 @@ export function useIntraopCaseLifecycle({
   return {
     endCaseOpen,
     endCaseAsked,
+    endCasePreset,
     setEndCaseOpen,
     startAtOpen,
     setStartAtOpen,

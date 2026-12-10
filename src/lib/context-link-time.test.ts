@@ -31,3 +31,16 @@ describe("a time typed on a context question", () => {
     expect(contextLinkInstant(unstarted, "09:30", NOW)).toBe("2026-11-01T09:30:00.000Z")
   })
 })
+
+describe("a case saved without its own zone", () => {
+  it("reads the typed time in the hospital's zone, the one the question shows it in", async () => {
+    const { setDeploymentClockZone } = await import("@lospor/core/clinical-zone")
+    setDeploymentClockZone("Europe/Sofia")
+    try {
+      // 12:00 in Sofia in December is 10:00 UTC, not 12:00 UTC.
+      expect(contextLinkInstant({ suggestedAt: "2026-12-10T09:30:00.000Z", timeZone: null }, "12:00", new Date("2026-12-10T11:00:00.000Z"))).toBe("2026-12-10T10:00:00.000Z")
+    } finally {
+      setDeploymentClockZone(null)
+    }
+  })
+})

@@ -1042,6 +1042,13 @@ export const CLINICAL_STRINGS = {
 
     // Intraop — timing tab
     timingLocked:        "LOCKED",
+    timingStartCase:     "Start case",
+    timingStartNow:      "Start now",
+    timingStartAt:       "Start at…",
+    timingEndCase:       "End case",
+    timingEndNow:        "End now",
+    timingConfirm:       "Confirm",
+    timingClose:         "Close",
     timingNow:           "Now",
 
     // Intraop — timetable row
@@ -1056,6 +1063,19 @@ export const CLINICAL_STRINGS = {
     trRowEvent:          "Event",
     trRunning:           "Running",
     trStoppedLine:       "Stopped:",
+    calmMore:            "More",
+    calmLess:            "Less",
+    calmPhasePre:        "before induction",
+    calmPhaseInduction:  "induction",
+    calmPhaseMaintenance: "maintenance",
+    calmPhaseEmergence:  "emergence",
+    calmFold:            "{from} – {to} · nothing charted",
+    calmNoVitals:        "no vitals",
+    calmLanes:           "Lanes",
+    calmLanesTitle:      "Sideways view",
+    calmClose:           "Close",
+    calmNow:             "Now",
+    calmLanesEmpty:      "Nothing running or charted yet",
     vsClearField:        "Clear",
     dmPlannedDate:       "Planned operation date",
     dmClearDate:         "Clear the date",
@@ -1180,6 +1200,7 @@ export const CLINICAL_STRINGS = {
 
     // Intraop — case ended
     caseEnded:           "✓ Case ended",
+    endCaseNotSaved:     "The end time was not saved. Check the end on the Time tab.",
     resumeCase:          "Resume",
     continuePostop:      "Continue to Postoperative →",
 
@@ -2541,6 +2562,13 @@ export const CLINICAL_STRINGS = {
 
     // Intraop — timing tab
     timingLocked:        "ЗАКЛЮЧЕНО",
+    timingStartCase:     "Започни случая",
+    timingStartNow:      "Започни сега",
+    timingStartAt:       "Започни в…",
+    timingEndCase:       "Приключи случая",
+    timingEndNow:        "Приключи сега",
+    timingConfirm:       "Потвърди",
+    timingClose:         "Затвори",
     timingNow:           "Сега",
 
     // Intraop — timetable row
@@ -2555,6 +2583,19 @@ export const CLINICAL_STRINGS = {
     trRowEvent:          "Събитие",
     trRunning:           "Активни",
     trStoppedLine:       "Спрени:",
+    calmMore:            "Още",
+    calmLess:            "По-малко",
+    calmPhasePre:        "преди увода",
+    calmPhaseInduction:  "увод",
+    calmPhaseMaintenance: "поддържане",
+    calmPhaseEmergence:  "събуждане",
+    calmFold:            "{from} – {to} · няма записи",
+    calmNoVitals:        "няма показатели",
+    calmLanes:           "Ленти",
+    calmLanesTitle:      "Хоризонтален изглед",
+    calmClose:           "Затвори",
+    calmNow:             "Сега",
+    calmLanesEmpty:      "Още няма записани вливания и събития",
     vsClearField:        "Изчисти",
     dmPlannedDate:       "Планирана дата на операцията",
     dmClearDate:         "Изчисти датата",
@@ -2679,6 +2720,7 @@ export const CLINICAL_STRINGS = {
 
     // Intraop — case ended
     caseEnded:           "✓ Случаят е приключен",
+    endCaseNotSaved:     "Краят не е записан. Проверете края в раздел Време.",
     resumeCase:          "Продължи",
     continuePostop:      "Продължи към следоперативно →",
 

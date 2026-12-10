@@ -120,6 +120,8 @@ const styles = StyleSheet.create({
   stage: {
     aspectRatio: 360 / 520,
     maxHeight: 520,
+    // Capped in width too: with only the height capped, a tablet drew the machine past its box and the name over it.
+    maxWidth: 360,
     width: "76%",
   },
   wordmarkWrap: {
