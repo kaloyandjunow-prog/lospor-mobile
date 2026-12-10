@@ -3,6 +3,7 @@ import { Stack } from "expo-router"
 import { AppHeader } from "@/components/AppHeader"
 import { OverflowCueScrollView } from "@/components/intraop/OverflowCueScrollView"
 import { usePreferences } from "@/lib/preferences-context"
+import { useBackLayer } from "@/lib/back-layers"
 import { colors, useThemeRefresh } from "@/theme/colors"
 import { SETTINGS_CATEGORIES, type SettingsCategory } from "./categories"
 export type { SettingsCategory } from "./categories"
@@ -24,6 +25,8 @@ export function SettingsCategoryView({ category, diag, droppedCount, refreshDiag
 }) {
   useThemeRefresh()
   const { t } = usePreferences()
+  // Back from a category returns to the main menu, not to the previous screen (10.13.0).
+  useBackLayer(true, onBack)
   const title = SETTINGS_CATEGORIES.find(item => item.id === category)?.title ?? "settings"
 
   return (

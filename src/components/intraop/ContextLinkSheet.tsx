@@ -4,7 +4,8 @@ import { TimeWheelField } from "@/components/TimeWheel"
 import { CELL_MENU_COPY } from "@/lib/intraop-cell-menu-copy"
 import { contextLinkAnswerOps, type ContextLinkAnswer } from "@lospor/core/intraop-suggestions"
 import { airwayDeviceEntriesOf, airwayPrimaryConflict, isPrimaryAirwayDevice } from "@lospor/core/airway-device-entries"
-import { isValidTimeZone, localTimeOf } from "@lospor/core/intraop-time"
+import { localTimeOf } from "@lospor/core/intraop-time"
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { contextLinkInstant } from "@/lib/context-link-time"
 import { techniqueHasSide, type TechniqueSide } from "@lospor/core/technique-smart"
 import type { IntraopAttention } from "@/lib/use-intraop-attention"
@@ -33,7 +34,9 @@ export function ContextLinkSheet({ entry, attention, sheets, onClose }: {
   const [timeConfirmed, setTimeConfirmed] = useState(() => link?.startedAt != null)
   const [time, setTime] = useState(() => {
     const instant = new Date(link?.suggestedAt ?? sheets.nowIso())
-    const zone = link?.timeZone && isValidTimeZone(link.timeZone) ? link.timeZone : null
+    // Shown in the zone it is saved in: the case's, then the hospital's, then the device's. A case without its own
+    // zone showed the hour in UTC here and saved it in local time (10.12.4).
+    const zone = clinicalTimeZone(link?.timeZone)
     return (zone && localTimeOf(instant, zone)) ?? instant.toISOString().slice(11, 16)
   })
   const at = useMemo(() => (link ? contextLinkInstant(link, time, new Date(sheets.nowIso())) : null), [link, time, sheets])

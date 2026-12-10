@@ -1,4 +1,6 @@
-import { ActivityIndicator, Modal, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
+import { useBackLayer } from "@/lib/back-layers"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import { CANCELLATION_REASONS, type CancellationReason } from "@lospor/core/case-cancellation"
 import { dashboardMenuActions } from "@/lib/case-actions"
@@ -44,6 +46,8 @@ export function DashboardCaseMenu({ menuCase, menuMode, menuActions, caseLabel, 
   /** A nurse puts herself on a case that has no nurse. */
   onTakeCase?: () => void
 }) {
+  // Back from a step of the case menu returns to the menu (10.13.0); the next Back closes the menu.
+  useBackLayer(menuCase !== null && menuMode !== "menu", () => setMenuMode("menu"))
   return <Modal visible={menuCase !== null} transparent animationType="fade" onRequestClose={closeMenu}>
     <TouchableOpacity style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" }} onPress={closeMenu} activeOpacity={1}>
       <View style={{ backgroundColor: colors.surfaceRaised, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }} onStartShouldSetResponder={() => true}>

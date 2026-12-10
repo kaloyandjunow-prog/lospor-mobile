@@ -4,6 +4,7 @@ import type { ColorScheme } from "@/theme/colors"
 import type { ClinicalStringKey } from "@/i18n/clinical-strings"
 import type { AppLanguage } from "@/i18n/locale"
 import type { STRINGS } from "@/i18n/strings"
+import type { IntraopLayout, VitalsReminderMinutes } from "@lospor/core/clinical-preferences"
 import type { AirwayScreen, DefaultMonitoring, EnergyKnobSkin, EquipmentScreen, EventLogScreen, EventsScreen, FluidsScreen, MonitoringScreen, TechniqueScreen, VascularScreen } from "@lospor/core/clinical-preferences"
 import type { UserAutomationSwitches } from "@lospor/core/intraop-automation"
 import type { AutoFillVitalsPreferences } from "@lospor/core/intraop-vitals"
@@ -59,6 +60,9 @@ export type PreferencesContextValue = {
   eventsScreen: EventsScreen
   fluidsScreen: FluidsScreen
   eventLogScreen: EventLogScreen
+  /** Phone reminders while a case is open, and their interval: the account's (10.13.0). */
+  caseReminders: boolean
+  vitalsReminderMinutes: VitalsReminderMinutes
   localeReady: boolean
   clinicalPreferencesReady: boolean
   setLanguage: (language: AppLanguage) => Promise<void>
@@ -93,6 +97,11 @@ export type PreferencesContextValue = {
   setEventsScreen: (value: EventsScreen) => Promise<void>
   setFluidsScreen: (value: FluidsScreen) => Promise<void>
   setEventLogScreen: (value: EventLogScreen) => Promise<void>
+  /** Text size, the intraop layout and the reminders: shown on this device at once and saved to the account (10.13.0). */
+  setUiScale: (percent: number) => Promise<void>
+  setIntraopLayout: (value: IntraopLayout) => Promise<void>
+  setCaseReminders: (on: boolean) => Promise<void>
+  setVitalsReminderMinutes: (minutes: VitalsReminderMinutes) => Promise<void>
   t: (key: TranslationKey) => string
   tc: (key: ClinicalStringKey) => string
 }

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
-import { Modal, Pressable, ScrollView, Text, View } from "react-native"
+import { Pressable, ScrollView, Text, View } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import { applyEhrSelections } from "@lospor/core/ehr-import-apply"
 import { describeEhrReviewItem } from "@lospor/core/ehr-import-display"
 import { visibleReviewItems, type EhrReviewItem, type EhrReviewPlan } from "@lospor/core/ehr-import-review"

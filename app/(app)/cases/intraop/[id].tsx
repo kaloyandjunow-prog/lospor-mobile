@@ -356,7 +356,7 @@ export default function IntraopLiveScreen() {
   suggestionContextRef.current = suggestionContext
 
   const {
-    endCaseOpen, endCaseAsked, setEndCaseOpen, startAtOpen, setStartAtOpen, startAtInput, setStartAtInput,
+    endCaseOpen, endCaseAsked, endCasePreset, setEndCaseOpen, startAtOpen, setStartAtOpen, startAtInput, setStartAtInput,
     startAtDay, openStartAt,
     endCaseDecisions, setEndCaseDecisions, continuedPostopItems, caseEnded, resumeSecsLeft, startCaseNow, startCaseAt, openEndCase, finaliseCase,
     resumeCase, resumeUnlimited, restoreEndedCase,
@@ -367,7 +367,7 @@ export default function IntraopLiveScreen() {
     activeAgents, activeGas, activeInfusions, activeFluids,
     timeline: { caseId: id ?? null, log, logRef, syncLog, removeEvent, labelOf: ev => eventLabel(ev).text, endedAtRef, resyncActiveRef, vitals: vitalQuestionContext, suggestions: suggestionContext, onEventPatch: useEventStatePatch(setTechniques, setTechniqueSides) },
     stopAgent, stopGasSettings, stopInfusion, stopFluidDirect,
-    getReadinessInput: () => intraopReadinessInput({
+    caseLoaded, getReadinessInput: () => intraopReadinessInput({
       startRef, caseStartTime, techniques, awDevices, awVentModes, positions, vascularAccesses, monitoring, timetable, log, selectedComplications, complicationsNotes,
     }),
   })
@@ -604,7 +604,7 @@ export default function IntraopLiveScreen() {
           agPercent, editOpen, editEv, editDose, editTime, setEditOpen,
           setEditDose, setEditTime, confirmEdit,
           startAtOpen, startAtInput, setStartAtOpen, setStartAtInput,
-          startAtDay, startCaseAt, endCaseOpen, endCaseAsked, setEndCaseOpen, endCaseRunningItems, afterEndItems, resolveAfterEnd, setChosenEndTs, endCaseDecisions,
+          startAtDay, startCaseAt, endCaseOpen, endCaseAsked, endCasePreset, setEndCaseOpen, endCaseRunningItems, afterEndItems, resolveAfterEnd, setChosenEndTs, endCaseDecisions,
           setEndCaseDecisions, finaliseCase, premedPickOpen, premedPickPhase, PREMED_LIBRARY,
           premedPickCat, premedPickDrug, premedPickDose, premedPickRoute, setPremedPickOpen,
           setPremedPickCat, setPremedPickDrug, setPremedPickDose, setPremedPickRoute,

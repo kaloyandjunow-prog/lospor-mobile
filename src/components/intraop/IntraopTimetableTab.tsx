@@ -19,6 +19,12 @@ import { IntraopAttentionBanner, type IntraopAttentionView } from "./IntraopAtte
 import type { IntraopAttentionAction } from "@lospor/core/intraop-attention"
 import { CaseSaveStateContext } from "@/lib/use-case-save-state"
 import { useIntraopHeaderScroll } from "./IntraopHeaderCollapse"
+import { useIntraopLayout } from "@/lib/intraop-layout"
+import { calmLanes } from "@/lib/intraop-calm"
+import { sidewaysView } from "@/lib/sideways-view"
+import { useBackLayer } from "@/lib/back-layers"
+import { CalmRunningDock } from "./CalmRunningDock"
+import { IntraopCalmTimetable } from "./IntraopCalmTimetable"
 
 type Props = {
   screenWidth: number
@@ -188,6 +194,25 @@ export function IntraopTimetableTab({
   }, [chartStart, expandedRow, log, nameOf, shade])
 
   const collapseExpandedRow = useCallback(() => onSetExpandedRow(null), [onSetExpandedRow])
+
+  // 10.13.0: the new layout draws the same rows another way (Settings: Intraoperative timetable).
+  const calm = useIntraopLayout() === "calm"
+  // Back closes a row opened in place (10.13.0); the new layout's row is a popup, which Back closes by itself.
+  useBackLayer(!calm && expandedRow !== null, collapseExpandedRow)
+  const runningByCol = useMemo(() => {
+    const byCol = new Map<number, RunningItem[]>()
+    if (calm) for (const [col, data] of rowDataByCol) byCol.set(col, data.running)
+    return byCol
+  }, [calm, rowDataByCol])
+  const lanes = useMemo(() => calm ? calmLanes(chartRows, runningByCol) : [], [calm, chartRows, runningByCol])
+  // In the strips' order, so each chip names the strip under it.
+  const runningNow = useMemo(() => {
+    if (!calm || currentCol < 0) return []
+    const order = new Map(lanes.map((lane, index) => [lane.id, index]))
+    return (rowDataByCol.get(currentCol)?.running ?? []).filter(item => !item.planned && !item.plannedStop)
+      .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
+  }, [calm, currentCol, lanes, rowDataByCol])
+  const openDockItem = useMemo(() => isWatching || !onOpenRunning ? undefined : (item: RunningItem) => onOpenRunning(item, currentCol), [currentCol, isWatching, onOpenRunning])
   const resolveAttention = attention?.resolve
   const answerAttention = useMemo(
     () => isWatching || !resolveAttention ? undefined : (key: string, action: IntraopAttentionAction) => { void resolveAttention(key, action) },
@@ -268,6 +293,7 @@ export function IntraopTimetableTab({
 
   return (
     <View style={{ flex:1, ...(Platform.OS === "web" ? { width: screenWidth } : {}) }}>
+      {calm && started ? <CalmRunningDock items={runningNow} onOpen={openDockItem} onLanes={sidewaysView.open} /> : null}
       {undoEvent && (
         <IntraopUndoBar
           text={eventText(undoEvent)}
@@ -289,6 +315,17 @@ export function IntraopTimetableTab({
       {attention && !isWatching && <IntraopAttentionBanner attention={attention} />}
 
       <CaseSaveStateContext.Provider value={attention?.saveState ?? NO_SAVE_STATE}>
+      {calm ? (
+        <IntraopCalmTimetable
+          screenWidth={screenWidth} chartRows={chartRows} rowHeight={rowHeight} chartStart={chartStart} currentCol={currentCol}
+          nowSlotPercent={nowSlotPercent} rows={rowDataByCol} runningByCol={runningByCol} lanes={lanes} labDrawsByCol={labDrawsByCol}
+          listRef={listRef} onScroll={onScroll} scrollEventThrottle={scrollEventThrottle} expandedRow={expandedRow}
+          onSetExpandedRow={onSetExpandedRow} log={log} eventText={eventText} stoppedForExpanded={stoppedForExpanded}
+          gasRunning={!!activeGas} isWatching={isWatching} onQuickAdd={onQuickAdd}
+          onOpenRunning={isWatching ? undefined : onOpenRunning} onOpenEvent={isWatching ? undefined : onOpenEvent}
+          onOpenStopped={isWatching ? undefined : onOpenStopped} onOpenLabs={onOpenLabs}
+        />
+      ) : (
       <FlatList
         ref={listRef}
         data={chartRows}
@@ -311,6 +348,7 @@ export function IntraopTimetableTab({
         }}
         renderItem={renderRow}
       />
+      )}
       </CaseSaveStateContext.Provider>
 
       <TimetableFooter

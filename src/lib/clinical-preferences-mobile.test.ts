@@ -58,6 +58,30 @@ describe("mobile clinical preference synchronization", () => {
     expect(secureStore.values.has("lospor_clinical_preferences_adopt_v1")).toBe(false)
   })
 
+  it("puts the account's theme, text size, intraop layout and reminders on this device (10.13.0)", async () => {
+    api.apiJson.mockResolvedValue({ preferences: { theme: "light", uiScale: 120, intraopLayout: "calm", caseReminders: true, vitalsReminderMinutes: 10 } })
+    const { syncMobileClinicalPreferences } = await import("./clinical-preferences-mobile")
+    await syncMobileClinicalPreferences()
+    expect(secureStore.values.get("lospor_theme")).toBe("light")
+    expect(secureStore.values.get("lospor_ui_scale")).toBe("120")
+    expect(secureStore.values.get("lospor_intraop_layout")).toBe("calm")
+    expect(secureStore.values.get("notif_case_reminders")).toBe("on")
+    expect(secureStore.values.get("notif_vitals_interval_min")).toBe("10")
+  })
+
+  it("gives the account this device's own display choices only where the account has none", async () => {
+    secureStore.values.set("lospor_theme", "light")
+    secureStore.values.set("lospor_intraop_layout", "calm")
+    // The account chose dark elsewhere: that stays; the layout it never chose comes from this device.
+    api.apiJson.mockResolvedValue({ preferences: { theme: "dark" }, preferencesRevision: 1 })
+    const { syncMobileClinicalPreferences } = await import("./clinical-preferences-mobile")
+    const synced = await syncMobileClinicalPreferences()
+    expect(synced).toMatchObject({ theme: "dark", intraopLayout: "calm" })
+    const sent = JSON.parse(api.apiFetch.mock.calls.at(-1)![1].body as string) as { preferences: Record<string, unknown> }
+    expect(sent.preferences).toEqual({ intraopLayout: "calm" })
+    expect(secureStore.values.get("lospor_theme")).toBe("dark")
+  })
+
   it("never hands personal lists from an unowned copy to the next account", async () => {
     secureStore.values.set("lospor_clinical_preferences_v1", JSON.stringify({
       units: { temperature: "F" },

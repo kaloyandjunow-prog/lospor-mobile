@@ -9,7 +9,7 @@ import React, {
 } from "react"
 import * as SecureStore from "expo-secure-store"
 import { Platform } from "react-native"
-import { LEGACY_LANGUAGE_KEY, POSTOP_LAYOUT_KEY, PREOP_LAYOUT_KEY, PRE_AUTH_LANGUAGE_KEY, THEME_KEY, loadStoredAppearance } from "@/lib/preferences-storage"
+import { LEGACY_LANGUAGE_KEY, POSTOP_LAYOUT_KEY, PREOP_LAYOUT_KEY, PRE_AUTH_LANGUAGE_KEY, loadStoredAppearance } from "@/lib/preferences-storage"
 import { applyUiScale, loadUiScale } from "@/lib/ui-scale"
 import { setColorScheme, type ColorScheme } from "@/theme/colors"
 import { ThemeSchemeContext } from "@/theme/theme-context"
@@ -44,6 +44,7 @@ import { setBulgarianNameSwitches } from "@lospor/core/display"
 export type { AppLanguage } from "@/i18n/locale"
 export type { HeightUnit, WeightUnit, TemperatureUnit, Etco2Unit, CvpUnit } from "./preferences-context-types"
 import type { ClinicalStringsMap, PreferencesContextValue, TranslationKey } from "./preferences-context-types"
+import { accountDisplayContext, onAccountTheme } from "@/lib/account-display"
 
 
 export type { ClinicalStringKey, TranslationKey }
@@ -271,11 +272,7 @@ export function PreferencesProvider({
     }
   }, [syncAuthenticatedLanguage])
 
-  async function setTheme(value: ColorScheme) {
-    setThemeState(value)
-    setColorScheme(value)
-    await SecureStore.setItemAsync(THEME_KEY, value)
-  }
+  useEffect(() => onAccountTheme(value => { setThemeState(value); setColorScheme(value) }), []) // the account's theme (10.13.0)
 
   const setPreopLayout = useCallback(async (value: "sections" | "scroll") => {
     setPreopLayoutState(value)
@@ -324,7 +321,6 @@ export function PreferencesProvider({
     selectLoginLanguage,
     explicitLoginLanguage,
     completeLoginLocaleSync,
-    setTheme,
     setPreopLayout,
     setPostopLayout,
     setHeightUnit: unit => patchClinical({ units: { height: unit } }),
@@ -355,6 +351,7 @@ export function PreferencesProvider({
     setEventsScreen: eventsScreen => patchClinical({ eventsScreen }),
     setFluidsScreen: fluidsScreen => patchClinical({ fluidsScreen }),
     setEventLogScreen: eventLogScreen => patchClinical({ eventLogScreen }),
+    ...accountDisplayContext(clinicalPreferences, patchClinical, value => { setThemeState(value); setColorScheme(value) }),
     t: key => STRINGS[language][key] ?? STRINGS.en[key],
     tc: key =>
       (CLINICAL_STRINGS[language] as ClinicalStringsMap)[key]

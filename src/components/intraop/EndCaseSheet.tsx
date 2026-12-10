@@ -13,7 +13,7 @@ import { TimeWheel } from "@/components/TimeWheel"
 import { formatCaseDuration } from "@lospor/core/intraop-commands"
 import { useShade } from "@/theme/shade"
 import { DayStepper } from "@/components/DayStepper"
-import { useEndCaseTime } from "@/lib/use-end-case-time"
+import { useEndCaseTime, type EndCasePreset } from "@/lib/use-end-case-time"
 import { serverNow } from "@/lib/server-clock"
 
 export type EndCaseStopContext = {
@@ -67,6 +67,8 @@ type Props = {
   onChosenEnd?: (endTs: string | null) => void
   /** Opened by itself because the case was started 12 hours back or more: it asks whether the case has ended (10.9.0). */
   asked?: boolean
+  /** Opens on this end (End at): a time given on the Time tab, or the end already saved. */
+  preset?: EndCasePreset | null
 }
 
 export function EndCaseSheet({
@@ -83,10 +85,11 @@ export function EndCaseSheet({
   timeZone = null,
   onChosenEnd,
   asked = false,
+  preset = null,
 }: Props) {
   const shade = useShade()
   const { tc, language } = usePreferences()
-  const end = useEndCaseTime(startedAt, timeZone, asked)
+  const end = useEndCaseTime(startedAt, timeZone, asked, preset)
   const wheel = clockTimeFromHhmm(end.hhmm) ?? { hour: 0, minute: 0 }
   // Entries after a chosen end are answered before the case ends, not after.
   const chosenEnd = end.mode === "at" ? end.endTs : null

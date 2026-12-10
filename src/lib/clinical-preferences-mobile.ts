@@ -10,6 +10,8 @@ import {
   type ClinicalPreferencesPatch,
 } from "@lospor/core/clinical-preferences"
 
+import { applyAccountDisplay, displayTheServerLacks, readDeviceDisplay } from "@/lib/account-display"
+
 const SNAPSHOT_KEY = "lospor_clinical_preferences_v1"
 const DIRTY_KEY = "lospor_clinical_preferences_dirty_v1"
 /** Device settings kept from before snapshots had an owner, waiting for the first sync. */
@@ -297,8 +299,12 @@ export async function syncMobileClinicalPreferences(): Promise<ClinicalPreferenc
       && server.preferencesRevision >= 0) {
       serverPreferencesRevision = server.preferencesRevision
     }
-    // Device settings kept from before the update fill only what the account lacks.
-    const adopted = settingsTheServerLacks(await readAdoption(), server.preferences)
+    // Device settings kept from before the update fill only what the account lacks; so do this device's own theme,
+    // text size, intraop layout and reminders (10.13.0), the first time the account is seen without them.
+    const adopted = combineClinicalPreferencesPatches(
+      settingsTheServerLacks(await readAdoption(), server.preferences),
+      displayTheServerLacks(await readDeviceDisplay(), server.preferences),
+    )
     const hasAdopted = Object.keys(adopted).length > 0
     const intent = dirtyRaw === "true" ? localPatch : pending
     const localIntent = intent && hasAdopted ? combineClinicalPreferencesPatches(adopted, intent) : intent ?? (hasAdopted ? adopted : null)
@@ -309,6 +315,8 @@ export async function syncMobileClinicalPreferences(): Promise<ClinicalPreferenc
         )
       : mergeClinicalPreferences(server.preferences, {})
     await writeMobileClinicalPreferences(merged)
+    // The account's display settings, on this device from now on.
+    await applyAccountDisplay(merged)
     if (localIntent && !await pushPreferences(localIntent, dirtyRaw !== "true")) {
       if (!dirtyRaw) await writePendingPatch(merged)
     } else {

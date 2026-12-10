@@ -1,17 +1,18 @@
 import { memo, useSyncExternalStore } from "react"
 import { jetSheet } from "@/lib/jet-sheet"
 import { TimetableRowEntries, isRowEntry } from "./TimetableRowEntries"
-import { LabDrawDetail, LabDrawPill, mergeRowLabDraws } from "@/components/intraop/LabDrawCell"
+import { LabDrawDetail } from "@/components/intraop/LabDrawCell"
 import type { IntraopLabDraw } from "@lospor/core/labs"
 import { View, Text, TouchableOpacity } from "react-native"
 import { useShade } from "@/theme/colors"
 import { RowStopped, RunningStrips } from "./TimetableRowParts"
+import { TimetableRowCollapsed } from "./TimetableRowCollapsed"
 import { timeAtCol, formatDateHHMM } from "@/lib/intraop-projection"
 import type { LogEvent, ActiveInfusion, ActiveFluid, ActiveGasSettings } from "@/lib/intraop-log-event"
 import type { ActiveAgent } from "@/lib/intraop-active-state"
 import type { RunningItem, RowSummary } from "@/lib/intraop-running"
 import type { IntraopAttentionAction } from "@lospor/core/intraop-attention"
-import { SaveStateBadge, SaveStateDot } from "./SaveStateMarks"
+import { SaveStateDot } from "./SaveStateMarks"
 import { AttentionAnswers } from "./AttentionAnswers"
 import { eventsSaveState, type ItemSaveState } from "@lospor/core/intraop-save-state"
 import { useChartSaveState } from "@/lib/use-case-save-state"
@@ -93,7 +94,7 @@ function TimetableRowComponent({
   const { tc } = usePreferences()
   const jetOn = useSyncExternalStore(jetSheet.subscribe, jetSheet.enabled, jetSheet.enabled)
   const t = timeAtCol(chartStart, col)
-  const { criticalParts, normalParts, drugParts, hasCritical } = summary
+  const { criticalParts, normalParts, hasCritical } = summary
   const rowEntries = rowEvents.filter(isRowEntry)
   // From the queue itself (9.13.0): every entry in the row, every running
   // item's start, changes and stop, and the row's lab draws.
@@ -259,96 +260,8 @@ function TimetableRowComponent({
 
   // ── Collapsed row ──────────────────────────────────────────
   return (
-    <TouchableOpacity
-      testID={isNow ? "timetable-row-now" : `timetable-row-${col}`}
-      activeOpacity={0.75}
-      onPress={() => onExpand(col)}
-      style={{
-        height: rowHeight,
-        flexDirection: "row",
-        alignItems: "stretch",
-        position: "relative",
-        borderBottomWidth: 1,
-        borderBottomColor: isNow ? shade("#f9731633") : isQuarter ? shade("#1e2d40") : shade("#0f1826"),
-        backgroundColor: isNow ? "rgba(249,115,22,0.035)" : "transparent",
-      }}
-    >
-      {/* Now line at exact fractional position within this row */}
-      {isNow && (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute", left: 0, right: 0,
-            top: (nowSlotPercent / 100) * rowHeight - 1,
-            height: 2,
-            backgroundColor: shade("#f97316"),
-            zIndex: 20,
-            boxShadow: "0 0 10px rgba(249,115,22,0.85)",
-          }}
-        />
-      )}
-
-      {/* Time label */}
-      <View style={{ width: 54, alignItems: "flex-end", paddingRight: 8, justifyContent: "center" }}>
-        <Text style={{
-          color: isNow ? shade("#fb923c") : isQuarter ? shade("#cbd5e1") : shade("#475569"),
-          fontSize: 12,
-          fontWeight: isNow || isQuarter ? "700" : "500",
-          fontVariant: ["tabular-nums"],
-        }}>
-          {formatDateHHMM(t)}
-        </Text>
-      </View>
-
-      {/* Timeline spine + dot */}
-      <View style={{ width: 18, alignItems: "center" }}>
-        <View style={{ position: "absolute", top: 0, bottom: 0, width: 1.5, backgroundColor: shade("#1a2540") }} />
-        <View style={{
-          marginTop: rowHeight / 2 - 4,
-          width: vital ? 9 : 6,
-          height: vital ? 9 : 6,
-          borderRadius: 8,
-          backgroundColor: hasCritical ? shade("#ef4444") : vital ? shade("#22c55e") : isQuarter ? shade("#2d3e55") : shade("#151f30"),
-          borderWidth: isNow ? 2 : 0,
-          borderColor: shade("#f97316"),
-        }} />
-      </View>
-
-      {/* Content — priority summary */}
-      <View style={{ flex: 1, justifyContent: "center", paddingLeft: 6, paddingRight: 4 }}>
-        {hasCritical && (
-          <Text style={{
-            color: shade("#ef4444"), fontSize: 12, fontWeight: "800",
-            fontVariant: ["tabular-nums"], lineHeight: 16,
-          }} numberOfLines={1}>
-            {criticalParts.join("  ")}
-          </Text>
-        )}
-        {normalParts.length > 0 && (
-          <Text style={{
-            color: hasCritical ? shade("#64748b") : shade("#94a3b8"),
-            fontSize: 12,
-            fontVariant: ["tabular-nums"],
-            lineHeight: hasCritical ? 14 : 16,
-          }} numberOfLines={1}>
-            {normalParts.join("  ")}
-          </Text>
-        )}
-        {drugParts.length > 0 && (
-          <Text style={{ color: shade("#4a5c6e"), fontSize: 12, lineHeight: 13 }} numberOfLines={1}>
-            {drugParts.join("  ·  ")}
-          </Text>
-        )}
-        {/* 10.8.0: what is planned shows as a dashed strip at the side, not as text here. */}
-        <LabDrawPill count={mergeRowLabDraws(labDraws).count} />
-        {rowState && <SaveStateBadge state={rowState} />}
-      </View>
-
-      {/* Running strips — full height, stacked from right edge inward. Not a control (10.8.0):
-          they say something runs; the row is opened to work with it. Planned start and the
-          way to a planned stop are dashed; a planned dose change is a dot on the strip. */}
-      <RunningStrips running={running} />
-    </TouchableOpacity>
+    <TimetableRowCollapsed col={col} t={t} rowHeight={rowHeight} isNow={isNow} isQuarter={isQuarter} nowSlotPercent={nowSlotPercent}
+      vital={vital} summary={summary} labDraws={labDraws} rowState={rowState} strips={<RunningStrips running={running} />} onExpand={onExpand} />
   )
 }
 

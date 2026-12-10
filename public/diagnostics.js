@@ -26,7 +26,7 @@ async function collect() {
   say("origin", location.origin)
   say("time", new Date().toISOString())
   say("user agent", navigator.userAgent)
-  say("display mode", matchMedia("(display-mode: standalone)").matches ? "standalone (installed)" : "browser tab")
+  say("display mode", matchMedia("(display-mode: fullscreen)").matches ? "fullscreen (installed)" : matchMedia("(display-mode: standalone)").matches ? "standalone (installed)" : "browser tab")
   say("online", String(navigator.onLine))
   say("storage", await describeQuota())
 

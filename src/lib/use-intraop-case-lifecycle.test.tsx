@@ -30,7 +30,7 @@ import { useIntraopCaseLifecycle } from "./use-intraop-case-lifecycle"
  * is where End at lives -- a case charted afterwards usually has nothing
  * running and nothing to answer, and used to end at "now" without asking.
  */
-function harness(options: { endedAt?: Date | null; log?: LogEvent[] } = {}) {
+function harness(options: { endedAt?: Date | null; log?: LogEvent[]; caseLoaded?: boolean } = {}) {
   const log = options.log ?? []
   const syncLog = vi.fn(async (_next: LogEvent[]) => true)
   const setCaseEndTime = vi.fn()
@@ -59,6 +59,7 @@ function harness(options: { endedAt?: Date | null; log?: LogEvent[] } = {}) {
       stopInfusion: vi.fn(),
       stopFluidDirect: vi.fn(),
       getReadinessInput: () => ({}),
+      caseLoaded: options.caseLoaded,
       timeline: {
         caseId: "case-1",
         log,
@@ -95,6 +96,42 @@ describe("End case on the PWA", () => {
     expect(view.save).not.toHaveBeenCalled()
   })
 
+  it("opens on the end already saved, so what still runs stops at it and the end is not moved", async () => {
+    // 08:24 in Sofia, set on the Time tab before End case was pressed.
+    const view = harness({ endedAt: new Date("2026-10-29T06:24:00.000Z") })
+    await act(async () => { await view.get().openEndCase() })
+    expect(view.get().endCasePreset).toEqual({ dayKey: "2026-10-29", hhmm: "08:24" })
+  })
+
+  it("opens on a time given on the Time tab, and on End now without one", async () => {
+    const view = harness()
+    await act(async () => { await view.get().openEndCase({ dayKey: "2026-10-29", hhmm: "08:40" }) })
+    expect(view.get().endCasePreset).toEqual({ dayKey: "2026-10-29", hhmm: "08:40" })
+    act(() => { view.get().setEndCaseOpen(false) })
+    await act(async () => { await view.get().openEndCase() })
+    expect(view.get().endCasePreset).toBeNull()
+  })
+
+  it("says so when the end is refused, instead of passing over it", async () => {
+    const view = harness()
+    view.saveTiming.mockResolvedValueOnce(false as never)
+    await act(async () => { await view.get().finaliseCase([], "2026-10-29T06:30:00.000Z") })
+    expect(dialogs.notify).toHaveBeenCalledWith("tfEndCase", "endCaseNotSaved")
+    // Still running, showing no end, so End case can be pressed again.
+    expect(view.get().caseEnded).toBe(false)
+    expect(view.setCaseEndTime).toHaveBeenLastCalledWith("")
+    await act(async () => { await view.get().openEndCase() })
+    expect(view.get().endCaseOpen).toBe(true)
+  })
+
+  it("opens a case whose planned end is still ahead as running, not ended", async () => {
+    const view = harness()
+    act(() => { view.get().restoreEndedCase(new Date(Date.now() + 60 * 60_000), false) })
+    expect(view.get().caseEnded).toBe(false)
+    act(() => { view.get().restoreEndedCase(new Date(Date.now() - 60 * 60_000), false) })
+    expect(view.get().caseEnded).toBe(true)
+  })
+
   it("asks first about incomplete sections, and opens the sheet only on Continue", async () => {
     readiness.value = { ...readiness.value, warnings: [{ code: "missing_airway" }] }
     dialogs.confirmAction.mockResolvedValueOnce(false)
@@ -104,6 +141,15 @@ describe("End case on the PWA", () => {
     expect(view.get().endCaseOpen).toBe(false)
     await act(async () => { await view.get().openEndCase() })
     expect(view.get().endCaseOpen).toBe(true)
+  })
+
+  it("says the case is still loading, not that its start and technique are missing, when pressed before it has loaded", async () => {
+    readiness.value = { ...readiness.value, valid: false, blockers: [{ code: "missing_start_time" }] }
+    const view = harness({ caseLoaded: false })
+    await act(async () => { await view.get().openEndCase() })
+    expect(dialogs.notify).toHaveBeenCalledWith("tfEndCase", "loadingCase")
+    expect(dialogs.notify).not.toHaveBeenCalledWith("requiredInfoMissing", expect.anything())
+    expect(view.get().endCaseOpen).toBe(false)
   })
 
   it("does not open while required information is missing", async () => {

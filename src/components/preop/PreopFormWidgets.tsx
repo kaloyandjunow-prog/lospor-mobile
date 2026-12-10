@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Modal, PanResponder, Pressable, Text, useWindowDimensions, View, type ViewInstance } from "react-native"
+import { PanResponder, Pressable, Text, useWindowDimensions, View, type ViewInstance } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import { colors, withAlpha } from "@/theme/colors"
 import type { ClinicalNumberChange } from "@/lib/clinical-number-entry"
 import { createGestureHandle } from "@/lib/gesture-lock"
 import { HELD_CONTROL_STYLE } from "@/lib/gesture-style"
 import { hapticKey, hapticTick } from "@/lib/haptic"
 import { pressKeypadKey } from "@/lib/keypad-entry"
+import { clamp } from "@/lib/clinical-number-format"
 import { usePreferences, type ClinicalStringKey } from "@/lib/preferences-context"
 import {
   getIcd10BodySystem,
@@ -167,10 +169,6 @@ export function MetricBadge({ label, value, unit, tone = colors.primary }: { lab
   )
 }
 
-function clampNumber(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value))
-}
-
 function roundToStep(value: number, step: number, precision: number) {
   return Number((Math.round(value / step) * step).toFixed(Math.max(precision, 2)))
 }
@@ -207,7 +205,7 @@ export function VitalStepper({ value, onChange, min, max, step = 1, precision = 
       onChange(null)
       return
     }
-    onChange(clampNumber(roundToStep(next, step, precision), min, max))
+    onChange(clamp(roundToStep(next, step, precision), min, max))
   }, [max, min, onChange, precision, step])
 
   const nudge = useCallback((direction: -1 | 1) => {
@@ -215,7 +213,7 @@ export function VitalStepper({ value, onChange, min, max, step = 1, precision = 
   }, [commit, min, step, value])
 
   const setFromPageX = useCallback((pageX: number) => {
-    const ratio = clampNumber((pageX - trackXRef.current) / Math.max(1, trackWidth), 0, 1)
+    const ratio = clamp((pageX - trackXRef.current) / Math.max(1, trackWidth), 0, 1)
     commit(min + ratio * (max - min))
   }, [commit, max, min, trackWidth])
 
@@ -266,7 +264,7 @@ export function VitalStepper({ value, onChange, min, max, step = 1, precision = 
     setKeypadText((current) => pressKeypadKey(current, key, { precision, replace }))
   }
 
-  const ratio = value == null ? 0 : (clampNumber(value, min, max) - min) / (max - min)
+  const ratio = value == null ? 0 : (clamp(value, min, max) - min) / (max - min)
 
   // Keypad should always be comfortably wide regardless of the field's actual width.
   // When the field is narrow (e.g. SBP/DBP in a 2-column row), the keypad is

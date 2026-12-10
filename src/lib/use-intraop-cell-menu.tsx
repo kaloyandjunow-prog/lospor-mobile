@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Modal, Pressable, Text, TouchableOpacity, View } from "react-native"
+import { Pressable, Text, TouchableOpacity, View } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import { intraopContinuousMenu, intraopMenuItemOf, intraopPointMenu, type IntraopMenuAction } from "@lospor/core/intraop-menu"
 import { intraopResume, intraopResumeFromStop } from "@lospor/core/intraop-resume"
 import {
@@ -51,10 +52,6 @@ export type CellMenuSheets = {
 }
 
 type Wheel = { title: string; hour: number; minute: number; reference: Date; apply: (instant: Date) => IntraopEditRefusal | null }
-
-function uid(): string {
-  return randomHex(16)
-}
 
 export function useIntraopCellMenu({ log, syncLog, chartStart, startedAt, endedAt, timeZone, locale, readOnly, now, sheets }: {
   log: LogEvent[]
@@ -168,7 +165,7 @@ export function useIntraopCellMenu({ log, syncLog, chartStart, startedAt, endedA
         const clampedTs = intraopMenuStopEvent(logRef.current, { kind: cell.kind, key: cell.key }, ts, now()).ts
         if (action === "stop" && (cell.kind === "infusion" || cell.kind === "fluid") && sheets.stopWithData(cell, clampedTs)) return // a planned stop asks when it comes
         // Core builds it, the same as on the web: at the cell's time, never before the start it ends.
-        const stop = { id: uid(), ...intraopMenuStopEvent(logRef.current, { kind: cell.kind, key: cell.key }, ts, now()) } as LogEvent
+        const stop = { id: randomHex(16), ...intraopMenuStopEvent(logRef.current, { kind: cell.kind, key: cell.key }, ts, now()) } as LogEvent
         commit([...logRef.current, stop], copy.done.stopped(cell.title, timeOf(stop.ts)))
         return
       }
@@ -180,7 +177,7 @@ export function useIntraopCellMenu({ log, syncLog, chartStart, startedAt, endedA
       case "resume_from_stop":
       case "resume": {
         // Core's, as on the web (10.9.1): from now a new start at this cell (a bag with what was left); from the stop, the stop taken away.
-        const resumed = action === "resume" ? intraopResume(logRef.current, cell, ts, now(), uid) : intraopResumeFromStop(logRef.current, cell)
+        const resumed = action === "resume" ? intraopResume(logRef.current, cell, ts, now(), () => randomHex(16)) : intraopResumeFromStop(logRef.current, cell)
         if (resumed.ok) commit(resumed.events, action === "resume" ? copy.done.resumed(cell.title, timeOf(ts)) : copy.done.resumedFromStop(cell.title))
         else showBar(copy.resume[resumed.refusal])
         return

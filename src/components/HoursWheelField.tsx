@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { Modal, Pressable, Text, TouchableOpacity, View } from "react-native"
+import { Pressable, Text, TouchableOpacity, View } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import { WheelColumn } from "@/components/TimeWheel"
 import { colors } from "@/theme/colors"
 

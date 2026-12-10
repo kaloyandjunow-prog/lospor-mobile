@@ -4,6 +4,7 @@ import { useRouter, type Href } from "expo-router"
 import { useAuth } from "@/lib/auth-context"
 import { legalDocumentUrl } from "@/lib/legal-links"
 import { notify } from "@/lib/notify"
+import { useIntraopLayout } from "@/lib/intraop-layout"
 import { usePreferences } from "@/lib/preferences-context"
 import { Card, SettingsRow } from "@/components/ui"
 import { colors } from "@/theme/colors"
@@ -18,9 +19,10 @@ export function SectionIntro({ text }: { text: string }) {
   return <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17, marginBottom: 12 }}>{text}</Text>
 }
 
-/** Appearance (the web's: theme, language, the energy knob, size on this device, Bulgarian names). */
+/** Appearance (the web's: theme, language, the energy knob, size on this device, Bulgarian names; the intraop layout on this device). */
 export function AppearanceSettings() {
-  const { t, language, setLanguage, theme, setTheme } = usePreferences()
+  const { t, language, setLanguage, theme, setTheme, setIntraopLayout: setAccountIntraopLayout } = usePreferences()
+  const intraopLayout = useIntraopLayout()
   return (
     <>
       <Card>
@@ -29,6 +31,9 @@ export function AppearanceSettings() {
         <SettingsRow label={t("language")} subtitle={language === "bg" ? t("bulgarian") : t("english")}
           onPress={() => setLanguage(language === "bg" ? "en" : "bg")} />
         <UiScaleRow />
+        {/* 10.13.0: how this device draws the intraop timetable; the classic layout stays, and is the default. */}
+        <SettingsRow label={t("intraopLayout")} subtitle={intraopLayout === "calm" ? t("intraopLayoutCalm") : t("intraopLayoutClassic")}
+          onPress={() => { void setAccountIntraopLayout(intraopLayout === "calm" ? "classic" : "calm") }} last />
       </Card>
       <View style={{ height: 12 }} />
       <EnergyKnobSkinCard />

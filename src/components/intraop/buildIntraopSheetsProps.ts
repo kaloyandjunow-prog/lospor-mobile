@@ -59,6 +59,7 @@ export type IntraopSheetsBuilderProps = IntraopMedicationSheetBuilderProps & {
   startCaseAt: StartAtProps["onStart"]
   endCaseOpen: EndCaseProps["visible"]
   endCaseAsked: boolean
+  endCasePreset: EndCaseProps["preset"]
   setEndCaseOpen: (open: boolean) => void
   endCaseRunningItems: EndCaseProps["items"]
   afterEndItems: NonNullable<EndCaseProps["afterEnd"]>
@@ -98,7 +99,7 @@ export function buildIntraopSheetsProps(props: IntraopSheetsBuilderProps): Intra
     editOpen, editEv, editDose, editTime, setEditOpen, setEditDose, setEditTime, confirmEdit,
     startAtOpen, startAtInput, setStartAtOpen, setStartAtInput, startCaseAt,
     startAtDay,
-    endCaseOpen, endCaseAsked, setEndCaseOpen, endCaseRunningItems, afterEndItems, resolveAfterEnd, setChosenEndTs, endCaseDecisions, setEndCaseDecisions,
+    endCaseOpen, endCaseAsked, endCasePreset, setEndCaseOpen, endCaseRunningItems, afterEndItems, resolveAfterEnd, setChosenEndTs, endCaseDecisions, setEndCaseDecisions,
     finaliseCase, premedPickOpen, premedPickPhase, PREMED_LIBRARY, premedPickCat,
     premedPickDrug, premedPickDose, premedPickRoute, setPremedPickOpen, setPremedPickCat,
     setPremedPickDrug, setPremedPickDose, setPremedPickRoute, addSelectedPremedication,
@@ -154,6 +155,7 @@ export function buildIntraopSheetsProps(props: IntraopSheetsBuilderProps): Intra
     endCase: {
       visible: endCaseOpen,
       asked: endCaseAsked,
+      preset: endCasePreset,
       onClose: () => setEndCaseOpen(false),
       items: endCaseRunningItems,
       afterEnd: afterEndItems,

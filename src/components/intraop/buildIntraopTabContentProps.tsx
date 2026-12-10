@@ -71,7 +71,7 @@ export type IntraopTabContentBuilderProps = {
   stopAgent: (name?: string, rowTs?: string | null) => void
   openRowQuickAdd: LogProps["onQuickAdd"]
   jumpVerticalTimetableToNow: LogProps["onJumpToNow"]
-  openEndCase: LogProps["onEndCase"]
+  openEndCase: NonNullable<TimingProps["onEndCase"]>
   openChartView: LogProps["onViewChart"]
   preop: ContentFor<"equipment">["preop"]
   techPath: TechniqueProps["techPath"]
@@ -310,6 +310,7 @@ export function buildIntraopTabContentProps(props: IntraopTabContentBuilderProps
       timingSaving,
       saveTiming, startRef, endedAtRef, caseTimezone,
       tc,
+      onEndCase: openEndCase,
     } }
 
     case "position": return { tab, content: {

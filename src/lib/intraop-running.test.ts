@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { runningItemsAt as runningItemsWithStart, runningItemsByCol, vitalSummary, buildRowSummary } from "./intraop-running"
 
-// 10.8.0: items carry their start column (for their running total); these checks are about the rest.
+// 10.8.0: items carry their start column (for their running total), and the new layout their name and dose
+// apart; these checks are about the rest.
 const runningItemsAt = (...args: Parameters<typeof runningItemsWithStart>) =>
-  runningItemsWithStart(...args).map(({ startCol: _startCol, ...rest }) => rest)
+  runningItemsWithStart(...args).map(({ startCol: _startCol, name: _name, dose: _dose, ...rest }) => rest)
 import type { TimetableData } from "@/components/IntraopTimetable"
 import type { LogEvent } from "@/lib/intraop-log-event"
 
@@ -51,6 +52,26 @@ describe("runningItemsAt", () => {
 
     expect(runningItemsAt(t, 1)).toContainEqual({ id:"fluid-f-rate", label:"Ringer 40 mL/h", color:"#0bf" })
     expect(runningItemsAt(t, 3)).toContainEqual({ id:"fluid-f-rate", label:"Ringer 60 mL/h", color:"#0bf" })
+  })
+
+  it("keeps the name and the dose apart for the new layout", () => {
+    const t = tt({
+      infusions: [{ id: "i1", name: "Noradrenaline", rate: "5", unit: "mcg/min", color: "#f00", startCol: 0, endCol: 5 }],
+      agents: [{ name: "Sevo", color: "#a5f", startCol: 0, endCol: 3, percent: 2 }],
+    })
+    const items = runningItemsWithStart(t, 1)
+    expect(items.find(item => item.id === "inf-i1")).toMatchObject({ name: "Noradrenaline", dose: "5 mcg/min" })
+    expect(items.find(item => item.id === "agent-Sevo")).toMatchObject({ name: "Sevo" })
+  })
+
+  it("keeps the name and the dose apart for the new layout", () => {
+    const t = tt({
+      infusions: [{ id: "i1", name: "Noradrenaline", rate: "5", unit: "mcg/min", color: "#f00", startCol: 0, endCol: 5 }],
+      agents: [{ name: "Sevo", color: "#a5f", startCol: 0, endCol: 3, percent: 2 }],
+    })
+    const items = runningItemsWithStart(t, 1)
+    expect(items.find(item => item.id === "inf-i1")).toMatchObject({ name: "Noradrenaline", dose: "5 mcg/min" })
+    expect(items.find(item => item.id === "agent-Sevo")).toMatchObject({ name: "Sevo" })
   })
 
   it("builds the same running items by column in one pass", () => {

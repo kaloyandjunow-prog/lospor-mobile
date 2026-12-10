@@ -31,7 +31,8 @@ export function PhoneSuggestionSheetsHost({ attention, isWatching, pendingSugges
   sheetArgs: Pick<Build, "setEntryTs" | "drugCats" | "openDrugPreset" | "infusions" | "setInfRate" | "setInfOpen" | "fluids" | "log" | "openFluid" | "setFlVol" | "setFlEntryMode" | "setFlRate"> & { setInfDrug: unknown; setFlFluid: unknown }
   openLabs: (ts: string) => void
   openGasSettings: (...args: never[]) => void
-  openAgent: () => void
+  /** With a running agent's name, its own card to change the concentration; without, the picker for a new one. */
+  openAgent: (ts?: string, agentName?: string) => void
   active: Active
   eventLabel: (event: LogEvent) => { text: string }
   setInfActTgt: (target: never) => void
@@ -58,7 +59,7 @@ export function PhoneSuggestionSheetsHost({ attention, isWatching, pendingSugges
       openLab: () => openLabs(serverNow().toISOString()),
       openGas: (fio2, fgf, air) => (openGasSettings as (...a: unknown[]) => void)(undefined, { fgf, carrierGas: air ? "air" : activeGas?.carrierGas ?? null, fio2 }, activeGas ? "change" : "start"),
       deepenTargets: () => [
-        ...activeAgents.map(agent => ({ key: `agent-${agent.name}`, label: eventLabel({ id: "a", ts: "", type: "agent_start", name: agent.name } as LogEvent).text || agent.name, open: () => openAgent() })),
+        ...activeAgents.map(agent => ({ key: `agent-${agent.name}`, label: eventLabel({ id: "a", ts: "", type: "agent_start", name: agent.name } as LogEvent).text || agent.name, open: () => openAgent(undefined, agent.name) })),
         ...activeInfusions.filter(inf => ["Propofol", "Remifentanil", "Sufentanil", "Dexmedetomidine"].includes(inf.name)).map(inf => ({
           key: `inf-${inf.infId}`, label: inf.name, open: () => { setInfActTgt(inf as never); setInfActRate(String(inf.rate ?? "")); setInfActOpen(true) },
         })),

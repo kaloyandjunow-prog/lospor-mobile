@@ -1,29 +1,23 @@
 import { useCallback, useEffect, useState } from "react"
 import { View, Platform, Text } from "react-native"
-import * as SecureStore from "expo-secure-store"
 import { usePreferences } from "@/lib/preferences-context"
 import { ensurePermission, presentNow, getStatus, type NotifStatus } from "@/lib/notifications"
-import { REMINDERS_KEY, VITALS_INTERVAL_KEY, DEFAULT_INTERVAL_MIN } from "@/lib/use-case-reminders"
+import { VITALS_REMINDER_MINUTES } from "@lospor/core/clinical-preferences"
 import { BooleanSwitch, Card, SettingsRow } from "@/components/ui"
 import { colors } from "@/theme/colors"
 
-const INTERVAL_CHOICES = [3, 5, 10, 15]
+const INTERVAL_CHOICES = VITALS_REMINDER_MINUTES
 
 /** Split out of SettingsPreferencesView: vitals-reminder notifications own no state anything else in the settings screen reads. */
 export function NotificationsCard() {
-  const { t, tc } = usePreferences()
-  const [remindersOn,   setRemindersOnState]   = useState(false)
-  const [vitalsInterval, setVitalsIntervalState] = useState(DEFAULT_INTERVAL_MIN)
+  // The account's reminders (10.13.0): the same on every device the clinician signs in on.
+  const { t, tc, caseReminders: remindersOn, vitalsReminderMinutes: vitalsInterval, setCaseReminders, setVitalsReminderMinutes } = usePreferences()
   const [notifStatus,   setNotifStatus]        = useState<NotifStatus | null>(null)
   const [notifMsg,      setNotifMsg]           = useState<string | null>(null)
 
   function refreshNotifStatus() { getStatus().then(setNotifStatus).catch(() => {}) }
 
   const loadAutomation = useCallback(() => {
-    SecureStore.getItemAsync(REMINDERS_KEY).then(v => setRemindersOnState(v === "on"))
-    SecureStore.getItemAsync(VITALS_INTERVAL_KEY).then(v => {
-      const n = Number(v); if (Number.isFinite(n) && n > 0) setVitalsIntervalState(n)
-    })
     refreshNotifStatus()
   }, [])
 
@@ -47,14 +41,11 @@ export function NotificationsCard() {
         return
       }
     }
-    setRemindersOnState(v)
-    SecureStore.setItemAsync(REMINDERS_KEY, v ? "on" : "off")
+    void setCaseReminders(v)
   }
   function cycleVitalsInterval() {
     const idx = INTERVAL_CHOICES.indexOf(vitalsInterval)
-    const next = INTERVAL_CHOICES[(idx + 1) % INTERVAL_CHOICES.length]
-    setVitalsIntervalState(next)
-    SecureStore.setItemAsync(VITALS_INTERVAL_KEY, String(next))
+    void setVitalsReminderMinutes(INTERVAL_CHOICES[(idx + 1) % INTERVAL_CHOICES.length]!)
   }
   async function sendTestNotification() {
     setNotifMsg(null)

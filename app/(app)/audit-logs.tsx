@@ -1,15 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
-import {
-  ActivityIndicator,
-  FlatList,
-  Modal,
-  Pressable,
-  RefreshControl,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native"
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import { Stack } from "expo-router"
 import { ApiError, apiJson } from "@/lib/api"
 import { usePreferences } from "@/lib/preferences-context"
