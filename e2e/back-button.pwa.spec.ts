@@ -52,7 +52,7 @@ test("Back from a Settings category returns to the Settings menu, then to the da
   await page.goBack()
   await expect(page.getByText(/PWA reminders are foreground-only/)).toBeHidden()
   await expect(page.getByText("Notifications", { exact: true })).toBeVisible()
-  expect(new URL(page.url()).pathname).toBe("/settings")
+  expect(new URL(page.url()).pathname).toMatch(/\/settings$/) // the appliance serves the app under /app
 
   await page.goBack()
   await expect(page.getByText("New case", { exact: true })).toBeVisible()
@@ -78,5 +78,5 @@ test("Back closes a popup first, then the category, and its ✕ leaves no extra 
   await expect.poll(pickerOpen).toBe(1)
   await page.goBack()
   await expect(page.getByText("Notifications", { exact: true })).toBeVisible()
-  expect(new URL(page.url()).pathname).toBe("/settings")
+  expect(new URL(page.url()).pathname).toMatch(/\/settings$/) // the appliance serves the app under /app
 })
