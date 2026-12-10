@@ -73,6 +73,11 @@ describe("the date beside the start and end of surgery on the PWA", () => {
     expect(has(started.tree, "intraop-end-case")).toBe(true)
   })
 
+  it("offers Start case on a case saved with an end and no start", () => {
+    const { tree } = tab({ caseEndTime: "10:00" })
+    expect(has(tree, "intraop-start-case")).toBe(true)
+  })
+
   it("a start 12 hours back or more opens the end card and asks whether the case has ended", () => {
     const { tree } = tab({})
     press(tree, "intraop-start-case")
@@ -136,6 +141,12 @@ describe("ending a running case from the Time tab", () => {
     press(tree, "intraop-end-now")
     expect(onEndCase).toHaveBeenCalledWith(null)
     expect(saveTiming).not.toHaveBeenCalled()
+  })
+
+  it("with a planned end tomorrow, an end time passed today ends the case today", () => {
+    const { tree, onEndCase } = running({ caseEndTime: "09:30", endedAtRef: { current: new Date("2026-10-17T06:30:00Z") } })
+    pick(tree)
+    expect(onEndCase).toHaveBeenCalledWith({ dayKey: "2026-10-16", hhmm: "09:30" })
   })
 
   it("an end time that has come opens End case on that time", () => {

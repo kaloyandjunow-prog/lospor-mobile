@@ -1,6 +1,7 @@
 import { View, Text, TouchableOpacity } from "react-native"
 import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { serverNow } from "@/lib/server-clock"
+import { endThatHasCome } from "@/lib/intraop-running-end"
 import { useState, type ReactNode, type RefObject } from "react"
 import {
   daysBetweenDateKeys,
@@ -108,8 +109,7 @@ export function TimingTab({
   const endRunningCase = (hhmm: string, dayOffset?: number): boolean => {
     const start = startRef.current
     if (!running || !onEndCase || !start || !zone) return false
-    const offset = dayOffset ?? defaultEndDayOffset(start, hhmm, zone)
-    const instant = endInstantForWallClock(start, hhmm, zone, offset)
+    const instant = dayOffset == null ? endThatHasCome(start, hhmm, zone, serverNow()) : endInstantForWallClock(start, hhmm, zone, dayOffset)
     if (!instant || instant.getTime() > serverNow().getTime() + 60_000) return false
     const dayKey = localDateKey(instant, zone)
     if (!dayKey) return false
@@ -167,6 +167,9 @@ export function TimingTab({
     const start = startRef.current
     if (card !== "end" || !start || !zone) return null
     const hhmm = formatClockTime(wheel)
+    // On a running case, a time that has come ends it then, whatever day a planned end was on.
+    const come = running ? endThatHasCome(start, hhmm, zone, serverNow()) : null
+    if (come) return come
     const offset = startKey && endKey ? daysBetweenDateKeys(startKey, endKey) ?? 0 : defaultEndDayOffset(start, hhmm, zone)
     return endInstantForWallClock(start, hhmm, zone, offset)
   })()
@@ -221,7 +224,7 @@ export function TimingTab({
             </Text>
             <Text style={{ color: shade("#ffffff"), opacity: 0.7, fontSize: 12, fontWeight: "600" }}>{tc("timingLocked")}</Text>
           </View>
-        ) : !caseEndTime ? pill(tc("timingStartCase"), "start", false, () => openCard("start", nowHHMM), "intraop-start-case") : null}
+        ) : pill(tc("timingStartCase"), "start", false, () => openCard("start", nowHHMM), "intraop-start-case")}
         {!startRef.current && !caseStartTime && card === "start" ? cardBox("start", "intraop-start-popover", <>
           {button(tc("timingStartNow"), shade("#3b82f6"), startNow, "intraop-start-now")}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
