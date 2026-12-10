@@ -278,12 +278,12 @@ export function PreferencesProvider({
   // The account's theme, when the server answers (10.13.0).
   useEffect(() => onAccountTheme(value => { setThemeState(value); setColorScheme(value) }), [])
 
-  async function setTheme(value: ColorScheme) {
+  const setTheme = useCallback(async (value: ColorScheme) => {
     setThemeState(value)
     setColorScheme(value)
     await SecureStore.setItemAsync(THEME_KEY, value)
     await patchClinical({ theme: value })
-  }
+  }, [patchClinical])
 
   const setPreopLayout = useCallback(async (value: "sections" | "scroll") => {
     setPreopLayoutState(value)
@@ -389,6 +389,7 @@ export function PreferencesProvider({
     localeReady,
     patchClinical,
     preopLayout,
+    setTheme,
     postopLayout,
     selectLoginLanguage,
     setLanguage,
