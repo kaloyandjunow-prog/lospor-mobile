@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Animated, Easing, Modal, PanResponder, Platform, Pressable, Text, TouchableOpacity, View } from "react-native"
+import { Animated, Easing, PanResponder, Platform, Pressable, Text, TouchableOpacity, View } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import { useShade } from "@/theme/colors"
 import { usePreferences } from "@/lib/preferences-context"
 import { formatDateHHMM, timeAtCol } from "@/lib/intraop-projection"

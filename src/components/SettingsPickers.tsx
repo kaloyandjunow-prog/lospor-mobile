@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
-import { ActivityIndicator, FlatList, Modal, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { ActivityIndicator, FlatList, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import {
   optionMatchesPreference,
   optionPreferenceKey,

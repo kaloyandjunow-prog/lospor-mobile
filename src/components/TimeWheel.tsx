@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
-import { Modal, Platform, Pressable, ScrollView, Text, TouchableOpacity, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native"
+import { Platform, Pressable, ScrollView, Text, TouchableOpacity, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import { formatClockTime, parseTypedTime } from "@lospor/core/time-entry"
 import { useShade } from "@/theme/colors"
 import { hapticTick } from "@/lib/haptic"

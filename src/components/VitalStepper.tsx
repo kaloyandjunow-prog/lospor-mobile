@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { View, Text, Pressable, Modal, PanResponder, useWindowDimensions, type ViewInstance } from "react-native"
+import { View, Text, Pressable, PanResponder, useWindowDimensions, type ViewInstance } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import { createGestureHandle } from "@/lib/gesture-lock"
 import { HELD_CONTROL_STYLE } from "@/lib/gesture-style"
 import { hapticKey, hapticTick } from "@/lib/haptic"

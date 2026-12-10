@@ -1,4 +1,5 @@
-import { ActivityIndicator, Modal, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import { CANCELLATION_REASONS, type CancellationReason } from "@lospor/core/case-cancellation"
 import { dashboardMenuActions } from "@/lib/case-actions"

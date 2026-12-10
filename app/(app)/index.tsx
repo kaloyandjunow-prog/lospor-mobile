@@ -34,6 +34,7 @@ import { TheatreNurseShiftsButton } from "@/components/dashboard/TheatreNurseShi
 import { DashboardCaseMenu } from "@/components/dashboard/DashboardCaseMenu"
 import { DashboardSheets } from "@/components/dashboard/DashboardSheets"
 import { OverflowCueScrollView } from "@/components/intraop/OverflowCueScrollView"
+import { useBackLayer } from "@/lib/back-layers"
 
 type CaseItem = {
   id: string
@@ -154,6 +155,8 @@ export default function DashboardScreen() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [menuCase, setMenuCase] = useState<CaseItem | null>(null)
   const [menuMode, setMenuMode] = useState<"menu" | "assign" | "theatre" | "cancel" | "confirmDelete" | "plannedDate" | "nurseHandover" | "caseNurses" | "team">("menu")
+  // Back from a step of the case menu returns to the menu (10.13.0); the next Back closes the menu.
+  useBackLayer(!!menuCase && menuMode !== "menu", () => setMenuMode("menu"))
   // A cancelled procedure (10.0.0): the reason chosen, and a note for "Other".
   const [cancelReason, setCancelReason] = useState<CancellationReason | null>(null)
   const [cancelNote, setCancelNote] = useState("")

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Modal, Pressable, Text, TouchableOpacity, View } from "react-native"
+import { Pressable, Text, TouchableOpacity, View } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import { intraopContinuousMenu, intraopMenuItemOf, intraopPointMenu, type IntraopMenuAction } from "@lospor/core/intraop-menu"
 import { intraopResume, intraopResumeFromStop } from "@lospor/core/intraop-resume"
 import {

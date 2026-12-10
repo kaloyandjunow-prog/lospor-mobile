@@ -1,5 +1,6 @@
 import React, { useEffect } from "react"
-import { View, Text, Modal, TouchableOpacity, Pressable, KeyboardAvoidingView, Platform, useWindowDimensions } from "react-native"
+import { View, Text, TouchableOpacity, Pressable, KeyboardAvoidingView, Platform, useWindowDimensions } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import { useShade } from "@/theme/shade"
 import { inlineSheet, useInlineSheetId } from "./inline-sheet"
 import { OverflowCueScrollView } from "./OverflowCueScrollView"

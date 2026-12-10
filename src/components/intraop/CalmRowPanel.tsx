@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from "react"
-import { Modal, Platform, Pressable, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from "react-native"
+import { Platform, Pressable, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import type { IntraopLabDraw } from "@lospor/core/labs"
 import { useShade } from "@/theme/colors"
 import { usePreferences, type ClinicalStringKey } from "@/lib/preferences-context"

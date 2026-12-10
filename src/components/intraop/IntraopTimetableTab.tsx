@@ -22,6 +22,7 @@ import { useIntraopHeaderScroll } from "./IntraopHeaderCollapse"
 import { useIntraopLayout } from "@/lib/intraop-layout"
 import { calmLanes } from "@/lib/intraop-calm"
 import { sidewaysView } from "@/lib/sideways-view"
+import { useBackLayer } from "@/lib/back-layers"
 import { CalmRunningDock } from "./CalmRunningDock"
 import { IntraopCalmTimetable } from "./IntraopCalmTimetable"
 
@@ -196,6 +197,8 @@ export function IntraopTimetableTab({
 
   // 10.13.0: the new layout draws the same rows another way (Settings: Intraoperative timetable).
   const calm = useIntraopLayout() === "calm"
+  // Back closes a row opened in place (10.13.0); the new layout's row is a popup, which Back closes by itself.
+  useBackLayer(!calm && expandedRow !== null, collapseExpandedRow)
   const runningByCol = useMemo(() => {
     const byCol = new Map<number, RunningItem[]>()
     if (calm) for (const [col, data] of rowDataByCol) byCol.set(col, data.running)

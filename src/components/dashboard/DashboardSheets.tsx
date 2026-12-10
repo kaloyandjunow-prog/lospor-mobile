@@ -1,4 +1,5 @@
-import { Modal, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { Text, TextInput, TouchableOpacity, View } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import type { Href } from "expo-router"
 import type { TranslationKey } from "@/lib/preferences-context"
 import { colors } from "@/theme/colors"

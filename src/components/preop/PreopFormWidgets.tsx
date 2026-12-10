@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Modal, PanResponder, Pressable, Text, useWindowDimensions, View, type ViewInstance } from "react-native"
+import { PanResponder, Pressable, Text, useWindowDimensions, View, type ViewInstance } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import { colors, withAlpha } from "@/theme/colors"
 import type { ClinicalNumberChange } from "@/lib/clinical-number-entry"
 import { createGestureHandle } from "@/lib/gesture-lock"

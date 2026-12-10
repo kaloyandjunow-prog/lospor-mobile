@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native"
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import type * as ImagePickerModule from "expo-image-picker"
 import { apiJson } from "@/lib/api"
 import { notify } from "@/lib/notify"

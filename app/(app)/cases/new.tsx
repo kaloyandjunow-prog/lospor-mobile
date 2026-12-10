@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Animated, Easing, BackHandler, KeyboardAvoidingView, PanResponder, Platform, Text, TouchableOpacity, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native"
+import { Animated, Easing, KeyboardAvoidingView, PanResponder, Platform, Text, TouchableOpacity, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native"
 import { hapticTick } from "@/lib/haptic"
-import { Stack, useRouter, useLocalSearchParams, useFocusEffect } from "expo-router"
+import { Stack, useRouter, useLocalSearchParams } from "expo-router"
 import Ionicons from "@expo/vector-icons/Ionicons"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Controller, useForm, useWatch } from "react-hook-form"
@@ -41,6 +41,7 @@ import { sideSwipeExitMs, sideSwipeFade, sideSwipeFollow, sideSwipeGate, sideSwi
 import { convertedMeasurement } from "@/lib/use-converted-measurement"
 import { LabScanPanel } from "@/components/LabScanPanel"
 import { PreopAiSection } from "@/components/preop/PreopAiSection"
+import { useBackLayer } from "@/lib/back-layers"
 import {
   capabilityMessageKey,
   useDeploymentCapabilities,
@@ -145,19 +146,8 @@ export default function NewCaseScreen() {
   const [preopMode, setPreopMode] = useState<"overview" | "editing">("overview")
   const preopModeRef = useRef<"overview" | "editing">("overview")
 
-  useFocusEffect(
-    useCallback(() => {
-      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-        if (preopModeRef.current === "editing") {
-          setPreopMode("overview")
-          preopModeRef.current = "overview"
-          return true // consumed — don't bubble to navigator
-        }
-        return false // let the navigator handle it (goes to dashboard)
-      })
-      return () => sub.remove()
-    }, [])
-  )
+  // Back while a section is edited returns to the overview, on the phone app as on a native build (10.13.0).
+  useBackLayer(preopMode === "editing", () => { setPreopMode("overview"); preopModeRef.current = "overview" })
 
   const [scrollRailVisible, setScrollRailVisible] = useState(false)
   const [appHeaderHidden, setAppHeaderHidden] = useState(false)

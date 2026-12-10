@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View, type ViewInstance, type ScrollViewInstance } from "react-native"
+import { Pressable, ScrollView, Text, useWindowDimensions, View, type ViewInstance, type ScrollViewInstance } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import { hapticConfirm, hapticKey, hapticTick } from "@/lib/haptic"
 import { resolveNumberEntry, type ClinicalNumberChange } from "@/lib/clinical-number-entry"
 import { colors, withAlpha } from "@/theme/colors"

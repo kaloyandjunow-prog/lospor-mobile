@@ -1,5 +1,6 @@
 import { useSyncExternalStore, type ReactNode } from "react"
-import { Modal, Text, Pressable, ScrollView, TouchableOpacity } from "react-native"
+import { Text, Pressable, ScrollView, TouchableOpacity } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import {
   subscribeActionSheet,
   getActionSheetSnapshot,

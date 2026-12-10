@@ -1,5 +1,6 @@
 import { useRef, useState } from "react"
-import { ActivityIndicator, Modal, ScrollView, Text, TouchableOpacity, View } from "react-native"
+import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from "react-native"
+import { AppModal as Modal } from "@/components/AppModal"
 import { calendarDayKey } from "@lospor/core/dashboard-date-scope"
 import { calendarDateKey, parseCalendarDateKey, type CalendarDate } from "@lospor/core/time-entry"
 import { apiFetch } from "@/lib/api"
