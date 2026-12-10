@@ -1,5 +1,41 @@
 # Changelog - LOSPOR Mobile
 
+## [10.13.0] - 2026-12-10
+
+Released with Core 10.13.0, API 10.13.0 and Web 10.13.0.
+
+### Added
+
+- **A new intraoperative timetable layout, to choose in Settings → Appearance.** The classic layout stays, and is the default. The new one keeps what is
+  running on top, opens a row as a panel from below, folds empty past rows, and has a sideways lane view (drag to scroll, "Now" to come back). The running
+  strips spread out and show their names while the timetable scrolls.
+- **Back closes what is open first.** The phone's Back button (and the browser's Back in the web build) closes an open sheet, picker, menu or settings
+  category before it leaves the screen; it used to go straight back, usually to the dashboard.
+- **Settings follow the account.** Theme, text size, the intraop layout, case reminders and the reminder interval are saved with the account, so the same setup
+  shows on every device you sign in on. A device's own earlier choice is kept only where the account has never stored one; changes made offline are sent
+  when the device is back online.
+
+### Changed
+
+- **The Time tab works like the web's time section.** Start case opens a card with Start now, a date and the time wheel; a started case shows its start
+  locked. End case opens the same card with End now, the length the end gives and Confirm; an ended case shows its end with a chip to reopen the card.
+
+### Fixed
+
+- **End case from the Time tab.** On a running case, End now and an end that has passed open the End case sheet, which stops or continues each running item
+  at that end; a bare end that left everything running (and the case impossible to finalise) is no longer saved. A time picked on a running case ends it at
+  the most recent moment with that clock time, also for a case longer than a day. A planned end still ahead stays a planned end and can be moved without a
+  correction reason. A refused end is said, and the case stays running with the end it had.
+- **End case shows only once the case is started**, and a case saved with an end and no start can still be started.
+- **End case pressed while the case is still loading** says so, instead of reporting the start time and technique as missing.
+- Deepen anaesthesia opens the running agent's change card. The fluids tab redraws every second while open. The epidural context prompt suggests its
+  time in the case's zone, not UTC. The splash keeps a fixed width on tablets. The installed web app runs full screen.
+- Light theme colours for the new layout's lines, lane tags and buttons.
+
+### Changed (dependencies)
+
+- Expo 58.1.2 with its matching packages (React Native 0.88.2, expo-router 58.0.35, react-native-screens 4.31), Playwright 1.66.
+
 ## [10.12.3] - 2026-12-08
 
 Released with Core 10.12.2, API 10.12.3 and Web 10.12.3.
