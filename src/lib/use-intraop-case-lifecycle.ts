@@ -88,6 +88,8 @@ type UseIntraopCaseLifecycleArgs = {
   stopInfusion: (target: ActiveInfusion, rowTs: null, options: EndCaseStopOptions) => void | Promise<void>
   stopFluidDirect: (target: ActiveFluid, context?: EndCaseStopContext) => void | Promise<void>
   getReadinessInput: () => Record<string, unknown>
+  /** False until the case has loaded: what End case checks is not there yet (10.13.0). */
+  caseLoaded?: boolean
   /** The saved log and its editors, for entries after the end and Resume. */
   timeline: {
     caseId: string | null
@@ -128,6 +130,7 @@ export function useIntraopCaseLifecycle({
   stopInfusion,
   stopFluidDirect,
   getReadinessInput,
+  caseLoaded = true,
   timeline,
 }: UseIntraopCaseLifecycleArgs) {
   const shade = useShade()
@@ -290,6 +293,11 @@ export function useIntraopCaseLifecycle({
   async function openEndCase(preset: EndCasePreset | null = null) {
     if (caseEndedAtRef.current) {
       notify(tc("tfEndCase"), tc("caseEnded"))
+      return
+    }
+    // Pressed while the case is still loading, the check would find no start and no technique and say both are missing.
+    if (!caseLoaded) {
+      notify(tc("tfEndCase"), tc("loadingCase"))
       return
     }
     const readiness = evaluateIntraopReadiness({

@@ -127,9 +127,19 @@ test.describe("the intraop timetable", () => {
       data: { intraop: { techniques: ["REGIONAL_SPINAL"] } },
     })
     expect(patched.ok(), `technique patch failed: ${patched.status()}`).toBe(true)
+    // An entry dated after the end, whatever minute the clock is in. Without it the only one was the start itself, and only
+    // while End now fell in the start's own minute (End now rounds down to the minute): about one run in ten crossed a minute.
+    const ahead = await request.post(`${API_BASE}/v1/cases/${session.caseId}/events`, {
+      headers: session.authed,
+      // A planned entry: a vital may not be dated ahead, other entries may.
+      data: { type: "clinical_event", ts: new Date(Date.now() + 3 * 60_000).toISOString(), label: "Planned check" },
+    })
+    expect(ahead.ok(), `entry ahead refused: ${ahead.status()}`).toBe(true)
 
     await page.reload()
     await expect(page.getByText("Equipment", { exact: true })).toBeVisible({ timeout: 30_000 })
+    // The technique on the header: the case has loaded (End case before that only says it is loading).
+    await expect(page.getByText("REGIONAL_SPINAL", { exact: true }).first()).toBeVisible({ timeout: 30_000 })
     await page.getByText("Timetable", { exact: true }).click()
     const dialogs: string[] = []
     page.on("dialog", dialog => { dialogs.push(dialog.message()); void dialog.accept() })
@@ -141,7 +151,13 @@ test.describe("the intraop timetable", () => {
 
     // Anything charted after the end has to be answered for before the case can move on.
     await expect(page.getByText("Entries after the end time")).toBeVisible()
-    await page.getByText("Happened", { exact: true }).click()
+    // The entry ahead, and the start too when End now fell in its minute: each one is answered.
+    await expect(page.getByText("Happened", { exact: true }).first()).toBeVisible()
+    while (await page.getByText("Happened", { exact: true }).count() > 0) {
+      const before = await page.getByText("Happened", { exact: true }).count()
+      await page.getByText("Happened", { exact: true }).first().click()
+      await expect(page.getByText("Happened", { exact: true })).toHaveCount(before - 1)
+    }
     // The sheet's button ends the case and stays on the chart (10.9.0): the way on to postop is the footer that follows. The sheet
     // is titled "End case" too, so the button is the last of them.
     await page.getByText("End case", { exact: true }).last().click()

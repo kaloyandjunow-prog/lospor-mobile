@@ -30,7 +30,7 @@ import { useIntraopCaseLifecycle } from "./use-intraop-case-lifecycle"
  * is where End at lives -- a case charted afterwards usually has nothing
  * running and nothing to answer, and used to end at "now" without asking.
  */
-function harness(options: { endedAt?: Date | null; log?: LogEvent[] } = {}) {
+function harness(options: { endedAt?: Date | null; log?: LogEvent[]; caseLoaded?: boolean } = {}) {
   const log = options.log ?? []
   const syncLog = vi.fn(async (_next: LogEvent[]) => true)
   const setCaseEndTime = vi.fn()
@@ -59,6 +59,7 @@ function harness(options: { endedAt?: Date | null; log?: LogEvent[] } = {}) {
       stopInfusion: vi.fn(),
       stopFluidDirect: vi.fn(),
       getReadinessInput: () => ({}),
+      caseLoaded: options.caseLoaded,
       timeline: {
         caseId: "case-1",
         log,
@@ -140,6 +141,15 @@ describe("End case on the PWA", () => {
     expect(view.get().endCaseOpen).toBe(false)
     await act(async () => { await view.get().openEndCase() })
     expect(view.get().endCaseOpen).toBe(true)
+  })
+
+  it("says the case is still loading, not that its start and technique are missing, when pressed before it has loaded", async () => {
+    readiness.value = { ...readiness.value, valid: false, blockers: [{ code: "missing_start_time" }] }
+    const view = harness({ caseLoaded: false })
+    await act(async () => { await view.get().openEndCase() })
+    expect(dialogs.notify).toHaveBeenCalledWith("tfEndCase", "loadingCase")
+    expect(dialogs.notify).not.toHaveBeenCalledWith("requiredInfoMissing", expect.anything())
+    expect(view.get().endCaseOpen).toBe(false)
   })
 
   it("does not open while required information is missing", async () => {
