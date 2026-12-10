@@ -1,5 +1,14 @@
 # Changelog - LOSPOR Mobile
 
+## [10.13.1] - 2026-12-11
+
+Tests only; the app is the same as 10.13.0.
+
+### Fixed
+
+- The Back-button browser tests check the end of the page address, so they also pass where the app is served under a path (LOSPOR Hospital serves it
+  under `/app`).
+
 ## [10.13.0] - 2026-12-10
 
 Released with Core 10.13.0, API 10.13.0 and Web 10.13.0.
