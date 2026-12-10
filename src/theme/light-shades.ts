@@ -26,6 +26,10 @@ export const LIGHT_SHADES: Readonly<Record<string, string>> = {
   "#0f1621": "#f1f5f9",
   "#0f172a": "#f1f5f9",
   "#0f1826": "#f1f5f9",
+  // 10.13.0 intraop layout: the fold line and lane-name tags, the lane rules, the lane-mark count.
+  "#0b1119": "#f1f5f9",
+  "#141c26": "#e2e8f0",
+  "#c7d2fe": "#4338ca",
   "#0f1828": "#f1f5f9",
   "#0f1a2e": "#e8edf7",
   "#0f2a1a": "#f1f5f9",

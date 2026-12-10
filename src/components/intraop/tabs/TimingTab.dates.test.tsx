@@ -87,6 +87,14 @@ describe("the date beside the start and end of surgery on the PWA", () => {
     expect(has(tree, "intraop-end-asked")).toBe(true)
   })
 
+  it("a start that did not save is not locked: Start case is offered again", () => {
+    const { tree } = tab({ caseStartTime: "08:00", startRef: { current: null } })
+    expect(has(tree, "intraop-start-locked")).toBe(false)
+    expect(has(tree, "intraop-start-case")).toBe(true)
+    const saving = tab({ caseStartTime: "08:00", startRef: { current: null }, timingSaving: true })
+    expect(has(saving.tree, "intraop-start-locked")).toBe(true)
+  })
+
   it("shows a started case's start as a locked badge, with no way to change it", () => {
     const { tree } = tab({ caseStartTime: "08:00", startRef: { current: new Date("2026-10-16T05:00:00Z") } })
     expect(has(tree, "intraop-start-locked")).toBe(true)
@@ -160,7 +168,37 @@ describe("ending a running case from the Time tab", () => {
     const { tree, saveTiming, onEndCase } = running({ caseEndTime: "11:30" })
     pick(tree)
     expect(onEndCase).not.toHaveBeenCalled()
-    expect(saveTiming).toHaveBeenLastCalledWith({ endTime: "11:30" })
+    expect(saveTiming).toHaveBeenLastCalledWith({ endTime: "11:30", endDayOffset: 0 })
+  })
+
+  it("moves a planned end still ahead without asking why", () => {
+    const { tree, saveTiming } = running({ caseEndTime: "12:00", endedAtRef: { current: new Date("2026-10-16T08:30:00Z") } })
+    // Planned for 11:30; moved to 12:00 it saves at once, with no reasons.
+    pick(tree)
+    expect(saveTiming).toHaveBeenLastCalledWith({ endTime: "12:00", endDayOffset: 0 })
+    expect(has(tree, "end-correction-reasons")).toBe(false)
+  })
+
+  it("stepping a planned end back to a day that has come ends the case through End case", () => {
+    // Planned for 09:30 tomorrow; stepped back a day it is 09:30 today, which has passed.
+    const { tree, saveTiming, onEndCase } = running({ caseEndTime: "09:30", endedAtRef: { current: new Date("2026-10-17T06:30:00Z") } })
+    act(() => { arrows(tree, "intraop-end-day")[0]!.props.onPress() })
+    expect(onEndCase).toHaveBeenCalledWith({ dayKey: "2026-10-16", hhmm: "09:30" })
+    expect(saveTiming).not.toHaveBeenCalled()
+  })
+
+  it("the length shown for an end is the length saved: an end on the saved end's day", () => {
+    // Start 22:00 yesterday, saved end 01:00 today; the card on 23:30 shows 25 h 30 min and Confirm saves that same day.
+    const { tree, saveTiming } = tab({
+      caseStartTime: "22:00", startRef: { current: new Date("2026-10-15T19:00:00Z") },
+      caseEndTime: "23:30", endedAtRef: { current: new Date("2026-10-15T22:00:00Z") },
+    })
+    press(tree, "intraop-end-time")
+    expect(JSON.stringify(tree.root.find(node => node.props.testID === "intraop-end-duration").props.children)).toContain("25 h 30 min")
+    press(tree, "intraop-end-confirm")
+    const reason = tree.root.findAll(node => typeof node.props.testID === "string" && /^end-correction-(?!cancel|reasons)/.test(node.props.testID) && typeof node.props.onPress === "function")[0]!
+    act(() => { reason.props.onPress() })
+    expect(saveTiming).toHaveBeenLastCalledWith(expect.objectContaining({ endTime: "23:30", endDayOffset: 1 }))
   })
 
   it("the end card shows the length the chosen end gives, and an end at the start cannot be confirmed", () => {

@@ -116,6 +116,19 @@ describe("End case on the PWA", () => {
     view.saveTiming.mockResolvedValueOnce(false as never)
     await act(async () => { await view.get().finaliseCase([], "2026-10-29T06:30:00.000Z") })
     expect(dialogs.notify).toHaveBeenCalledWith("tfEndCase", "endCaseNotSaved")
+    // Still running, showing no end, so End case can be pressed again.
+    expect(view.get().caseEnded).toBe(false)
+    expect(view.setCaseEndTime).toHaveBeenLastCalledWith("")
+    await act(async () => { await view.get().openEndCase() })
+    expect(view.get().endCaseOpen).toBe(true)
+  })
+
+  it("opens a case whose planned end is still ahead as running, not ended", async () => {
+    const view = harness()
+    act(() => { view.get().restoreEndedCase(new Date(Date.now() + 60 * 60_000), false) })
+    expect(view.get().caseEnded).toBe(false)
+    act(() => { view.get().restoreEndedCase(new Date(Date.now() - 60 * 60_000), false) })
+    expect(view.get().caseEnded).toBe(true)
   })
 
   it("asks first about incomplete sections, and opens the sheet only on Continue", async () => {

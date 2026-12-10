@@ -229,6 +229,8 @@ export function useIntraopCaseLifecycle({
 
   /** Opened after it ended: shown as ended, with Resume where allowed (9.12.1). */
   function restoreEndedCase(endedAt: Date, autoEnded: boolean) {
+    // A planned end still ahead (set on the Time tab): the case is running; End case and the Time tab end it.
+    if (endedAt.getTime() > serverNow().getTime() + 60_000) return
     const next = buildReopenedEndedState(endedAt, autoEnded, serverNow().getTime())
     caseEndedAtRef.current = endedAt
     timeline.endedAtRef.current = endedAt
@@ -263,7 +265,15 @@ export function useIntraopCaseLifecycle({
       endTimeNextDay: nextDay,
     })
     // Refused (the server keeps an end it already has): say so, rather than show an ended case whose stops fall after the saved end.
-    if (saved === false) notify(tc("tfEndCase"), tc("endCaseNotSaved"))
+    // The case stays running, with the end it showed before, so End case can be pressed again.
+    if (saved === false) {
+      const before = timeline.endedAtRef.current
+      const beforeEnd = before && zone ? buildIntraopEndTiming(before, zone)?.endTime ?? "" : ""
+      setCaseEndTime(beforeEnd)
+      setCaseEndNextDay(!!startTime && !!beforeEnd && beforeEnd < startTime)
+      notify(tc("tfEndCase"), tc("endCaseNotSaved"))
+      return
+    }
     // From here the chart is read at the end: continued items stop growing.
     timeline.endedAtRef.current = next.endedAt
     timeline.resyncActiveRef.current()

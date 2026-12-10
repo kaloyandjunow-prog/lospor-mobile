@@ -66,6 +66,12 @@ export function useIntraopSectionSaves({
 
   async function saveTiming(overrides: IntraopTimingOverrides = {}) {
     setTimingSaving(true)
+    const endBefore = endedAtRef?.current ?? null
+    const refused = () => {
+      if (endedAtRef) endedAtRef.current = endBefore
+      setFieldSaveError("timing")
+      return false
+    }
     setFieldSaveError(error => error === "timing" ? null : error)
     try {
       const zone = clinicalTimeZone(isValidTimeZone(overrides.timezone) ? overrides.timezone : caseTimezone)
@@ -99,16 +105,14 @@ export function useIntraopSectionSaves({
         startedAt: startRef.current?.toISOString(),
         timezone: zone,
       }, enriched))
-      // Refused by the server (a changed end without a reason, ...): not saved.
-      if (outcome && typeof outcome === "object" && (outcome as { result?: unknown }).result === "blocked") {
-        setFieldSaveError("timing")
-        return false
-      }
+      // Refused by the server (a changed end without a reason, ...), or no outcome at all (a watching screen, a save that
+      // threw): not saved. Queued offline is saved: it goes when the connection is back.
+      if (outcome === undefined) return refused()
+      if (outcome && typeof outcome === "object" && (outcome as { result?: unknown }).result === "blocked") return refused()
       if (enriched.startedAt) startRef.current = new Date(enriched.startedAt)
       return true
     } catch {
-      setFieldSaveError("timing")
-      return false
+      return refused()
     } finally {
       setTimingSaving(false)
     }

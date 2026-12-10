@@ -1,6 +1,7 @@
 import { View, Text, TouchableOpacity } from "react-native"
 import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { serverNow } from "@/lib/server-clock"
+import { colors } from "@/theme/colors"
 import { endThatHasCome } from "@/lib/intraop-running-end"
 import { useState, type ReactNode, type RefObject } from "react"
 import {
@@ -97,12 +98,16 @@ export function TimingTab({
   const saveEnd = (overrides: IntraopTimingOverrides) => {
     const ended = endedAtRef?.current
     const start = startRef.current
-    if (!ended || !start || !zone || !overrides.endTime) { saveTiming(overrides); return }
+    // Only an end that has come is corrected with a reason; a planned end still ahead just moves (as the server takes it).
+    if (!ended || !start || !zone || !overrides.endTime || ended.getTime() > serverNow().getTime()) { saveTiming(overrides); return }
     const offset = overrides.endDayOffset ?? defaultEndDayOffset(start, overrides.endTime, zone)
     const next = endInstantForWallClock(start, overrides.endTime, zone, offset)
     if (!next || next.getTime() === ended.getTime()) { saveTiming(overrides); return }
     setPendingEnd(overrides)
   }
+  // The start is locked once saved; while it saves, the time just chosen is shown locked. One that failed to save is
+  // entered again from Start case.
+  const startLocked = !!startRef.current || (!!caseStartTime && timingSaving)
   // Started and not yet ended (a planned end still ahead counts as running).
   const running = !!startRef.current && !(endedAtRef?.current && endedAtRef.current.getTime() <= serverNow().getTime() + 60_000)
   /** An end time given while the case runs: one that has come ends the case through the sheet; one still ahead is a planned end. */
@@ -155,12 +160,21 @@ export function TimingTab({
     if ((offset > 0) !== caseEndNextDay) setCaseEndNextDay(() => offset > 0)
     saveEnd({ endTime: nowHHMM, endDayOffset: offset })
   }
+  // The day an end typed in the card falls on: a saved end keeps its day, a first end follows the start (the next day
+  // when its clock time is earlier). The card's length and Confirm both use it, so what is shown is what is saved.
+  const endDayOffsetFor = (hhmm: string): number | null => {
+    const start = startRef.current
+    if (!start || !zone) return null
+    return startKey && endKey ? daysBetweenDateKeys(startKey, endKey) ?? 0 : defaultEndDayOffset(start, hhmm, zone)
+  }
   const endAt = () => {
     const hhmm = formatClockTime(wheel)
     closeCard()
     if (endRunningCase(hhmm)) return
+    const offset = endDayOffsetFor(hhmm)
     setCaseEndTime(hhmm)
-    saveEnd({ endTime: hhmm })
+    if (offset != null && (offset > 0) !== caseEndNextDay) setCaseEndNextDay(() => offset > 0)
+    saveEnd(offset == null ? { endTime: hhmm } : { endTime: hhmm, endDayOffset: offset })
   }
   // The length the wheel's end would give, and whether it is no end at all (at or before the start).
   const endPreview = (() => {
@@ -170,8 +184,7 @@ export function TimingTab({
     // On a running case, a time that has come ends it then, whatever day a planned end was on.
     const come = running ? endThatHasCome(start, hhmm, zone, serverNow()) : null
     if (come) return come
-    const offset = startKey && endKey ? daysBetweenDateKeys(startKey, endKey) ?? 0 : defaultEndDayOffset(start, hhmm, zone)
-    return endInstantForWallClock(start, hhmm, zone, offset)
+    return endInstantForWallClock(start, hhmm, zone, endDayOffsetFor(hhmm) ?? 0)
   })()
   const endPreviewLabel = endPreview && startRef.current ? formatCaseDuration(endPreview.getTime() - startRef.current.getTime()) : null
   const endAtStart = !!endPreview && !!startRef.current && endPreview.getTime() <= startRef.current.getTime()
@@ -190,14 +203,14 @@ export function TimingTab({
       <TouchableOpacity testID={testID} accessibilityRole="button" onPress={onPress}
         style={{ alignSelf: "flex-start", justifyContent: "center", minHeight: 44, paddingHorizontal: 16, borderRadius: 999,
           borderWidth: 2, borderColor: colour, backgroundColor: filled ? colour : "transparent" }}>
-        <Text style={{ color: filled ? shade("#ffffff") : colour, fontSize: 14, fontWeight: "800", fontVariant: ["tabular-nums"] }}>{label}</Text>
+        <Text style={{ color: filled ? colors.onAccent : colour, fontSize: 14, fontWeight: "800", fontVariant: ["tabular-nums"] }}>{label}</Text>
       </TouchableOpacity>
     )
   }
   const button = (label: string, colour: string, onPress: () => void, testID: string, disabled = false) => (
     <TouchableOpacity testID={testID} accessibilityRole="button" disabled={disabled} onPress={onPress}
       style={{ minHeight: 48, borderRadius: 12, backgroundColor: colour, alignItems: "center", justifyContent: "center", opacity: disabled ? 0.4 : 1 }}>
-      <Text style={{ color: shade("#ffffff"), fontSize: 15, fontWeight: "800" }}>{label}</Text>
+      <Text style={{ color: colors.onAccent, fontSize: 15, fontWeight: "800" }}>{label}</Text>
     </TouchableOpacity>
   )
   const cardBox = (tone: "start" | "end", testID: string, children: ReactNode) => (
@@ -216,16 +229,16 @@ export function TimingTab({
 
       {/* START CASE: one button; the time is chosen in the card it opens */}
       <View style={{ marginBottom: 18 }}>
-        {startRef.current || caseStartTime ? (
+        {startLocked ? (
           <View testID="intraop-start-locked" style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44,
             paddingHorizontal: 16, borderRadius: 999, borderWidth: 2, borderColor: shade("#3b82f6"), backgroundColor: shade("#3b82f6") }}>
-            <Text style={{ color: shade("#ffffff"), fontSize: 14, fontWeight: "800", fontVariant: ["tabular-nums"] }}>
+            <Text style={{ color: colors.onAccent, fontSize: 14, fontWeight: "800", fontVariant: ["tabular-nums"] }}>
               {tc("timingStartCase")} · {startKey ? `${formatDay(startKey)} · ` : ""}{caseStartTime}
             </Text>
-            <Text style={{ color: shade("#ffffff"), opacity: 0.7, fontSize: 12, fontWeight: "600" }}>{tc("timingLocked")}</Text>
+            <Text style={{ color: colors.onAccent, opacity: 0.7, fontSize: 12, fontWeight: "600" }}>{tc("timingLocked")}</Text>
           </View>
         ) : pill(tc("timingStartCase"), "start", false, () => openCard("start", nowHHMM), "intraop-start-case")}
-        {!startRef.current && !caseStartTime && card === "start" ? cardBox("start", "intraop-start-popover", <>
+        {!startLocked && card === "start" ? cardBox("start", "intraop-start-popover", <>
           {button(tc("timingStartNow"), shade("#3b82f6"), startNow, "intraop-start-now")}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <Text style={{ color: shade("#94a3b8"), fontSize: 13, fontWeight: "700" }}>{tc("timingStartAt")}</Text>
@@ -246,6 +259,7 @@ export function TimingTab({
               onChange={key => {
                 const offset = startKey ? daysBetweenDateKeys(startKey, key) : null
                 if (offset == null || offset < 0 || !caseEndTime) return
+                if (endRunningCase(caseEndTime, offset)) return
                 setCaseEndNextDay(() => offset > 0)
                 saveEnd({ endTime: caseEndTime, endDayOffset: offset })
               }}
@@ -261,7 +275,7 @@ export function TimingTab({
           {caseEndTime
             ? pill(`${tc("timingEndCase")} · ${caseEndTime}`, "end", true, () => openCard("end", caseEndTime), "intraop-end-time")
             // A case is started before it is ended: an end saved first hid Start case and left no way to set it.
-            : startRef.current || caseStartTime ? pill(tc("timingEndCase"), "end", false, () => openCard("end", nowHHMM), "intraop-end-case") : null}
+            : startRef.current ? pill(tc("timingEndCase"), "end", false, () => openCard("end", nowHHMM), "intraop-end-case") : null}
         </View>
         {card === "end" ? cardBox("end", "intraop-end-popover", <>
           {!caseEndTime ? button(tc("timingEndNow"), shade("#ef4444"), endNow, "intraop-end-now") : null}

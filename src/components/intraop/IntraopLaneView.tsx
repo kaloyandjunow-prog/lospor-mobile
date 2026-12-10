@@ -84,16 +84,20 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
   const colWRef = useRef(colW)
   colWRef.current = colW
   // Where the content rests, kept here rather than read back from the animation.
+  const awayRef = useRef(false)
   const settle = useRef((value: number) => {
     current.current = value
-    setAway(Math.abs(value - limits.current.initial) > colWRef.current)
+    awayRef.current = Math.abs(value - limits.current.initial) > colWRef.current
+    setAway(awayRef.current)
   }).current
   const glide = useRef((to: number, duration: number) => {
     Animated.timing(offset, { toValue: to, duration, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start()
     settle(to)
   }).current
-  // The screen or the chart changed size: start again from now.
-  useEffect(() => { offset.setValue(initial); settle(initial) }, [initial, offset, settle])
+  // The screen changed size: start again from now.
+  useEffect(() => { offset.setValue(limits.current.initial); settle(limits.current.initial) }, [size.width, size.height, offset, settle])
+  // Now moved on (a new five-minute column): followed only while the view is at now, never while earlier lanes are read.
+  useEffect(() => { if (awayRef.current) return; offset.setValue(initial); settle(initial) }, [initial, offset, settle])
   const pan = useMemo(() => {
     let start = 0
     const along = (g: { dx: number; dy: number }) => limits.current.turned ? g.dy : g.dx

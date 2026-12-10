@@ -29,6 +29,8 @@ export const darkColors = {
   danger: "#EF4444",
   warning: "#FBBF24",
   success: "#22C55E",
+  /** Text on a saturated fill (a filled button): white in both themes. */
+  onAccent: "#FFFFFF",
 } as const
 
 export const lightColors = {
@@ -62,6 +64,7 @@ export const lightColors = {
   danger: "#DC2626",
   warning: "#B45309",
   success: "#16A34A",
+  onAccent: "#FFFFFF",
 } as const
 
 export type ColorScheme = "dark" | "light"
