@@ -65,6 +65,14 @@ describe("the date beside the start and end of surgery on the PWA", () => {
     expect(has(tree, "intraop-start-popover")).toBe(false)
   })
 
+  it("offers End case only once the case is started, so an end can never hide Start case", () => {
+    const { tree } = tab({})
+    expect(has(tree, "intraop-start-case")).toBe(true)
+    expect(has(tree, "intraop-end-case")).toBe(false)
+    const started = tab({ caseStartTime: "08:00", startRef: { current: new Date("2026-10-16T05:00:00Z") } })
+    expect(has(started.tree, "intraop-end-case")).toBe(true)
+  })
+
   it("a start 12 hours back or more opens the end card and asks whether the case has ended", () => {
     const { tree } = tab({})
     press(tree, "intraop-start-case")

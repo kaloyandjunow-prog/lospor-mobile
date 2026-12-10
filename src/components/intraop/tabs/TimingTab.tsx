@@ -257,7 +257,8 @@ export function TimingTab({
           ) : null}
           {caseEndTime
             ? pill(`${tc("timingEndCase")} · ${caseEndTime}`, "end", true, () => openCard("end", caseEndTime), "intraop-end-time")
-            : pill(tc("timingEndCase"), "end", false, () => openCard("end", nowHHMM), "intraop-end-case")}
+            // A case is started before it is ended: an end saved first hid Start case and left no way to set it.
+            : startRef.current || caseStartTime ? pill(tc("timingEndCase"), "end", false, () => openCard("end", nowHHMM), "intraop-end-case") : null}
         </View>
         {card === "end" ? cardBox("end", "intraop-end-popover", <>
           {!caseEndTime ? button(tc("timingEndNow"), shade("#ef4444"), endNow, "intraop-end-now") : null}
