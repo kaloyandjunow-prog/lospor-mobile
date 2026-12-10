@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Pressable, ScrollView, Text, useWindowDimensions, View, type ViewInstance, type ScrollViewInstance } from "react-native"
+import { Pressable, ScrollView, Text, useWindowDimensions, View, type LayoutRectangle, type ViewInstance, type ScrollViewInstance } from "react-native"
 import { AppModal as Modal } from "@/components/AppModal"
 import { hapticConfirm, hapticKey, hapticTick } from "@/lib/haptic"
 import { resolveNumberEntry, type ClinicalNumberChange } from "@/lib/clinical-number-entry"
@@ -31,12 +31,7 @@ const WHEEL_VISIBLE_ROWS = 5
 const WHEEL_HEIGHT = WHEEL_ROW_HEIGHT * WHEEL_VISIBLE_ROWS + 12
 const KEYPAD_HEIGHT = 336
 
-type AnchorRect = {
-  x: number
-  y: number
-  width: number
-  height: number
-}
+type AnchorRect = LayoutRectangle
 
 export function ClinicalNumberInput({
   label,

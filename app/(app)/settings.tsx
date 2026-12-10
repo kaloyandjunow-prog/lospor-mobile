@@ -19,7 +19,6 @@ import { SettingsMainView } from "@/components/settings/SettingsMainView"
 import { SettingsCategoryView, type SettingsCategory } from "@/components/settings/SettingsCategoryView"
 import type { DiagState } from "@/components/settings/DiagnosticsCard"
 import type { ProfileData } from "@/components/settings/types"
-import { useBackLayer } from "@/lib/back-layers"
 
 export default function SettingsScreen() {
   const { logout } = useAuth()
@@ -27,8 +26,6 @@ export default function SettingsScreen() {
 
   // Which panel is showing: the list, or one section on its own page (10.10)
   const [view, setView] = useState<"main" | SettingsCategory>("main")
-  // Back from a category returns to the main menu, not to the previous screen (10.13.0).
-  useBackLayer(view !== "main", () => setView("main"))
 
   // -- Profile ------------------------------------------------------------------
   const [profile, setProfile]             = useState<ProfileData | null>(null)

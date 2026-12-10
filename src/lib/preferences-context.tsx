@@ -9,7 +9,7 @@ import React, {
 } from "react"
 import * as SecureStore from "expo-secure-store"
 import { Platform } from "react-native"
-import { LEGACY_LANGUAGE_KEY, POSTOP_LAYOUT_KEY, PREOP_LAYOUT_KEY, PRE_AUTH_LANGUAGE_KEY, THEME_KEY, loadStoredAppearance } from "@/lib/preferences-storage"
+import { LEGACY_LANGUAGE_KEY, POSTOP_LAYOUT_KEY, PREOP_LAYOUT_KEY, PRE_AUTH_LANGUAGE_KEY, loadStoredAppearance } from "@/lib/preferences-storage"
 import { applyUiScale, loadUiScale } from "@/lib/ui-scale"
 import { setColorScheme, type ColorScheme } from "@/theme/colors"
 import { ThemeSchemeContext } from "@/theme/theme-context"
@@ -44,10 +44,7 @@ import { setBulgarianNameSwitches } from "@lospor/core/display"
 export type { AppLanguage } from "@/i18n/locale"
 export type { HeightUnit, WeightUnit, TemperatureUnit, Etco2Unit, CvpUnit } from "./preferences-context-types"
 import type { ClinicalStringsMap, PreferencesContextValue, TranslationKey } from "./preferences-context-types"
-import { onAccountTheme } from "@/lib/account-display"
-import { setIntraopLayout as showIntraopLayout } from "@/lib/intraop-layout"
-import { saveUiScale } from "@/lib/ui-scale"
-import { REMINDERS_KEY, VITALS_INTERVAL_KEY } from "@/lib/use-case-reminders-keys"
+import { accountDisplayContext, onAccountTheme } from "@/lib/account-display"
 
 
 export type { ClinicalStringKey, TranslationKey }
@@ -275,15 +272,7 @@ export function PreferencesProvider({
     }
   }, [syncAuthenticatedLanguage])
 
-  // The account's theme, when the server answers (10.13.0).
-  useEffect(() => onAccountTheme(value => { setThemeState(value); setColorScheme(value) }), [])
-
-  const setTheme = useCallback(async (value: ColorScheme) => {
-    setThemeState(value)
-    setColorScheme(value)
-    await SecureStore.setItemAsync(THEME_KEY, value)
-    await patchClinical({ theme: value })
-  }, [patchClinical])
+  useEffect(() => onAccountTheme(value => { setThemeState(value); setColorScheme(value) }), []) // the account's theme (10.13.0)
 
   const setPreopLayout = useCallback(async (value: "sections" | "scroll") => {
     setPreopLayoutState(value)
@@ -326,15 +315,12 @@ export function PreferencesProvider({
     eventsScreen: clinicalPreferences.eventsScreen ?? "smart",
     fluidsScreen: clinicalPreferences.fluidsScreen ?? "smart",
     eventLogScreen: clinicalPreferences.eventLogScreen ?? "smart",
-    caseReminders: clinicalPreferences.caseReminders ?? false,
-    vitalsReminderMinutes: clinicalPreferences.vitalsReminderMinutes ?? 5,
     localeReady,
     clinicalPreferencesReady,
     setLanguage,
     selectLoginLanguage,
     explicitLoginLanguage,
     completeLoginLocaleSync,
-    setTheme,
     setPreopLayout,
     setPostopLayout,
     setHeightUnit: unit => patchClinical({ units: { height: unit } }),
@@ -365,16 +351,7 @@ export function PreferencesProvider({
     setEventsScreen: eventsScreen => patchClinical({ eventsScreen }),
     setFluidsScreen: fluidsScreen => patchClinical({ fluidsScreen }),
     setEventLogScreen: eventLogScreen => patchClinical({ eventLogScreen }),
-    setUiScale: async percent => { await patchClinical({ uiScale: await saveUiScale(percent) }) },
-    setIntraopLayout: async intraopLayout => { await showIntraopLayout(intraopLayout); await patchClinical({ intraopLayout }) },
-    setCaseReminders: async caseReminders => {
-      await SecureStore.setItemAsync(REMINDERS_KEY, caseReminders ? "on" : "off").catch(() => {})
-      await patchClinical({ caseReminders })
-    },
-    setVitalsReminderMinutes: async vitalsReminderMinutes => {
-      await SecureStore.setItemAsync(VITALS_INTERVAL_KEY, String(vitalsReminderMinutes)).catch(() => {})
-      await patchClinical({ vitalsReminderMinutes })
-    },
+    ...accountDisplayContext(clinicalPreferences, patchClinical, value => { setThemeState(value); setColorScheme(value) }),
     t: key => STRINGS[language][key] ?? STRINGS.en[key],
     tc: key =>
       (CLINICAL_STRINGS[language] as ClinicalStringsMap)[key]
@@ -389,7 +366,6 @@ export function PreferencesProvider({
     localeReady,
     patchClinical,
     preopLayout,
-    setTheme,
     postopLayout,
     selectLoginLanguage,
     setLanguage,

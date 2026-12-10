@@ -74,3 +74,33 @@ export async function applyAccountDisplay(settings: AccountDisplay): Promise<voi
   }
   await Promise.all(tasks)
 }
+
+/**
+ * What the preferences context gives for these settings (10.13.0): the reminder values, and setters that show a change on
+ * this device at once (`showTheme` for the theme) and save it to the account through `patch`.
+ */
+export function accountDisplayContext(
+  preferences: ClinicalPreferences,
+  patch: (value: ClinicalPreferencesPatch) => Promise<void>,
+  showTheme: (theme: AccountDisplay["theme"]) => void,
+) {
+  return {
+    caseReminders: preferences.caseReminders ?? false,
+    vitalsReminderMinutes: preferences.vitalsReminderMinutes ?? 5,
+    setTheme: async (theme: AccountDisplay["theme"]) => {
+      showTheme(theme)
+      await SecureStore.setItemAsync(THEME_KEY, theme)
+      await patch({ theme })
+    },
+    setUiScale: async (percent: number) => { await patch({ uiScale: await saveUiScale(percent) }) },
+    setIntraopLayout: async (intraopLayout: AccountDisplay["intraopLayout"]) => { await setIntraopLayout(intraopLayout); await patch({ intraopLayout }) },
+    setCaseReminders: async (caseReminders: boolean) => {
+      await SecureStore.setItemAsync(REMINDERS_KEY, caseReminders ? "on" : "off").catch(() => {})
+      await patch({ caseReminders })
+    },
+    setVitalsReminderMinutes: async (vitalsReminderMinutes: AccountDisplay["vitalsReminderMinutes"]) => {
+      await SecureStore.setItemAsync(VITALS_INTERVAL_KEY, String(vitalsReminderMinutes)).catch(() => {})
+      await patch({ vitalsReminderMinutes })
+    },
+  }
+}

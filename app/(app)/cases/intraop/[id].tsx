@@ -367,8 +367,7 @@ export default function IntraopLiveScreen() {
     activeAgents, activeGas, activeInfusions, activeFluids,
     timeline: { caseId: id ?? null, log, logRef, syncLog, removeEvent, labelOf: ev => eventLabel(ev).text, endedAtRef, resyncActiveRef, vitals: vitalQuestionContext, suggestions: suggestionContext, onEventPatch: useEventStatePatch(setTechniques, setTechniqueSides) },
     stopAgent, stopGasSettings, stopInfusion, stopFluidDirect,
-    caseLoaded,
-    getReadinessInput: () => intraopReadinessInput({
+    caseLoaded, getReadinessInput: () => intraopReadinessInput({
       startRef, caseStartTime, techniques, awDevices, awVentModes, positions, vascularAccesses, monitoring, timetable, log, selectedComplications, complicationsNotes,
     }),
   })
