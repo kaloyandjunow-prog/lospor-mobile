@@ -3,18 +3,23 @@ import { Text, TouchableOpacity, View } from "react-native"
 import { usePreferences } from "@/lib/preferences-context"
 import { VitalStepper } from "@/components/VitalStepper"
 import { colors } from "@/theme/colors"
-import { loadUiScale, saveUiScale, uiScaleSupported, UI_SCALE_DEFAULT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_STEP } from "@/lib/ui-scale"
+import { loadUiScale, uiScaleSupported, UI_SCALE_DEFAULT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_STEP } from "@/lib/ui-scale"
 
 /**
  * Display size (10.0.0): a slider with - and +, on the web build. The phone
  * app follows the operating system's text size, so it shows nothing.
  */
 export function UiScaleRow() {
-  const { t } = usePreferences()
+  // Saved to the account (10.13.0): the same size on every device the clinician signs in on.
+  const { t, setUiScale } = usePreferences()
   const [scale, setScale] = useState(UI_SCALE_DEFAULT)
   useEffect(() => { void loadUiScale().then(setScale) }, [])
   if (!uiScaleSupported) return null
-  const change = (next: number | null) => { void saveUiScale(next ?? UI_SCALE_DEFAULT).then(setScale) }
+  const change = (next: number | null) => {
+    const value = next ?? UI_SCALE_DEFAULT
+    setScale(value)
+    void setUiScale(value)
+  }
   return (
     <View testID="ui-scale-row" style={{ paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>

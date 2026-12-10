@@ -4,7 +4,7 @@ import { useRouter, type Href } from "expo-router"
 import { useAuth } from "@/lib/auth-context"
 import { legalDocumentUrl } from "@/lib/legal-links"
 import { notify } from "@/lib/notify"
-import { setIntraopLayout, useIntraopLayout } from "@/lib/intraop-layout"
+import { useIntraopLayout } from "@/lib/intraop-layout"
 import { usePreferences } from "@/lib/preferences-context"
 import { Card, SettingsRow } from "@/components/ui"
 import { colors } from "@/theme/colors"
@@ -21,7 +21,7 @@ export function SectionIntro({ text }: { text: string }) {
 
 /** Appearance (the web's: theme, language, the energy knob, size on this device, Bulgarian names; the intraop layout on this device). */
 export function AppearanceSettings() {
-  const { t, language, setLanguage, theme, setTheme } = usePreferences()
+  const { t, language, setLanguage, theme, setTheme, setIntraopLayout: setAccountIntraopLayout } = usePreferences()
   const intraopLayout = useIntraopLayout()
   return (
     <>
@@ -33,7 +33,7 @@ export function AppearanceSettings() {
         <UiScaleRow />
         {/* 10.13.0: how this device draws the intraop timetable; the classic layout stays, and is the default. */}
         <SettingsRow label={t("intraopLayout")} subtitle={intraopLayout === "calm" ? t("intraopLayoutCalm") : t("intraopLayoutClassic")}
-          onPress={() => { void setIntraopLayout(intraopLayout === "calm" ? "classic" : "calm") }} last />
+          onPress={() => { void setAccountIntraopLayout(intraopLayout === "calm" ? "classic" : "calm") }} last />
       </Card>
       <View style={{ height: 12 }} />
       <EnergyKnobSkinCard />

@@ -4,9 +4,8 @@ import { ensurePermission, scheduleRepeating, cancelReminder, type ReminderHandl
 import { usePreferences } from "./preferences-context"
 import { formatMessage } from "@/i18n/locale"
 
-export const REMINDERS_KEY = "notif_case_reminders"
-export const VITALS_INTERVAL_KEY = "notif_vitals_interval_min"
-export const DEFAULT_INTERVAL_MIN = 5
+import { DEFAULT_INTERVAL_MIN, REMINDERS_KEY, VITALS_INTERVAL_KEY } from "./use-case-reminders-keys"
+export { DEFAULT_INTERVAL_MIN, REMINDERS_KEY, VITALS_INTERVAL_KEY }
 
 // Manages the "record vitals" reminder for an active case. Reschedules whenever
 // the case becomes active / the interval changes, and exposes noteVitals() so the
