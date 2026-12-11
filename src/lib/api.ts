@@ -5,6 +5,7 @@ import { Platform } from "react-native"
 import type { AppLanguage } from "@/i18n/locale"
 import type { LegalAcceptanceReference } from "@/lib/legal-documents"
 import { LOSPOR_MOBILE_CLIENT_VERSION } from "./client-version"
+import { tabletHeaders } from "./tablet-secret"
 import {
   loginRequestIdentifier,
   type LoginCredential,
@@ -349,6 +350,8 @@ export async function login(
           "X-LOSPOR-Client": "pwa",
           "X-LOSPOR-Client-Version": LOSPOR_MOBILE_CLIENT_VERSION,
         } : {}),
+        // On a registered tablet the password sign-in also makes this person one of its quick-login names.
+        ...await tabletHeaders(),
       },
       body: JSON.stringify({
         ...loginRequestIdentifier(credential),
@@ -507,6 +510,28 @@ export async function confirmPasswordReset(token: string, password: string): Pro
     const body = await res.json().catch(() => ({}))
     throw new Error(serverMessage(body.error ?? "Password reset failed."))
   }
+}
+
+/**
+ * End the session the way an expiry does (quick-login idle sign-out on a registered tablet, 2026-12-11): the server
+ * revokes it, this device forgets it, and the login screen shows. Unlike logout(), the person's offline clinical
+ * data stays, so an edit not yet sent is still there, and still theirs, when they sign in again.
+ */
+export async function endSessionKeepingLocalData(): Promise<void> {
+  try {
+    if (IS_WEB_SESSION) {
+      await fetch(apiUrl("/api/auth/session"), {
+        method: "DELETE",
+        credentials: "same-origin",
+        headers: { Accept: "application/json", "X-LOSPOR-Client": "pwa", "X-LOSPOR-Client-Version": LOSPOR_MOBILE_CLIENT_VERSION },
+      })
+    } else {
+      const token = await getToken()
+      if (token) await fetch(apiUrl("/api/auth/logout"), { method: "POST", headers: { Authorization: `Bearer ${token}` } })
+    }
+  } catch { /* offline: the token is cleared below and the server session ends at its own expiry */ }
+  authExpiredFiredAt = 0
+  await handleUnauthorized()
 }
 
 export async function logout(): Promise<void> {

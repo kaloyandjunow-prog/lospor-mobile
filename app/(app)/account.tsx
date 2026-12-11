@@ -4,6 +4,7 @@ import { Stack, useRouter } from "expo-router"
 
 import { AppHeader } from "@/components/AppHeader"
 import { AccountPasswordCard } from "@/components/account/AccountPasswordCard"
+import { AccountPinCard } from "@/components/account/AccountPinCard"
 import { AccountSessionsCard } from "@/components/account/AccountSessionsCard"
 import { Card, Field, PrimaryButton, StyledInput } from "@/components/ui"
 import { usePreferences } from "@/lib/preferences-context"
@@ -163,6 +164,8 @@ export default function AccountScreen() {
         ) : null}
         {/* Password and devices (10.10, as on the web): each loads and saves on its own. */}
         {!loading && profile ? <AccountPasswordCard t={t} /> : null}
+        {/* Quick-login PIN (2026-12-11): shown only where the hospital switched quick login on. */}
+        {!loading && profile ? <AccountPinCard t={t} language={language === "bg" ? "bg" : "en"} /> : null}
         {!loading && profile ? <AccountSessionsCard t={t} language={language} /> : null}
         {loading || profile ? null : (
           <Card>
