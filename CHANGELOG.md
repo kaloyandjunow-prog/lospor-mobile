@@ -1,5 +1,26 @@
 # Changelog - LOSPOR Mobile
 
+## [10.14.0] - 2026-12-11
+
+Released with Core 10.14.0, API 10.14.0 and Web 10.14.0.
+
+### Added
+
+- **Nil by mouth for adults and emergencies**, as on the web: a planned case gets a fasting order (ASA/ESAIC for adults,
+  APAGBI for children, or the hospital's own hours); an emergency records the last intakes on the time wheel, or
+  "Неизвестно". **"Фактори с повишен риск за аспирация"** is a list read from the diagnoses, comorbidities, home medications
+  and the pregnancy answer, with nothing to tick; any factor, an emergency or an unknown intake shows "Пълен стомах – RSI".
+- **Intraop, Equipment tab:** the full-stomach warning, an emergency's last intakes (red when not yet fasted at the start of
+  surgery) and an adult's order as clock times.
+- **The preop summary** shows the fasting order, the emergency record, the warning and the ward instructions, led by the
+  fasting order, as on the printout.
+- **"Действия със случая" on the preop summary:** edit, print, hand over, operating theatre, planned date, nurses, team and
+  cancelling the procedure (or undoing it). Start intraop stays on the screen; a cancelled case no longer offers it.
+
+### Changed
+
+- The cancel item in the summary menu says "Отменена процедура", as on the web and the dashboard.
+
 ## [10.13.1] - 2026-12-11
 
 Tests only; the app is the same as 10.13.0.
