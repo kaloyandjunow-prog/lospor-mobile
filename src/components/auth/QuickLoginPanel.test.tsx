@@ -57,3 +57,12 @@ describe("quick login panel", () => {
     expect(onUsePassword).toHaveBeenCalledWith()
   })
 })
+
+describe("tries left, in Bulgarian", () => {
+  it("uses the singular for the last try", async () => {
+    const { quickLoginErrorText } = await import("@/lib/quick-login")
+    expect(quickLoginErrorText(new QuickLoginError("WRONG_PIN", 1), "bg")).toBe("Грешен ПИН код. Остава 1 опит.")
+    expect(quickLoginErrorText(new QuickLoginError("WRONG_PIN", 3), "bg")).toBe("Грешен ПИН код. Остават 3 опита.")
+    expect(quickLoginErrorText(new QuickLoginError("WRONG_PIN", 1), "en")).toBe("Wrong PIN. 1 try left.")
+  })
+})

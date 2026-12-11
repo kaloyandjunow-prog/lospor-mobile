@@ -97,7 +97,7 @@ export function quickLoginErrorText(error: QuickLoginError, language: "bg" | "en
   if (error.failure === "TOO_MANY") return language === "bg" ? "Твърде много опити. Опитайте след малко." : "Too many attempts. Try again shortly."
   const text = QUICK_LOGIN_FAILURE_TEXT[error.failure][language]
   if (error.failure === "WRONG_PIN" && error.attemptsLeft !== undefined) {
-    return language === "bg" ? `${text} Остават ${error.attemptsLeft} опита.` : `${text} ${error.attemptsLeft} ${error.attemptsLeft === 1 ? "try" : "tries"} left.`
+    return language === "bg" ? `${text} ${error.attemptsLeft === 1 ? "Остава 1 опит" : `Остават ${error.attemptsLeft} опита`}.` : `${text} ${error.attemptsLeft} ${error.attemptsLeft === 1 ? "try" : "tries"} left.`
   }
   return text
 }
