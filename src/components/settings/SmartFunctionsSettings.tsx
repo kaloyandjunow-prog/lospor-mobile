@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Text, View } from "react-native"
+import { View } from "react-native"
 import { resolveOptionPreferenceLabels } from "@lospor/core/option-contracts"
 import { FavouritePicker } from "@/components/SettingsPickers"
 import { BooleanSwitch, Card, SettingsRow } from "@/components/ui"
@@ -19,12 +19,12 @@ import { TechniqueScreenCard } from "./TechniqueScreenCard"
 import { VascularScreenCard } from "./VascularScreenCard"
 
 /**
- * Smart functions, in the web's order: the smart screens, the case sidebar, the vitals questions, the
+ * Smart functions, in the web's order: the smart screens, the vitals questions, the
  * automation groups, vitals autofill, and the favourite drugs and infusions (a server-side shortlist both apps edit).
  */
 export function SmartFunctionsSettings() {
   const {
-    t, caseSidebar,
+    t,
     autoFillVitalsPreferences, setAutoFillVitalsPreferences, vitalEpisodeAutoLog, setVitalEpisodeAutoLog,
     intraopFavouriteDrugs: favouriteDrugs, intraopFavouriteInfusions: favouriteInfusions,
     setIntraopFavouriteDrugs, setIntraopFavouriteInfusions,
@@ -68,8 +68,6 @@ export function SmartFunctionsSettings() {
         <EventsScreenCard compact />
         <FluidScreenCard compact />
         <EventLogScreenCard compact />
-        <SettingsRow label={t("caseSidebarLayout")} subtitle={caseSidebar ? t("caseSidebarEnabled") : t("caseSidebarDisabled")}
-          rightElement={<Text style={{ color: colors.textMuted, fontSize: 12 }}>{t("webOnly")}</Text>} last />
       </Card>
       <View style={{ height: 12 }} />
       <Card>
