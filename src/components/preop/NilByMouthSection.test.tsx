@@ -84,7 +84,7 @@ describe("nil by mouth on the PWA (10.14.0)", () => {
 
   it("says none were found, with no warning, for a planned case with a clean record", () => {
     const tree = mount()
-    expect(queryByText(tree, "None found in the record")).not.toBeNull()
+    expect(queryByText(tree, "No record of increased risk of aspiration of gastric contents")).not.toBeNull()
     expect(has(tree, "full-stomach")).toBe(false)
   })
 })
