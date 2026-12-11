@@ -1,3 +1,4 @@
+import { NilByMouthSection } from "@/components/preop/NilByMouthSection"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Animated, Easing, KeyboardAvoidingView, PanResponder, Platform, Text, TouchableOpacity, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native"
 import { hapticTick } from "@/lib/haptic"
@@ -73,7 +74,6 @@ import { AdultScoreBadges } from "@/components/preop/AdultScoreBadges"
 import {
   PediatricModeAgeFields,
   PediatricRiskAndCalculators,
-  PediatricFastingFields,
   PediatricVitalReferenceNote,
 } from "@/components/preop/PediatricPreopSections"
 
@@ -403,7 +403,7 @@ export default function NewCaseScreen() {
     ["CURRENT_MEDICATIONS", "meds"],
     ["LABS", "labs"],
     ["PLANNED_ANAESTHESIA", "planned"],
-    ["PEDIATRIC_FASTING", "fasting"],
+    [pediatricMode ? "PEDIATRIC_FASTING" : "ADULT_FASTING", "fasting"], // nil by mouth for both since 10.14.0
     ["WARD_ORDERS", "wardOrders"],
     ["MEDICATION_INSTRUCTIONS", "medInstructions"],
     ["PREMEDICATION", "premedication"],
@@ -1144,8 +1144,8 @@ export default function NewCaseScreen() {
               )} />
             </SectionCard>
 
-            <SectionCard title={tc("sectionFasting")} onLayout={(y) => { sectionY.current.fasting = y }} visible={pediatricMode && showSection("fasting")}>
-              <PediatricFastingFields control={control} setValue={setValue} language={language} />
+            <SectionCard title={tc("sectionFasting")} onLayout={(y) => { sectionY.current.fasting = y }} visible={showSection("fasting")}>
+              <NilByMouthSection control={control} setValue={setValue} language={language} population={pediatricMode ? "PEDIATRIC" : "ADULT"} hospitalHours={sectionConfig.fastingMinimumHours} />
             </SectionCard>
 
             <SectionCard title={tc("sectionWardOrders")} onLayout={(y) => { sectionY.current.wardOrders = y }} visible={showSection("wardOrders")}>
