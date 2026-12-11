@@ -1,14 +1,16 @@
 // Pure formatting helpers for the intraop timeline.
 import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { localTimeOf } from "@lospor/core/intraop-time"
+import { caseClockOf } from "./case-clock"
 
+/** On the case's clock (10.13.2), not the device's. */
 export function formatTs(ts: string): string {
-  const d = new Date(ts)
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+  return caseClockOf(new Date(ts))
 }
 
+/** On the case's clock (10.13.2), not the device's. */
 export function formatHHMM(date = new Date()): string {
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
+  return caseClockOf(date)
 }
 
 export function caseStartDateForHHMM(hhmm: string, now = new Date()): Date | null {

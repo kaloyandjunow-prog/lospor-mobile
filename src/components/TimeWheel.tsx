@@ -1,3 +1,5 @@
+import { caseClockParts } from "@/lib/case-clock"
+import { serverNow } from "@/lib/server-clock"
 import { useEffect, useRef, useState } from "react"
 import { Platform, Pressable, ScrollView, Text, TouchableOpacity, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native"
 import { AppModal as Modal } from "@/components/AppModal"
@@ -169,8 +171,7 @@ export function TimeWheelField({ value, placeholder, onCommit, labels, testID }:
   const [draft, setDraft] = useState({ hour: 0, minute: 0 })
   const start = () => {
     const match = /^(\d{1,2}):(\d{2})$/.exec(value)
-    const now = new Date()
-    setDraft(match ? { hour: Number(match[1]), minute: Number(match[2]) } : { hour: now.getHours(), minute: now.getMinutes() })
+    setDraft(match ? { hour: Number(match[1]), minute: Number(match[2]) } : caseClockParts(serverNow()))
     setOpen(true)
   }
   return (

@@ -1,7 +1,8 @@
+import { setActiveCaseZone } from "@/lib/case-clock"
 import type { SaveIntraopEvent } from "@/lib/intraop-stamp"
 import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { serverNow } from "@/lib/server-clock"
-import { useCallback, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
+import { useCallback, useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
 import { confirmAction, notify } from "@/lib/notify"
 import type { ActiveFluid, ActiveGasSettings, ActiveInfusion, LogEvent } from "@/lib/intraop-log-event"
 import { buildFinaliseCaseState, buildReopenedEndedState, buildResumeCaseState, endCaseOpeningBlockers } from "@/lib/intraop-case-lifecycle"
@@ -146,6 +147,9 @@ export function useIntraopCaseLifecycle({
   // The day the Start at sheet places its time on; null is today (a time ahead
   // of now then means yesterday). The Time tab has the same stepper.
   const [startAtDayKey, setStartAtDayKey] = useState<string | null>(null)
+  // Every time on this screen is read on the case's clock (10.13.2). Set while rendering, so the first rows already use it.
+  setActiveCaseZone(caseTimezone)
+  useEffect(() => () => setActiveCaseZone(null), [])
   const startAtZone = clinicalTimeZone(caseTimezone)
   const startAtTodayKey = (startAtZone && localDateKey(serverNow(), startAtZone)) ?? serverNow().toISOString().slice(0, 10)
   const [endCaseDecisions, setEndCaseDecisions] = useState<Record<string, "stop" | "continue">>({})

@@ -1,4 +1,5 @@
 import type { TimetableData } from "@/components/IntraopTimetable"
+import { caseClockOf } from "./case-clock"
 import { intraopClockSpanEnd } from "@lospor/core/intraop-commands"
 import { serverNow } from "@/lib/server-clock"
 import type { LogEvent } from "@/lib/intraop-log-event"
@@ -187,8 +188,9 @@ export function timeAtCol(startTs: Date, col: number): Date {
   return intraopInstantForColumn(startTs, col)
 }
 
+/** On the case's clock (10.13.2), not the device's. */
 export function formatDateHHMM(d: Date): string {
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+  return caseClockOf(d)
 }
 
 /**

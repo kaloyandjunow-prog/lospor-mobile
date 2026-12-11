@@ -1,3 +1,4 @@
+import { caseClockParts } from "@/lib/case-clock"
 import { useState } from "react"
 import { Text, TouchableOpacity } from "react-native"
 import { colors, useShade } from "@/theme/colors"
@@ -27,7 +28,7 @@ export function StartAtSheet({ visible, value, onClose, onChange, dayKey, todayK
   const shade = useShade()
   const { tc, language } = usePreferences()
   // The time the sheet opens on comes with it (now, in the case's zone); without one, the minute it opened, kept while it is open.
-  const [opened] = useState(() => { const now = serverNow(); return { hour: now.getHours(), minute: now.getMinutes() } })
+  const [opened] = useState(() => caseClockParts(serverNow()))
   const wheel = clockTimeFromHhmm(value) ?? opened
   const shown = formatClockTime(wheel)
   return (
