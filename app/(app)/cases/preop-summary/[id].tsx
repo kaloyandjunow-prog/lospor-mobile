@@ -18,6 +18,7 @@ import { PrimaryButton } from "@/components/ui"
 import { ScreenState } from "@/components/clinical-ui"
 import { PreopSummaryCard, type PreopSummaryCase } from "@/components/preop/PreopSummaryCard"
 import { ConsentTechniqueChips } from "@/components/preop/ConsentTechniqueChips"
+import { PreopSummaryCaseActions, type SummaryCase } from "@/components/preop/PreopSummaryCaseActions"
 import { colors, useThemeRefresh } from "@/theme/colors"
 
 type SummaryData = PreopSummaryCase & { preopDocuments?: PreopDocumentsResponse | null }
@@ -32,10 +33,13 @@ export default function PreopSummaryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const router = useRouter()
   useThemeRefresh()
-  const { tc, language } = usePreferences()
+  const { t, tc, language } = usePreferences()
   const lang = language === "bg" ? "bg" : "en"
   const [data, setData] = useState<SummaryData | null>(null)
   const [canWrite, setCanWrite] = useState(true)
+  // The case read: what the reader may do, the planned date, the nurses (the case menu, 2026-12-11).
+  const [detail, setDetail] = useState<SummaryCase | null>(null)
+  const [reloads, setReloads] = useState(0)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<"print" | "start" | null>(null)
   const [techniques, setTechniques] = useState<ConsentTechnique[]>([])
@@ -44,19 +48,20 @@ export default function PreopSummaryScreen() {
     let cancelled = false
     Promise.all([
       apiJson<SummaryData>(`/api/cases/${id}/print-data`),
-      apiJson<{ capabilities?: { canWrite?: boolean } | null }>(`/api/cases/${id}`).catch(() => null),
+      apiJson<SummaryCase>(`/api/cases/${id}`).catch(() => null),
     ])
       .then(([summary, detail]) => {
         if (cancelled) return
         setData(summary)
         // Layout C starts from the anaesthesia planned at the preop visit.
         setTechniques(consentTechniquesForPlan(summary.preop?.plannedAnaesthesia))
-        setCanWrite(detail?.capabilities?.canWrite !== false)
+        setDetail(detail)
+        setCanWrite(detail?.capabilities?.canWrite !== false && detail?.status !== "CANCELLED")
       })
       .catch(() => {})
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [id])
+  }, [id, reloads])
 
   const consent = data?.preopDocuments?.consentEnabled === true
   const layout = data?.preopDocuments?.layout ?? "B"
@@ -131,6 +136,7 @@ export default function PreopSummaryScreen() {
             </TouchableOpacity>
           ) : null}
         </View>
+        {detail ? <PreopSummaryCaseActions summaryCase={{ ...detail, id }} language={lang} t={t} tc={tc} onChanged={() => setReloads(count => count + 1)} /> : null}
         {consent ? <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17 }}>{tc("preopSummaryConsentNote")}</Text> : null}
         {consent && layout === "C" ? <ConsentTechniqueChips chosen={techniques} onChange={setTechniques} language={lang} tc={tc} /> : null}
 
