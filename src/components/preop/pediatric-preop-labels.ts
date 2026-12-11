@@ -68,7 +68,6 @@ export type PediatricPreopLabels = {
   nextDay: string
   risksTitle: string
   risksNone: string
-  risksFromRecord: string
   fullStomach: string
   because: string
   wardPreview: string
@@ -165,7 +164,6 @@ export const PEDIATRIC_PREOP_LABELS: Record<"en" | "bg", PediatricPreopLabels> =
     nextDay: "next day",
     risksTitle: "Factors raising the risk of aspiration",
     risksNone: "No record of increased risk of aspiration of gastric contents",
-    risksFromRecord: "Read from the diagnoses, comorbidities, home medications and the pregnancy question.",
     fullStomach: "Full stomach – RSI",
     because: "Because: {reasons}",
     wardPreview: "The ward orders will say:",
@@ -259,7 +257,6 @@ export const PEDIATRIC_PREOP_LABELS: Record<"en" | "bg", PediatricPreopLabels> =
     nextDay: "на следващия ден",
     risksTitle: "Фактори с повишен риск за аспирация",
     risksNone: "Без данни за повишен риск от аспирация на стомашно съдържимо",
-    risksFromRecord: "Извличат се от диагнозите, придружаващите заболявания, домашните медикаменти и въпроса за бременност.",
     fullStomach: "Пълен стомах – RSI",
     because: "Причини: {reasons}",
     wardPreview: "В назначенията към отделението ще пише:",

@@ -122,7 +122,6 @@ export function NilByMouthSection({ control, setValue, language, population, hos
             <Text key={item.key} testID={`risk-${item.key}`} style={{ color: colors.textPrimary, fontSize: 15, fontWeight: "800" }}>• {language === "bg" ? item.labelBg : item.labelEn}</Text>
           ))
           : <Text style={{ color: colors.textMuted, fontSize: 14 }}>{labels.risksNone}</Text>}
-        <Text style={{ color: colors.textMuted, fontSize: 12 }}>{labels.risksFromRecord}</Text>
       </View>
 
       {reasons.length > 0 ? (
