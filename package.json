@@ -8,7 +8,7 @@
     "@expo/metro-runtime": "~58.0.19",
     "@expo/vector-icons": "^15.1.1",
     "@hookform/resolvers": "^5.9.2",
-    "@lospor/core": "github:kaloyandjunow-prog/lospor-core#v10.13.0",
+    "@lospor/core": "github:kaloyandjunow-prog/lospor-core#v10.14.0",
     "expo": "~58.1.2",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.22",
