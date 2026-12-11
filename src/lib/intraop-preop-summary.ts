@@ -1,3 +1,4 @@
+import { pregnancyOnRecord } from "@lospor/core/fasting"
 import { normalizePlannedAnaesthesia } from "@lospor/core/preop-plan"
 import type { PremedicationOrders } from "@lospor/core/premedication"
 import { tciPatientFrom, type TciPatient } from "@lospor/core/tci"
@@ -31,6 +32,14 @@ export type IntraopPreopSummary = {
   allergyDetails?: unknown
   /** The child's nil-by-mouth assignment, read as clock times once surgery starts. */
   pediatricFasting?: { category: PediatricFastingCategory; hoursBefore: number }[]
+  /** Nil by mouth for adults and emergencies (10.14.0), read by Core's fastingOverview. */
+  adultFasting?: unknown
+  fastingIntake?: unknown
+  fastingIntakeUnknown?: boolean | null
+  /** Read for the aspiration-risk factors (10.14.0). */
+  diagnoses?: { label: string; code?: string }[]
+  pregnant?: boolean
+  emergencySurgery?: boolean | null
   /** The premedication ordered at the preop visit; the record's premedication starts from it. */
   premedicationOrders?: PremedicationOrders
   // What SPS reads (10.2.0): P1 MH, P4 latex, P3 ПОГП.
@@ -87,6 +96,12 @@ export function buildIntraopPreopSummary(
           typeof row?.category === "string" && typeof row.hoursBefore === "number")
       : undefined,
     premedicationOrders: premedicationOrdersOf(pd.preopPremedicationOrders),
+    adultFasting: pd.adultFasting,
+    fastingIntake: pd.fastingIntake,
+    fastingIntakeUnknown: typeof pd.fastingIntakeUnknown === "boolean" ? pd.fastingIntakeUnknown : null,
+    diagnoses: Array.isArray(pd.diagnosesJson) ? pd.diagnosesJson as IntraopPreopSummary["diagnoses"] : [],
+    pregnant: pregnancyOnRecord(pd.assessmentAnswers),
+    emergencySurgery: typeof pd.emergencySurgery === "boolean" ? pd.emergencySurgery : null,
     malignantHyperthermiaHistory: typeof pd.malignantHyperthermiaHistory === "boolean" ? pd.malignantHyperthermiaHistory : null,
     familyAnesthesiaProblems: typeof pd.familyAnesthesiaProblems === "boolean" ? pd.familyAnesthesiaProblems : null,
     latexAllergy: typeof pd.latexAllergy === "boolean" ? pd.latexAllergy : null,

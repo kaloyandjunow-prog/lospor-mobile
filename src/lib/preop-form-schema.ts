@@ -161,6 +161,16 @@ const preopFormObject = z.object({
     policyId: z.string(),
     policyVersion: z.string(),
   })).default([]),
+  // Nil by mouth for adults (10.14.0), the same shape with the adult intakes.
+  adultFasting: z.array(z.object({
+    category: z.enum(["CLEAR_FLUIDS", "NON_HUMAN_MILK", "LIGHT_MEAL", "FATTY_MEAL"]),
+    hoursBefore: z.number().min(0).max(24),
+    policyId: z.string(),
+    policyVersion: z.string(),
+  })).default([]),
+  // An emergency records the last intake instead (10.14.0), or that nobody knows it.
+  fastingIntake: z.array(z.object({ category: z.string(), lastAt: z.string() })).default([]),
+  fastingIntakeUnknown: z.boolean().nullable().optional(),
 
   // Ward orders and medication instructions (1.7.0). The server keeps each as
   // a row of its own; the rows it sends back carry their labels and status,

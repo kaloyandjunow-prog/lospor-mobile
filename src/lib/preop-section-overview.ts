@@ -173,10 +173,13 @@ export function buildPreopSectionItems(
         summary = done ? formatMessage(text.orderCount, { count: techniques.length }) : text.plannedHint
         break
       }
-      case "fasting":
-        done = (values.pediatricFasting?.length ?? 0) > 0
-        summary = done ? formatMessage(text.orderCount, { count: values.pediatricFasting?.length ?? 0 }) : text.fastingHint
+      case "fasting": {
+        // A child's or an adult's order, or an emergency's record of the last intake (10.14.0).
+        const count = (values.pediatricFasting?.length ?? 0) + (values.adultFasting?.length ?? 0) + (values.fastingIntake?.length ?? 0)
+        done = count > 0 || values.fastingIntakeUnknown === true
+        summary = done ? formatMessage(text.orderCount, { count: Math.max(count, 1) }) : text.fastingHint
         break
+      }
       case "ai":
         done = !!values.aiOptIn
         summary = done ? text.aiAllowed : text.aiHint

@@ -3,24 +3,31 @@ import { Pressable, Text, View } from "react-native"
 import { useWatch, type Control, type UseFormSetValue } from "react-hook-form"
 import Ionicons from "@expo/vector-icons/Ionicons"
 import {
-  APAGBI_FASTING_POLICY_2023,
-  isFastingAssignmentBelowMinimum,
-  PEDIATRIC_FASTING_CATEGORIES,
-  policyFastingAssignments,
   getPediatricVitalReference,
   normalizePediatricAge,
   validateClinicalModeAge,
   validatePediatricAge,
   type ClinicalMode,
   type PediatricAgeUnit,
-  type PediatricFastingCategory,
 } from "@lospor/core/pediatric"
 import { clinicalDisplayLabel } from "@lospor/core/display"
+import {
+  HOSPITAL_FASTING_POLICY_ID,
+  PEDIATRIC_FASTING_POLICY,
+  fastingAssignmentsFor,
+  fastingCategoriesFor,
+  fastingCategoryLabel,
+  fastingMinimumHours,
+  isAssignmentBelowPolicy,
+  type FastingAssignment,
+  type FastingCategory,
+  type FastingPolicy,
+} from "@lospor/core/fasting"
 import { ClinicalNumberInput } from "@/components/ClinicalNumberInput"
 import { HoursWheelField } from "@/components/HoursWheelField"
 import { Field } from "@/components/ui"
 import { SegmentedSelect } from "@/components/preop/PreopFormWidgets"
-import { PEDIATRIC_PREOP_LABELS, type PediatricPreopLabels } from "@/components/preop/pediatric-preop-labels"
+import { PEDIATRIC_PREOP_LABELS } from "@/components/preop/pediatric-preop-labels"
 import type { PediatricModeCapability } from "@/lib/deployment-capabilities"
 import type { PreopFormInput } from "@/lib/preop-form-schema"
 import type { ClinicalStringKey } from "@/lib/preferences-context"
@@ -216,56 +223,49 @@ export function PediatricVitalReferenceNote({ control, language }: Pick<Props, "
   )
 }
 
-function fastingLabel(category: PediatricFastingCategory, labels: PediatricPreopLabels): string {
-  if (category === "CLEAR_FLUIDS") return labels.clearFluids
-  if (category === "BREAST_MILK") return labels.breastMilk
-  if (category === "INFANT_FORMULA_UNDER_1_YEAR") return labels.formula
-  return labels.solids
-}
-
 /**
  * The nil-by-mouth assignment, a section of its own with the orders (10.0.0);
  * it sat inside the risk scores, though it is an instruction, not a score.
  */
-export function PediatricFastingFields({ control, setValue, language }: Pick<Props, "control" | "setValue" | "language">) {
+export function PediatricFastingFields({ control, setValue, language, policy = PEDIATRIC_FASTING_POLICY }: Pick<Props, "control" | "setValue" | "language"> & { policy?: FastingPolicy }) {
   const labels = PEDIATRIC_PREOP_LABELS[language]
-  const fastingRows = useWatch({ control, name: "pediatricFasting" })
+  const field = policy.population === "PEDIATRIC" ? "pediatricFasting" : "adultFasting" // or an adult's (10.14.0)
+  const fastingRows = useWatch({ control, name: field }) as FastingAssignment[] | undefined
   const fastingByCategory = useMemo(
     () => new Map((fastingRows ?? []).map(row => [row.category, row])),
     [fastingRows],
   )
+  const write = (rows: FastingAssignment[]) => setValue(field, rows as never, { shouldDirty: true })
+  const wording = policy.id === HOSPITAL_FASTING_POLICY_ID ? "Hospital" : policy.population === "PEDIATRIC" ? "" : "Adult"
 
   // A nil-by-mouth assignment: each intake stops so many hours before
   // surgery. Clearing the hours removes that intake from the assignment.
-  function assignFasting(category: PediatricFastingCategory, hoursBefore?: number | null) {
+  function assignFasting(category: FastingCategory, hoursBefore?: number | null) {
     const remaining = (fastingRows ?? []).filter(row => row.category !== category)
     if (hoursBefore == null || !Number.isFinite(hoursBefore) || hoursBefore < 0) {
-      setValue("pediatricFasting", remaining, { shouldDirty: true })
+      write(remaining)
       return
     }
-    setValue("pediatricFasting", [
-      ...remaining,
-      { category, hoursBefore: Math.min(hoursBefore, 24), policyId: APAGBI_FASTING_POLICY_2023.id, policyVersion: APAGBI_FASTING_POLICY_2023.version },
-    ], { shouldDirty: true })
+    write([...remaining, { category, hoursBefore: Math.min(hoursBefore, 24), policyId: policy.id, policyVersion: policy.version }])
   }
 
   return (
       <View style={{ gap: 10 }} testID="preop-fasting">
         <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "900" }}>{labels.npoTitle}</Text>
-        <Text style={{ color: colors.textMuted, fontSize: 12 }}>{labels.npoHint}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 12 }}>{policy.population === "PEDIATRIC" ? labels.npoHint : labels.npoHintAdult}</Text>
         <Pressable
           accessibilityRole="button"
-          onPress={() => setValue("pediatricFasting", policyFastingAssignments(), { shouldDirty: true })}
+          onPress={() => write(fastingAssignmentsFor(policy))}
           style={{ alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: colors.primary }}
         >
-          <Text style={{ color: colors.primary, fontSize: 12, fontWeight: "900" }}>{labels.npoUsePolicy}</Text>
+          <Text style={{ color: colors.primary, fontSize: 12, fontWeight: "900" }}>{labels[`npoUse${wording || "Policy"}` as "npoUsePolicy"]}</Text>
         </Pressable>
-        {PEDIATRIC_FASTING_CATEGORIES.map(category => {
+        {fastingCategoriesFor(policy.population).map(category => {
           const row = fastingByCategory.get(category)
-          const minimum = APAGBI_FASTING_POLICY_2023.minimumHours[category]
+          const minimum = fastingMinimumHours(policy, category)
           return (
             <View key={category} style={{ gap: 5 }} testID={`npo-${category}`}>
-              <Field label={fastingLabel(category, labels)}>
+              <Field label={fastingCategoryLabel(category, language)}>
                 <HoursWheelField
                   testID={`npo-${category}-hours`}
                   value={row?.hoursBefore ?? null}
@@ -276,13 +276,13 @@ export function PediatricFastingFields({ control, setValue, language }: Pick<Pro
                   onChange={value => assignFasting(category, value)}
                 />
               </Field>
-              {row && isFastingAssignmentBelowMinimum(row)
-                ? <Text style={{ color: colors.warning, fontSize: 12, fontWeight: "800" }}>{labels.npoBelowMinimum.replace("{hours}", String(minimum))}</Text>
+              {row && isAssignmentBelowPolicy(row, policy)
+                ? <Text style={{ color: colors.warning, fontSize: 12, fontWeight: "800" }}>{labels[`npoBelowMinimum${wording}` as "npoBelowMinimum"].replace("{hours}", String(minimum))}</Text>
                 : null}
             </View>
           )
         })}
-        <Text style={{ color: colors.textMuted, fontSize: 12 }}>{APAGBI_FASTING_POLICY_2023.id} {APAGBI_FASTING_POLICY_2023.version}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 12 }}>{policy.id === HOSPITAL_FASTING_POLICY_ID ? labels.npoHospitalPolicy : policy.name ?? `${policy.id} ${policy.version}`}</Text>
       </View>
   )
 }

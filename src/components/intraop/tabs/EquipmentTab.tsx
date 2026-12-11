@@ -10,6 +10,7 @@ import {
 } from "@/lib/intraop-preop-summary"
 import { useShade } from "@/theme/shade"
 import { PediatricIntraopReference } from "@/components/intraop/PediatricIntraopReference"
+import { IntraopFastingCard } from "@/components/intraop/IntraopFastingCard"
 import { BroselowChip } from "@/components/intraop/BroselowChip"
 import { EquipmentSmart } from "@/components/intraop/EquipmentSmart"
 import type { EquipmentFlagState } from "@lospor/core/equipment-smart"
@@ -110,6 +111,8 @@ export function EquipmentTab({
           </View>
 
           {broselow ? <BroselowChip result={broselow} /> : null}
+
+          {preop ? <IntraopFastingCard preop={preop} language={language} surgeryStart={surgeryStart} timezone={caseTimezone} /> : null}
 
           {pediatricMode && preop ? <PediatricIntraopReference preop={preop} language={language} surgeryStart={surgeryStart} timezone={caseTimezone} /> : null}
 

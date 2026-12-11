@@ -12,6 +12,9 @@ import {
 import { plannedAnaesthesiaText } from "@lospor/core/preop-plan"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import { PEDIATRIC_PREOP_LABELS } from "@/components/preop/pediatric-preop-labels"
+import { preopFastingSummary } from "@/lib/preop-fasting-summary"
+import { pregnancyOnRecord } from "@lospor/core/fasting"
+import { wardOrderText, type PreopWardOrder } from "@lospor/core/preop-orders"
 import type { ClinicalStringKey } from "@/lib/preferences-context"
 import { colors, useThemeRefresh } from "@/theme/colors"
 
@@ -25,6 +28,10 @@ export type PreopSummaryCase = {
   createdBy?: Person
   user?: Person
   preopQuestionnaire?: PreopQuestionnaireItem[] | null
+  // From the print data (10.14.0): the case type, its time zone and the hospital's own fasting minimums.
+  clinicalMode?: string | null
+  intraop?: { timezone?: string | null } | null
+  fastingMinimumHours?: Partial<Record<string, number>> | null
 }
 
 function tags(raw: unknown): Tag[] {
@@ -95,7 +102,9 @@ export function PreopSummaryCard({ data, language, tc }: {
   const comorbidities = tags(p.comorbidities)
   const meds = tags(p.currentMedications)
   const labs = Array.isArray(p.labResults) ? (p.labResults as { test?: string; value?: string; unit?: string }[]).filter(lab => lab?.value) : []
-  const fasting = Array.isArray(p.pediatricFasting) ? p.pediatricFasting as { category: string; hoursBefore: number }[] : []
+  // The aspiration-risk factors are read from the diagnoses, comorbidities, home medications and the questionnaire (10.14.0).
+  const fasting = preopFastingSummary({ ...p, diagnoses: tags(p.diagnosesJson), comorbidities, currentMedications: meds }, {
+    pregnant: pregnancyOnRecord(data.preopQuestionnaire), language, clinicalMode: data.clinicalMode, timeZone: data.intraop?.timezone ?? null, hospitalHours: data.fastingMinimumHours })
 
   const scores = [
     str(p.asaScore) ? `ASA ${p.asaScore}${p.emergencySurgery === true ? "E" : ""}` : null,
@@ -119,6 +128,8 @@ export function PreopSummaryCard({ data, language, tc }: {
     str(p.neckMobility) ? displayClinicalCode("option:NECK_MOBILITY", String(p.neckMobility), language) : null,
   ].filter((line): line is string => !!line)
 
+  // The ward's instructions (10.14.0), nil by mouth first, as on the printout.
+  const wardOrders = Array.isArray(p.preopWardOrders) ? (p.preopWardOrders as PreopWardOrder[]).map(order => wardOrderText(order, language)).filter(Boolean) : []
   const consultant = person(data.createdBy)
   const holder = person(data.user)
 
@@ -155,15 +166,24 @@ export function PreopSummaryCard({ data, language, tc }: {
       ) : null}
       {scores.length > 0 ? <Block title={tc("preopSummaryScores")} testID="preop-summary-scores">{scores.map(line => <Row key={line}>{line}</Row>)}</Block> : null}
       {labs.length > 0 ? <Block title={tc("preopSummaryLabs")}>{labs.slice(0, 16).map((lab, index) => <Row key={index}>{lab.test} {lab.value}{lab.unit ? ` ${lab.unit}` : ""}</Row>)}</Block> : null}
-      {fasting.length > 0 ? (
-        <Block title={tc("preopSummaryNpo")}>
-          {fasting.map(row => {
-            const label = row.category === "CLEAR_FLUIDS" ? fastingLabels.clearFluids
-              : row.category === "BREAST_MILK" ? fastingLabels.breastMilk
-                : row.category === "INFANT_FORMULA_UNDER_1_YEAR" ? fastingLabels.formula
-                  : fastingLabels.solids
-            return <Row key={row.category}>{label}: {tc("preopSummaryNpoHours").replace("{hours}", String(row.hoursBefore))}</Row>
-          })}
+      {fasting.order.length + fasting.fastedFrom.length + fasting.fullStomach.length > 0 || fasting.intakeUnknown ? (
+        <Block title={tc("preopSummaryNpo")} testID="preop-summary-npo">
+          {fasting.fullStomach.length > 0 ? (
+            <View testID="preop-summary-full-stomach" style={{ borderWidth: 2, borderColor: colors.danger, borderRadius: 10, padding: 8, marginBottom: 4 }}>
+              <Text style={{ color: colors.danger, fontSize: 15, fontWeight: "900" }}>{fastingLabels.fullStomach}</Text>
+              <Text style={{ color: colors.danger, fontSize: 12 }}>{fasting.fullStomach.join(", ")}</Text>
+            </View>
+          ) : null}
+          {fasting.intakeUnknown ? <Row>{fastingLabels.intakeUnknown}: {fastingLabels.intakeUnknownHint}</Row> : null}
+          {fasting.fastedFrom.map(row => <Row key={row.category}>{fastingLabels.fastedFrom.replace("{category}", row.label).replace("{last}", row.lastClock).replace("{fasted}", row.fastedClock)}{row.nextDay ? ` (${fastingLabels.nextDay})` : ""}</Row>)}
+          {fasting.order.map(row => <Row key={row.category}>{row.label}: {tc("preopSummaryNpoHours").replace("{hours}", String(row.hoursBefore))}</Row>)}
+        </Block>
+      ) : null}
+
+      {fasting.orderText || wardOrders.length > 0 ? (
+        <Block title={tc("preopSummaryWardOrders")} testID="preop-summary-ward-orders">
+          {fasting.orderText ? <Row><Text testID="preop-summary-fasting-order" style={{ fontWeight: "900" }}>{tc("preopSummaryNpo")}: {fasting.orderText}</Text></Row> : null}
+          {wardOrders.map((line, index) => <Row key={index}>{line}</Row>)}
         </Block>
       ) : null}
 

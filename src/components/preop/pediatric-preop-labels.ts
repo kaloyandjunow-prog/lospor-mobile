@@ -54,6 +54,25 @@ export type PediatricPreopLabels = {
   npoBelowMinimum: string
   npoStopBy: string
   npoPreviousDay: string
+  npoUseAdult: string
+  npoUseHospital: string
+  npoBelowMinimumAdult: string
+  npoBelowMinimumHospital: string
+  npoHospitalPolicy: string
+  npoHintAdult: string
+  emergencyHint: string
+  lastIntake: string
+  intakeUnknown: string
+  intakeUnknownHint: string
+  fastedFrom: string
+  nextDay: string
+  risksTitle: string
+  risksNone: string
+  fullStomach: string
+  because: string
+  wardPreview: string
+  notFastedAtStart: string
+  intakeUnknownLine: string
   clearFluids: string
   breastMilk: string
   formula: string
@@ -131,6 +150,25 @@ export const PEDIATRIC_PREOP_LABELS: Record<"en" | "bg", PediatricPreopLabels> =
     npoBelowMinimum: "Shorter than the APAGBI minimum of {hours} h",
     npoStopBy: "{category}: by {time} ({hours} h before)",
     npoPreviousDay: "the day before",
+    npoUseAdult: "Assign ASA/ESAIC hours",
+    npoUseHospital: "Assign the hospital's hours",
+    npoBelowMinimumAdult: "Shorter than the ASA/ESAIC minimum of {hours} h",
+    npoBelowMinimumHospital: "Shorter than the hospital's minimum of {hours} h",
+    npoHospitalPolicy: "The hospital's own times, set in Status",
+    npoHintAdult: "How many hours before surgery each intake stops.",
+    emergencyHint: "Emergency: record when the patient last ate and drank instead of ordering fasting.",
+    lastIntake: "Last intake",
+    intakeUnknown: "Not known",
+    intakeUnknownHint: "Nobody knows when the patient last ate or drank.",
+    fastedFrom: "{category}: last {last}, fasted from {fasted}",
+    nextDay: "next day",
+    risksTitle: "Factors raising the risk of aspiration",
+    risksNone: "No record of increased risk of aspiration of gastric contents",
+    fullStomach: "Full stomach – RSI",
+    because: "Because: {reasons}",
+    wardPreview: "The ward orders will say:",
+    notFastedAtStart: "not yet fasted at the start of surgery",
+    intakeUnknownLine: "Last intake unknown",
     clearFluids: "Clear fluids",
     breastMilk: "Breast milk",
     formula: "Infant formula under 1 year",
@@ -205,6 +243,25 @@ export const PEDIATRIC_PREOP_LABELS: Record<"en" | "bg", PediatricPreopLabels> =
     npoBelowMinimum: "По-кратко от минимума по APAGBI от {hours} h",
     npoStopBy: "{category}: до {time} ({hours} h преди)",
     npoPreviousDay: "предния ден",
+    npoUseAdult: "Попълни часовете по ASA/ESAIC",
+    npoUseHospital: "Попълни часовете на болницата",
+    npoBelowMinimumAdult: "По-кратко от минимума по ASA/ESAIC от {hours} h",
+    npoBelowMinimumHospital: "По-кратко от минимума на болницата от {hours} h",
+    npoHospitalPolicy: "Часовете на болницата, зададени в Status",
+    npoHintAdult: "Колко часа преди операцията се спира всеки прием.",
+    emergencyHint: "Спешна операция: запишете кога пациентът е ял и пил за последно, вместо да назначавате гладуване.",
+    lastIntake: "Последен прием",
+    intakeUnknown: "Неизвестно",
+    intakeUnknownHint: "Не се знае кога пациентът е ял или пил за последно.",
+    fastedFrom: "{category}: последно {last}, на гладно от {fasted}",
+    nextDay: "на следващия ден",
+    risksTitle: "Фактори с повишен риск за аспирация",
+    risksNone: "Без данни за повишен риск от аспирация на стомашно съдържимо",
+    fullStomach: "Пълен стомах – RSI",
+    because: "Причини: {reasons}",
+    wardPreview: "В назначенията към отделението ще пише:",
+    notFastedAtStart: "не е на гладно при началото на операцията",
+    intakeUnknownLine: "Последният прием е неизвестен",
     clearFluids: "Бистри течности",
     breastMilk: "Кърма",
     formula: "Мляко за кърмачета под 1 година",
