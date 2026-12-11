@@ -25,7 +25,7 @@ export function IntraopFastingCard({ preop, language, surgeryStart, timezone }: 
   const lang = language === "bg" ? "bg" : "en"
   const labels = PEDIATRIC_PREOP_LABELS[lang]
   const pediatric = preop.clinicalMode === "PEDIATRIC"
-  const overview = fastingOverview(preop, { timeZone: timezone, surgeryStart })
+  const overview = fastingOverview(preop, { timeZone: timezone, surgeryStart, pregnant: preop.pregnant })
   const adultOrder = pediatric ? [] : fastingClockTimes(overview.order as never, surgeryStart, timezone)
   if (overview.fullStomach.length === 0 && overview.fastedFrom.length === 0 && !overview.intakeUnknown && adultOrder.length === 0) return null
   const red = shade("#fca5a5")

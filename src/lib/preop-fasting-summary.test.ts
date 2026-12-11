@@ -29,4 +29,9 @@ describe("nil by mouth on the PWA summary (10.14.0)", () => {
   it("says when nobody knows the last intake", () => {
     expect(preopFastingSummary({ emergencySurgery: true, fastingIntakeUnknown: true }, { language: "en" }).intakeUnknown).toBe(true)
   })
+
+  it("reads the aspiration risks from the record and the printed pregnancy answer", () => {
+    const summary = preopFastingSummary({ comorbidities: [{ label: "ГЕРБ", code: "K21.9" }], currentMedications: [{ label: "Семаглутид" }] }, { language: "bg", pregnant: true })
+    expect(summary.fullStomach).toEqual(["GLP-1 агонист", "Рефлукс / хиатална херния", "Бременност"])
+  })
 })

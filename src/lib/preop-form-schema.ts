@@ -171,7 +171,6 @@ const preopFormObject = z.object({
   // An emergency records the last intake instead (10.14.0), or that nobody knows it.
   fastingIntake: z.array(z.object({ category: z.string(), lastAt: z.string() })).default([]),
   fastingIntakeUnknown: z.boolean().nullable().optional(),
-  aspirationRiskFactors: z.array(z.string()).default([]),
 
   // Ward orders and medication instructions (1.7.0). The server keeps each as
   // a row of its own; the rows it sends back carry their labels and status,

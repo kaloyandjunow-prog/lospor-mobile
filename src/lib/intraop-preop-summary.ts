@@ -1,3 +1,4 @@
+import { pregnancyOnRecord } from "@lospor/core/fasting"
 import { normalizePlannedAnaesthesia } from "@lospor/core/preop-plan"
 import type { PremedicationOrders } from "@lospor/core/premedication"
 import { tciPatientFrom, type TciPatient } from "@lospor/core/tci"
@@ -35,7 +36,9 @@ export type IntraopPreopSummary = {
   adultFasting?: unknown
   fastingIntake?: unknown
   fastingIntakeUnknown?: boolean | null
-  aspirationRiskFactors?: unknown
+  /** Read for the aspiration-risk factors (10.14.0). */
+  diagnoses?: { label: string; code?: string }[]
+  pregnant?: boolean
   emergencySurgery?: boolean | null
   /** The premedication ordered at the preop visit; the record's premedication starts from it. */
   premedicationOrders?: PremedicationOrders
@@ -96,7 +99,8 @@ export function buildIntraopPreopSummary(
     adultFasting: pd.adultFasting,
     fastingIntake: pd.fastingIntake,
     fastingIntakeUnknown: typeof pd.fastingIntakeUnknown === "boolean" ? pd.fastingIntakeUnknown : null,
-    aspirationRiskFactors: pd.aspirationRiskFactors,
+    diagnoses: Array.isArray(pd.diagnosesJson) ? pd.diagnosesJson as IntraopPreopSummary["diagnoses"] : [],
+    pregnant: pregnancyOnRecord(pd.assessmentAnswers),
     emergencySurgery: typeof pd.emergencySurgery === "boolean" ? pd.emergencySurgery : null,
     malignantHyperthermiaHistory: typeof pd.malignantHyperthermiaHistory === "boolean" ? pd.malignantHyperthermiaHistory : null,
     familyAnesthesiaProblems: typeof pd.familyAnesthesiaProblems === "boolean" ? pd.familyAnesthesiaProblems : null,

@@ -12,8 +12,10 @@ export function preopFastingSummary(preop: Record<string, unknown>, opts: {
   clinicalMode?: unknown
   timeZone?: string | null
   hospitalHours?: Partial<Record<string, number>> | null
+  /** The pregnancy answer, from the printed questionnaire. */
+  pregnant?: boolean
 }) {
-  const overview = fastingOverview({ ...preop, clinicalMode: opts.clinicalMode }, { timeZone: opts.timeZone ?? resolvedTimeZone() ?? "UTC", hospitalHours: opts.hospitalHours })
+  const overview = fastingOverview({ ...preop, clinicalMode: opts.clinicalMode }, { timeZone: opts.timeZone ?? resolvedTimeZone() ?? "UTC", hospitalHours: opts.hospitalHours, pregnant: opts.pregnant })
   return {
     order: overview.order.map(row => ({ ...row, label: fastingCategoryLabel(row.category, opts.language) })),
     orderText: fastingOrderText(overview.order, opts.language),

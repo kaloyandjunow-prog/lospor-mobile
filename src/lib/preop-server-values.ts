@@ -215,7 +215,6 @@ export function valuesFromServerPreop(
     adultFasting: Array.isArray(p.adultFasting) ? p.adultFasting : [],
     fastingIntake: Array.isArray(p.fastingIntake) ? p.fastingIntake : [],
     fastingIntakeUnknown: p.fastingIntakeUnknown ?? null,
-    aspirationRiskFactors: Array.isArray(p.aspirationRiskFactors) ? p.aspirationRiskFactors : [],
     preopWardOrders: Array.isArray(p.preopWardOrders) ? p.preopWardOrders : [],
     preopMedicationInstructions: Array.isArray(p.preopMedicationInstructions) ? p.preopMedicationInstructions : [],
     preopPremedicationOrders: premedicationOrdersFrom(p.preopPremedicationOrders),

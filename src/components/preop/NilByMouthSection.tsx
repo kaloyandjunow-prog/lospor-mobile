@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native"
 import { useWatch, type Control, type UseFormSetValue } from "react-hook-form"
 import {
   ASPIRATION_RISK_LABELS,
-  ASPIRATION_RISK_TICKS,
+  ASPIRATION_RISK_FACTORS,
   fastedFromTimes,
   fastingCategoriesFor,
   fastingCategoryLabel,
@@ -11,7 +11,8 @@ import {
   fastingPolicyFor,
   fullStomachReasons,
   lastIntakeInstant,
-  suggestedAspirationRisks,
+  aspirationRisksOnRecord,
+  pregnancyOnRecord,
   type FastingAssignment,
   type FastingCategory,
   type FastingIntake,
@@ -41,20 +42,20 @@ export function NilByMouthSection({ control, setValue, language, population, hos
 }) {
   const labels = PEDIATRIC_PREOP_LABELS[language]
   const policy = useMemo(() => fastingPolicyFor(population, hospitalHours), [population, hospitalHours])
-  const [emergency, intakes, unknown, risks, assignments, diagnoses, comorbidities, medications, answers] = useWatch({
+  const [emergency, intakes, unknown, assignments, diagnoses, comorbidities, medications, answers] = useWatch({
     control,
-    name: ["emergencySurgery", "fastingIntake", "fastingIntakeUnknown", "aspirationRiskFactors",
+    name: ["emergencySurgery", "fastingIntake", "fastingIntakeUnknown",
       population === "PEDIATRIC" ? "pediatricFasting" : "adultFasting", "diagnoses", "comorbidities", "currentMedications", "preopAnswers"],
   })
   const zone = useMemo(() => resolvedTimeZone() ?? "UTC", [])
-  const suggested = useMemo(() => new Set(suggestedAspirationRisks({
+  // Read from the record, never ticked: a diagnosis, a home medication or the pregnancy answer.
+  const risks = useMemo(() => aspirationRisksOnRecord({
     diagnoses: diagnoses as never,
     comorbidities: comorbidities as never,
     medications: medications as never,
-    pregnant: ((answers ?? []) as { stableKey?: string; state?: string }[]).some(answer => answer.stableKey === "A13_PREGNANCY" && answer.state === "YES"),
-  })), [diagnoses, comorbidities, medications, answers])
-  const ticked = new Set(risks ?? [])
-  const reasons = fullStomachReasons({ emergency: emergency === true, intakeUnknown: unknown === true, risks: risks ?? [] })
+    pregnant: pregnancyOnRecord(answers),
+  }), [diagnoses, comorbidities, medications, answers])
+  const reasons = fullStomachReasons({ emergency: emergency === true, intakeUnknown: unknown === true, risks })
   const rows = (intakes ?? []) as FastingIntake[]
   const byCategory = new Map(rows.map(row => [row.category, row]))
   const fasted = fastedFromTimes(rows, policy, zone)
@@ -68,10 +69,6 @@ export function NilByMouthSection({ control, setValue, language, population, hos
     const lastAt = hhmm ? lastIntakeInstant(hhmm, new Date(), zone) : null
     setValue("fastingIntake", lastAt ? [...others, { category, lastAt }] : others, { shouldDirty: true })
     if (lastAt && unknown) setValue("fastingIntakeUnknown", null, { shouldDirty: true })
-  }
-  function toggleRisk(key: string) {
-    const next = ticked.has(key) ? [...ticked].filter(item => item !== key) : [...ticked, key]
-    setValue("aspirationRiskFactors", ASPIRATION_RISK_TICKS.map(item => item.key).filter(item => next.includes(item)), { shouldDirty: true })
   }
   const box = (on: boolean) => ({ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: on ? colors.primary : colors.textMuted, backgroundColor: on ? colors.primary : "transparent" })
 
@@ -120,19 +117,12 @@ export function NilByMouthSection({ control, setValue, language, population, hos
 
       <View style={{ gap: 4 }} testID="aspiration-risks">
         <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "900" }}>{labels.risksTitle}</Text>
-        {ASPIRATION_RISK_TICKS.map(item => {
-          const on = ticked.has(item.key)
-          return (
-            <Pressable key={item.key} accessibilityRole="checkbox" accessibilityState={{ checked: on }} testID={`risk-${item.key}`} onPress={() => toggleRisk(item.key)}
-              style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
-              <View style={box(on)} />
-              <Text style={{ flex: 1, color: colors.textPrimary, fontSize: 14 }}>{language === "bg" ? item.labelBg : item.labelEn}</Text>
-              {suggested.has(item.key) && !on ? (
-                <Text testID={`risk-${item.key}-suggested`} style={{ color: colors.warning, backgroundColor: withAlpha(colors.warning, "26"), fontSize: 12, fontWeight: "800", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: "hidden" }}>{labels.suggested}</Text>
-              ) : null}
-            </Pressable>
-          )
-        })}
+        {risks.length > 0
+          ? ASPIRATION_RISK_FACTORS.filter(item => risks.includes(item.key)).map(item => (
+            <Text key={item.key} testID={`risk-${item.key}`} style={{ color: colors.textPrimary, fontSize: 15, fontWeight: "800" }}>• {language === "bg" ? item.labelBg : item.labelEn}</Text>
+          ))
+          : <Text style={{ color: colors.textMuted, fontSize: 14 }}>{labels.risksNone}</Text>}
+        <Text style={{ color: colors.textMuted, fontSize: 12 }}>{labels.risksFromRecord}</Text>
       </View>
 
       {reasons.length > 0 ? (

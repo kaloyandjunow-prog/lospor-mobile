@@ -13,6 +13,7 @@ import { plannedAnaesthesiaText } from "@lospor/core/preop-plan"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import { PEDIATRIC_PREOP_LABELS } from "@/components/preop/pediatric-preop-labels"
 import { preopFastingSummary } from "@/lib/preop-fasting-summary"
+import { pregnancyOnRecord } from "@lospor/core/fasting"
 import { wardOrderText, type PreopWardOrder } from "@lospor/core/preop-orders"
 import type { ClinicalStringKey } from "@/lib/preferences-context"
 import { colors, useThemeRefresh } from "@/theme/colors"
@@ -101,7 +102,9 @@ export function PreopSummaryCard({ data, language, tc }: {
   const comorbidities = tags(p.comorbidities)
   const meds = tags(p.currentMedications)
   const labs = Array.isArray(p.labResults) ? (p.labResults as { test?: string; value?: string; unit?: string }[]).filter(lab => lab?.value) : []
-  const fasting = preopFastingSummary(p as Record<string, unknown>, { language, clinicalMode: data.clinicalMode, timeZone: data.intraop?.timezone ?? null, hospitalHours: data.fastingMinimumHours })
+  // The aspiration-risk factors are read from the diagnoses, comorbidities, home medications and the questionnaire (10.14.0).
+  const fasting = preopFastingSummary({ ...p, diagnoses: tags(p.diagnosesJson), comorbidities, currentMedications: meds }, {
+    pregnant: pregnancyOnRecord(data.preopQuestionnaire), language, clinicalMode: data.clinicalMode, timeZone: data.intraop?.timezone ?? null, hospitalHours: data.fastingMinimumHours })
 
   const scores = [
     str(p.asaScore) ? `ASA ${p.asaScore}${p.emergencySurgery === true ? "E" : ""}` : null,

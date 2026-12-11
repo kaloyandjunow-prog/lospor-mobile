@@ -13,7 +13,7 @@ vi.mock("@/lib/haptic", () => ({ hapticTick: vi.fn() }))
 
 let read: () => Partial<PreopFormInput> = () => ({})
 function Harness({ defaults, population = "ADULT", hospitalHours }: { defaults?: Partial<PreopFormInput>; population?: "ADULT" | "PEDIATRIC"; hospitalHours?: Partial<Record<string, number>> }) {
-  const { control, setValue, getValues } = useForm<PreopFormInput>({ defaultValues: { fastingIntake: [], aspirationRiskFactors: [], adultFasting: [], pediatricFasting: [], ...defaults } as never })
+  const { control, setValue, getValues } = useForm<PreopFormInput>({ defaultValues: { fastingIntake: [], adultFasting: [], pediatricFasting: [], ...defaults } as never })
   read = () => getValues()
   return <NilByMouthSection control={control} setValue={setValue} language="en" population={population} hospitalHours={hospitalHours} />
 }
@@ -67,11 +67,24 @@ describe("nil by mouth on the PWA (10.14.0)", () => {
     expect(has(tree, "intake-FATTY_MEAL")).toBe(false)
   })
 
-  it("suggests a risk the record shows, and a tick brings the warning", () => {
-    const tree = mount({ defaults: { currentMedications: [{ label: "Semaglutide", atcCode: "A10BJ06" }] } as never })
-    expect(has(tree, "risk-GLP1_AGONIST-suggested")).toBe(true)
-    press(tree, "risk-GLP1_AGONIST")
-    expect(read().aspirationRiskFactors).toEqual(["GLP1_AGONIST"])
+  it("lists the risks the record shows, with nothing to tick, and warns of a full stomach", () => {
+    const tree = mount({ defaults: {
+      currentMedications: [{ label: "Semaglutide", atcCode: "A10BJ06" }],
+      comorbidities: [{ label: "Хиатална херния", code: "K44.9" }],
+      preopAnswers: [{ stableKey: "A13_PREGNANCY", state: "YES", optionKey: null }],
+    } as never })
+    expect(has(tree, "risk-GLP1_AGONIST")).toBe(true)
+    expect(has(tree, "risk-GERD_HIATAL_HERNIA")).toBe(true)
+    expect(has(tree, "risk-PREGNANCY")).toBe(true)
+    expect(has(tree, "risk-OPIOIDS")).toBe(false)
+    const risks = tree.root.find(node => node.props.testID === "aspiration-risks")
+    expect(risks.findAll(node => node.props.accessibilityRole === "checkbox")).toHaveLength(0)
     expect(has(tree, "full-stomach")).toBe(true)
+  })
+
+  it("says none were found, with no warning, for a planned case with a clean record", () => {
+    const tree = mount()
+    expect(queryByText(tree, "None found in the record")).not.toBeNull()
+    expect(has(tree, "full-stomach")).toBe(false)
   })
 })
