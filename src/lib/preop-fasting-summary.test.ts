@@ -5,6 +5,7 @@ describe("nil by mouth on the PWA summary (10.14.0)", () => {
   it("shows a planned adult's order", () => {
     const summary = preopFastingSummary({ adultFasting: [{ category: "LIGHT_MEAL", hoursBefore: 6 }] }, { language: "bg" })
     expect(summary.order).toEqual([{ category: "LIGHT_MEAL", label: "Лека храна", hoursBefore: 6 }])
+    expect(summary.orderText).toContain("Лека храна 6 h преди операцията")
     expect(summary.fullStomach).toEqual([])
   })
 

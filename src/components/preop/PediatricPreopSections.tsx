@@ -282,7 +282,7 @@ export function PediatricFastingFields({ control, setValue, language, policy = P
             </View>
           )
         })}
-        <Text style={{ color: colors.textMuted, fontSize: 12 }}>{policy.id === HOSPITAL_FASTING_POLICY_ID ? labels.npoHospitalPolicy : `${policy.id} ${policy.version}`}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 12 }}>{policy.id === HOSPITAL_FASTING_POLICY_ID ? labels.npoHospitalPolicy : policy.name ?? `${policy.id} ${policy.version}`}</Text>
       </View>
   )
 }

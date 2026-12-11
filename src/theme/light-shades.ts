@@ -84,6 +84,7 @@ export const LIGHT_SHADES: Readonly<Record<string, string>> = {
   "#262626": "#e2e8f0",
   "#263246": "#ebeff4",
   "#2a0a0a": "#f9e6e6",
+  "#2a0f0f": "#fef2f2", // full-stomach warning (10.14.0)
   "#2a1410": "#f1f5f9",
   "#2a2030": "#e2e8f0",
   "#2a210f": "#f1f5f9",

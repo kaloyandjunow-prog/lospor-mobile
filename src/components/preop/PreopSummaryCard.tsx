@@ -13,6 +13,7 @@ import { plannedAnaesthesiaText } from "@lospor/core/preop-plan"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import { PEDIATRIC_PREOP_LABELS } from "@/components/preop/pediatric-preop-labels"
 import { preopFastingSummary } from "@/lib/preop-fasting-summary"
+import { wardOrderText, type PreopWardOrder } from "@lospor/core/preop-orders"
 import type { ClinicalStringKey } from "@/lib/preferences-context"
 import { colors, useThemeRefresh } from "@/theme/colors"
 
@@ -124,6 +125,8 @@ export function PreopSummaryCard({ data, language, tc }: {
     str(p.neckMobility) ? displayClinicalCode("option:NECK_MOBILITY", String(p.neckMobility), language) : null,
   ].filter((line): line is string => !!line)
 
+  // The ward's instructions (10.14.0), nil by mouth first, as on the printout.
+  const wardOrders = Array.isArray(p.preopWardOrders) ? (p.preopWardOrders as PreopWardOrder[]).map(order => wardOrderText(order, language)).filter(Boolean) : []
   const consultant = person(data.createdBy)
   const holder = person(data.user)
 
@@ -171,6 +174,13 @@ export function PreopSummaryCard({ data, language, tc }: {
           {fasting.intakeUnknown ? <Row>{fastingLabels.intakeUnknown}: {fastingLabels.intakeUnknownHint}</Row> : null}
           {fasting.fastedFrom.map(row => <Row key={row.category}>{fastingLabels.fastedFrom.replace("{category}", row.label).replace("{last}", row.lastClock).replace("{fasted}", row.fastedClock)}{row.nextDay ? ` (${fastingLabels.nextDay})` : ""}</Row>)}
           {fasting.order.map(row => <Row key={row.category}>{row.label}: {tc("preopSummaryNpoHours").replace("{hours}", String(row.hoursBefore))}</Row>)}
+        </Block>
+      ) : null}
+
+      {fasting.orderText || wardOrders.length > 0 ? (
+        <Block title={tc("preopSummaryWardOrders")} testID="preop-summary-ward-orders">
+          {fasting.orderText ? <Row><Text testID="preop-summary-fasting-order" style={{ fontWeight: "900" }}>{tc("preopSummaryNpo")}: {fasting.orderText}</Text></Row> : null}
+          {wardOrders.map((line, index) => <Row key={index}>{line}</Row>)}
         </Block>
       ) : null}
 

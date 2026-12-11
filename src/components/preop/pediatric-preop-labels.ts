@@ -71,6 +71,8 @@ export type PediatricPreopLabels = {
   fullStomach: string
   because: string
   wardPreview: string
+  notFastedAtStart: string
+  intakeUnknownLine: string
   clearFluids: string
   breastMilk: string
   formula: string
@@ -165,6 +167,8 @@ export const PEDIATRIC_PREOP_LABELS: Record<"en" | "bg", PediatricPreopLabels> =
     fullStomach: "Full stomach – RSI",
     because: "Because: {reasons}",
     wardPreview: "The ward orders will say:",
+    notFastedAtStart: "not yet fasted at the start of surgery",
+    intakeUnknownLine: "Last intake unknown",
     clearFluids: "Clear fluids",
     breastMilk: "Breast milk",
     formula: "Infant formula under 1 year",
@@ -256,6 +260,8 @@ export const PEDIATRIC_PREOP_LABELS: Record<"en" | "bg", PediatricPreopLabels> =
     fullStomach: "Пълен стомах – RSI",
     because: "Причини: {reasons}",
     wardPreview: "В назначенията към отделението ще пише:",
+    notFastedAtStart: "не е на гладно при началото на операцията",
+    intakeUnknownLine: "Последният прием е неизвестен",
     clearFluids: "Бистри течности",
     breastMilk: "Кърма",
     formula: "Мляко за кърмачета под 1 година",

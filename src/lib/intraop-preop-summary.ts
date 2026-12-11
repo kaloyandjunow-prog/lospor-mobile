@@ -31,6 +31,12 @@ export type IntraopPreopSummary = {
   allergyDetails?: unknown
   /** The child's nil-by-mouth assignment, read as clock times once surgery starts. */
   pediatricFasting?: { category: PediatricFastingCategory; hoursBefore: number }[]
+  /** Nil by mouth for adults and emergencies (10.14.0), read by Core's fastingOverview. */
+  adultFasting?: unknown
+  fastingIntake?: unknown
+  fastingIntakeUnknown?: boolean | null
+  aspirationRiskFactors?: unknown
+  emergencySurgery?: boolean | null
   /** The premedication ordered at the preop visit; the record's premedication starts from it. */
   premedicationOrders?: PremedicationOrders
   // What SPS reads (10.2.0): P1 MH, P4 latex, P3 ПОГП.
@@ -87,6 +93,11 @@ export function buildIntraopPreopSummary(
           typeof row?.category === "string" && typeof row.hoursBefore === "number")
       : undefined,
     premedicationOrders: premedicationOrdersOf(pd.preopPremedicationOrders),
+    adultFasting: pd.adultFasting,
+    fastingIntake: pd.fastingIntake,
+    fastingIntakeUnknown: typeof pd.fastingIntakeUnknown === "boolean" ? pd.fastingIntakeUnknown : null,
+    aspirationRiskFactors: pd.aspirationRiskFactors,
+    emergencySurgery: typeof pd.emergencySurgery === "boolean" ? pd.emergencySurgery : null,
     malignantHyperthermiaHistory: typeof pd.malignantHyperthermiaHistory === "boolean" ? pd.malignantHyperthermiaHistory : null,
     familyAnesthesiaProblems: typeof pd.familyAnesthesiaProblems === "boolean" ? pd.familyAnesthesiaProblems : null,
     latexAllergy: typeof pd.latexAllergy === "boolean" ? pd.latexAllergy : null,
