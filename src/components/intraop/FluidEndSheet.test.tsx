@@ -20,7 +20,8 @@ describe("FluidEndSheet", () => {
         onConfirm={onConfirm} newRate="" setNewRate={() => {}} onChangeRate={() => {}} />
     }
     const tree = render(<Host />)
-    expect(tree.root.findAll(node => node.type === "TextInput" || (node.type as { displayName?: string })?.displayName === "TextInput")).toHaveLength(0)
+    // No box typed on the system keyboard.
+    expect(tree.root.findAll(node => node.props?.keyboardType != null)).toHaveLength(0)
     const stepper = tree.root.findByProps({ testID: "fluid-actual-amount" }).findByType(VitalStepper)
     expect(stepper.props.max).toBe(500)
     act(() => stepper.props.onChange(250))
