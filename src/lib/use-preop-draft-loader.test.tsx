@@ -31,7 +31,7 @@ import { usePreopDraftLoader } from "./use-preop-draft-loader"
 
 type Values = { diagnosis: string }
 
-function Harness({ caseLoadedRef, reset, onCaseLoaded }: { caseLoadedRef: { current: boolean }; reset: (values: Values) => void; onCaseLoaded?: (caseId: string) => void }) {
+function Harness({ caseLoadedRef, reset, onCaseLoaded, onCaseLoadFailed, reloadKey }: { caseLoadedRef: { current: boolean }; reset: (values: Values) => void; onCaseLoaded?: (caseId: string) => void; onCaseLoadFailed?: (caseId: string) => void; reloadKey?: number }) {
   usePreopDraftLoader<Values>({
     continueId: "case-1",
     localIdParam: undefined,
@@ -43,6 +43,8 @@ function Harness({ caseLoadedRef, reset, onCaseLoaded }: { caseLoadedRef: { curr
     caseIdRef: { current: null },
     caseLoadedRef,
     onCaseLoaded,
+    onCaseLoadFailed,
+    reloadKey,
     setCaseId: () => {},
     setPersistedPediatricRecord: () => {},
     setBlockedIssue: () => {},
@@ -91,5 +93,25 @@ describe("reopening a case", () => {
     await settle()
     expect(caseLoadedRef.current).toBe(false)
     expect(onCaseLoaded).not.toHaveBeenCalled()
+  })
+
+  it("says so when the case cannot be read, and reads it again on a retry", async () => {
+    const caseLoadedRef = { current: true }
+    const onCaseLoadFailed = vi.fn()
+    const onCaseLoaded = vi.fn()
+    const reset = vi.fn()
+    const tree = render(<Harness caseLoadedRef={caseLoadedRef} reset={reset} onCaseLoaded={onCaseLoaded} onCaseLoadFailed={onCaseLoadFailed} reloadKey={0} />)
+    await settle()
+    state.rejectCase!(new Error("network"))
+    await settle()
+    expect(onCaseLoadFailed).toHaveBeenCalledWith("case-1")
+    expect(onCaseLoaded).not.toHaveBeenCalled()
+
+    await act(async () => { tree.update(<Harness caseLoadedRef={caseLoadedRef} reset={reset} onCaseLoaded={onCaseLoaded} onCaseLoadFailed={onCaseLoadFailed} reloadKey={1} />) })
+    await settle()
+    state.resolveCase!({ preop: { diagnosis: "Cholelithiasis", syncRevision: 3 } })
+    await settle()
+    expect(onCaseLoaded).toHaveBeenCalledWith("case-1")
+    expect(reset).toHaveBeenCalledWith({ diagnosis: "Cholelithiasis" })
   })
 })

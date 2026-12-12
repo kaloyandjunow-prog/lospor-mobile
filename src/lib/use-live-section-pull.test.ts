@@ -29,7 +29,7 @@ function form(values: Record<string, unknown>) {
     getValues: () => ({ ...current }),
     setValue: vi.fn((name: string, value: unknown) => { current[name] = value }),
     payloadOf: (v: Record<string, unknown>) => ({ ...v }),
-    toForm: (saved: Record<string, unknown>) => ({ disposition: saved.disposition ?? null, notes: saved.notes ?? "" }),
+    toForm: (saved: Record<string, unknown>): Record<string, unknown> => ({ disposition: saved.disposition ?? null, notes: saved.notes ?? "" }),
     afterTakeIn: vi.fn(),
   }
 }
@@ -53,6 +53,15 @@ describe("an open tablet form taking in a colleague's change", () => {
     expect(f.afterTakeIn).toHaveBeenCalledWith({ disposition: "ICU", notes: null })
   })
 
+  it("empties a field the colleague emptied, and records it as saved", async () => {
+    state.record = { postop: { disposition: "ICU", syncRevision: 4 } }
+    const f = form({ disposition: "ICU", notes: "Shivering" })
+    f.toForm = (saved: Record<string, unknown>) => ({ disposition: saved.disposition ?? null, notes: undefined })
+    await expect(pullSectionOnce("c1", "postop", f)).resolves.toBe("done")
+    expect(f.setValue.mock.calls).toEqual([["notes", "", { shouldDirty: false }]])
+    expect((state.hydrate[0] as unknown[])[2]).toMatchObject({ notes: "" })
+  })
+
   it("waits while anything typed here is not yet saved", async () => {
     state.unsaved = true
     const f = form({ disposition: "WARD" })
@@ -66,5 +75,18 @@ describe("an open tablet form taking in a colleague's change", () => {
     await expect(pullSectionOnce("c1", "postop", f)).resolves.toBe("busy")
     expect(f.setValue).not.toHaveBeenCalled()
     expect(state.hydrate).toHaveLength(0)
+  })
+})
+
+describe("a finger on the tablet", () => {
+  it("counts as busy while down and for a moment after, then is quiet", async () => {
+    const { noteFormTouch, formLooksBusy, FORM_QUIET_MS } = await import("./use-live-section-pull")
+    resetFormActivityForTests()
+    expect(formLooksBusy()).toBe(false)
+    noteFormTouch(true)
+    expect(formLooksBusy()).toBe(true)
+    noteFormTouch(false)
+    expect(formLooksBusy()).toBe(true)
+    expect(formLooksBusy(Date.now() + FORM_QUIET_MS + 10)).toBe(false)
   })
 })

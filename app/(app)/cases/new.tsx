@@ -368,7 +368,7 @@ export default function NewCaseScreen() {
   // Reopening a case, by either route in. See @/lib/use-preop-draft-loader --
   // including why a queued patch is flushed before the GET.
   // Locked until loaded; the section the others see; a colleague's saved change comes into the form (10.15.0).
-  const { formLocked, onCaseLoaded } = usePreopActivityCues({ caseId: continueId, section: preopMode === "overview" ? null : activeSection, form: { getValues, setValue: setValue as never } })
+  const { formLocked, loadFailed, retry, reloadKey, onCaseLoaded, onCaseLoadFailed } = usePreopActivityCues({ caseId: continueId, section: preopMode === "overview" ? null : activeSection, form: { getValues, setValue: setValue as never } })
   usePreopDraftLoader<FormInput>({
     continueId,
     localIdParam,
@@ -378,7 +378,7 @@ export default function NewCaseScreen() {
     blockedMessage,
     clearLocalDraft,
     reset,
-    caseIdRef, caseLoadedRef, onCaseLoaded, setCaseId, focus, jumpTo,
+    caseIdRef, caseLoadedRef, onCaseLoaded, onCaseLoadFailed, reloadKey, setCaseId, focus, jumpTo,
     setPersistedPediatricRecord,
     setBlockedIssue, setSaveError, setDraftState,
     setPreopFinalizedAt, setPreopCaseStatus,
@@ -885,7 +885,7 @@ export default function NewCaseScreen() {
           {...(preopLayout === "sections" ? sectionPan.panHandlers : {})}
         >
           <Animated.View pointerEvents={formLocked ? "none" : "auto"} testID={formLocked ? "preop-form-loading" : undefined} style={preopLayout === "sections" ? { opacity: sectionFade, transform: [{ translateX: slideAnim }, { scale: gestureScale }] } : undefined}>
-          <PreopCaseNotices caseId={continueId} locked={formLocked} loadingLabel={tc("loadingCase")} />
+          <PreopCaseNotices caseId={continueId} locked={formLocked} loadingLabel={tc("loadingCase")} failed={loadFailed} failedLabel={tc("caseLoadFailed")} retryLabel={tc("retryLabel")} onRetry={retry} />
           <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
             {draftState !== "idle" && (
               <Text style={{ color: draftState === "blocked" ? colors.danger : draftState === "queued" ? colors.warning : colors.textMuted, fontSize: 12, fontWeight: "700", textAlign: "right", marginBottom: saveError ? 2 : 4 }}>

@@ -36,6 +36,16 @@ if (typeof window !== "undefined" && typeof window.addEventListener === "functio
   window.addEventListener("keydown", touch, true)
 }
 
+/**
+ * A finger on the screen: the native app has no page to listen on, so the app's root view reports touches here
+ * (the one that already feeds the idle sign-out). Without it, a colleague's change could replace values under an
+ * open picker or sheet whose choice is not yet made.
+ */
+export function noteFormTouch(down: boolean) {
+  pressed = down
+  lastActive = Date.now()
+}
+
 function cursorInABox(): boolean {
   if (typeof document !== "undefined" && document.activeElement) {
     const active = document.activeElement
@@ -92,6 +102,9 @@ export function useLiveSectionPull(caseId: string | null | undefined, part: Part
   }, [caseId, part, enabled, formRef])
 }
 
+/** What an emptied field holds in a form: the saved copy has none (the mappers turn "nothing" into undefined). */
+const emptied = (held: unknown) => Array.isArray(held) ? [] : typeof held === "string" ? "" : undefined
+
 const unsaved = (caseId: string, part: Part, form: LiveSectionForm) =>
   autosaveManager.hasUnsavedChanges(caseId, part, form.payloadOf(form.getValues()))
 
@@ -105,11 +118,14 @@ export async function pullSectionOnce(caseId: string, part: Part, form: LiveSect
   if (formLooksBusy() || unsaved(caseId, part, form) || autosaveManager.getRevision(caseId, part) !== revision) return "busy"
   const theirs = form.toForm(saved, record.clinicalMode ?? "ADULT")
   const current = form.getValues()
-  const keys = differingFieldKeys(current, theirs)
+  // A field the other person emptied comes back from the server as nothing: it empties here too, or this screen
+  // would go on showing it, record it as saved, and could write it back.
+  const keys = differingFieldKeys(current, theirs, { undefinedClears: true })
+  const incoming = (key: string) => theirs[key] === undefined ? emptied(current[key]) : theirs[key]
   const merged = { ...current }
-  for (const key of keys) merged[key] = theirs[key]
+  for (const key of keys) merged[key] = incoming(key)
   autosaveManager.hydrateSection(caseId, part, form.payloadOf(merged), saved.syncRevision ?? saved.updatedAt ?? null)
-  for (const key of keys) form.setValue(key, theirs[key], { shouldDirty: false })
+  for (const key of keys) form.setValue(key, incoming(key), { shouldDirty: false })
   if (keys.length > 0) form.afterTakeIn?.(merged)
   return "done"
 }

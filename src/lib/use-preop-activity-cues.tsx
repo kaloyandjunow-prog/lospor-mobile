@@ -1,5 +1,5 @@
 import React, { useState } from "react"
-import { Text, View } from "react-native"
+import { Pressable, Text, View } from "react-native"
 import { caseActivitySection } from "@lospor/core/case-activity"
 import { CasePresenceBanner } from "@/components/CasePresenceBanner"
 import { useReportCaseSection } from "@/lib/case-activity-store"
@@ -25,6 +25,8 @@ export function usePreopActivityCues({ caseId, section, form }: {
   form: { getValues: () => unknown; setValue: (name: never, value: never, options?: { shouldDirty?: boolean }) => void }
 }) {
   const [loadedCaseId, setLoadedCaseId] = useState<string | null>(null)
+  const [failedCaseId, setFailedCaseId] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
   const formLocked = !!caseId && loadedCaseId !== caseId
   useReportCaseSection(caseId ?? null, caseActivitySection("preop", section))
   useLiveSectionPull(caseId, "preop", {
@@ -33,16 +35,35 @@ export function usePreopActivityCues({ caseId, section, form }: {
     payloadOf: values => buildPreopPayload(values as Parameters<typeof buildPreopPayload>[0]) as Values,
     toForm: (saved, mode) => valuesFromServerPreop(saved as ServerPreop, mode) as unknown as Values,
   }, !formLocked)
-  return { formLocked, onCaseLoaded: setLoadedCaseId }
+  const loadFailed = !!caseId && failedCaseId === caseId && loadedCaseId !== caseId
+  const retry = () => { setFailedCaseId(null); setReloadKey(key => key + 1) }
+  const onCaseLoaded = (id: string) => { setFailedCaseId(null); setLoadedCaseId(id) }
+  return { formLocked, loadFailed, retry, reloadKey, onCaseLoaded, onCaseLoadFailed: setFailedCaseId }
 }
 
 /** Above a reopened case's form: who else is in it, and "Зарежда случая…" until it has loaded. */
-export function PreopCaseNotices({ caseId, locked, loadingLabel }: { caseId: string | null | undefined; locked: boolean; loadingLabel: string }) {
+export function PreopCaseNotices({ caseId, locked, loadingLabel, failed, failedLabel, retryLabel, onRetry }: {
+  caseId: string | null | undefined
+  locked: boolean
+  loadingLabel: string
+  /** The case could not be read: say so, with a way to try again, instead of waiting for ever. */
+  failed?: boolean
+  failedLabel?: string
+  retryLabel?: string
+  onRetry?: () => void
+}) {
   if (!caseId) return null
   return (
     <View style={{ marginHorizontal: 4 }}>
       <CasePresenceBanner caseId={caseId} />
-      {locked ? (
+      {locked && failed ? (
+        <View style={{ alignItems: "center", gap: 10, marginTop: 16 }}>
+          <Text testID="preop-load-failed" style={{ color: colors.danger, fontSize: 14, fontWeight: "700", textAlign: "center" }}>{failedLabel}</Text>
+          <Pressable testID="preop-load-retry" accessibilityRole="button" onPress={onRetry} style={{ minHeight: 44, paddingHorizontal: 20, borderRadius: 12, borderWidth: 1, borderColor: colors.primary, justifyContent: "center" }}>
+            <Text style={{ color: colors.primary, fontSize: 14, fontWeight: "800" }}>{retryLabel}</Text>
+          </Pressable>
+        </View>
+      ) : locked ? (
         <Text style={{ color: colors.textMuted, fontSize: 14, fontWeight: "700", textAlign: "center", marginTop: 16 }}>
           {loadingLabel}
         </Text>
