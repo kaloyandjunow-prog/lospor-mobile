@@ -553,10 +553,18 @@ export async function endSessionKeepingLocalData(): Promise<void> {
   await handleUnauthorized()
 }
 
+/** Sign-out requests made while the app starts or a tablet locks must not hang on a connection that goes nowhere. */
+const SIGNOUT_TIMEOUT_MS = 5_000
+async function fetchBounded(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), SIGNOUT_TIMEOUT_MS)
+  try { return await fetch(url, { ...init, signal: controller.signal }) } finally { clearTimeout(timer) }
+}
+
 /** True when the server ended the session, or already considered it ended (401). */
 async function postLogout(token: string): Promise<boolean> {
   try {
-    const response = await fetch(apiUrl("/api/auth/logout"), { method: "POST", headers: { Authorization: `Bearer ${token}` } })
+    const response = await fetchBounded(apiUrl("/api/auth/logout"), { method: "POST", headers: { Authorization: `Bearer ${token}` } })
     return response.ok || response.status === 401
   } catch {
     return false
@@ -575,7 +583,7 @@ export async function revokePendingToken(): Promise<void> {
 
 async function deleteWebSession(): Promise<boolean> {
   try {
-    const response = await fetch(apiUrl("/api/auth/session"), {
+    const response = await fetchBounded(apiUrl("/api/auth/session"), {
       method: "DELETE",
       credentials: "same-origin",
       headers: { Accept: "application/json", "X-LOSPOR-Client": "pwa", "X-LOSPOR-Client-Version": LOSPOR_MOBILE_CLIENT_VERSION },

@@ -39,6 +39,20 @@ describe("idle sign-out in the browser app", () => {
     expect(store.has("lospor_signout_pending")).toBe(false)
   })
 
+  it("does not wait for ever on a connection that goes nowhere", async () => {
+    vi.useFakeTimers()
+    try {
+      store.set("lospor_signout_pending", "1")
+      global.fetch = vi.fn((_url: unknown, init?: RequestInit) => new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new Error("aborted")))
+      })) as unknown as typeof fetch
+      const { finishPendingSignOut } = await import("./api")
+      const done = finishPendingSignOut()
+      await vi.advanceTimersByTimeAsync(5_100)
+      await expect(done).resolves.toBe(false) // the login screen shows
+    } finally { vi.useRealTimers() }
+  })
+
   it("leaves nothing pending when the server confirmed, and a new sign-in cancels an old reminder", async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true } as Response) as unknown as typeof fetch
     const { endSessionKeepingLocalData, finishPendingSignOut, noteSessionEstablished } = await import("./api")

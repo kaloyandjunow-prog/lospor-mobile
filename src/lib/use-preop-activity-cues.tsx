@@ -18,8 +18,11 @@ type Values = Record<string, unknown>
  * - Editing cues (10.15.0): the others see which section this screen is on, and a colleague's saved change comes
  *   into the open form (see use-live-section-pull).
  */
-export function usePreopActivityCues({ caseId, section, form }: {
+export function usePreopActivityCues({ caseId, loadedCase, section, form }: {
+  /** The case the cues are for: a reopened one, or one this screen created. */
   caseId: string | null | undefined
+  /** The reopened case whose saved copy must be in the form before typing (not one created here). Defaults to caseId. */
+  loadedCase?: string | null
   /** The section being edited; null on the overview. */
   section: string | null
   form: { getValues: () => unknown; setValue: (name: never, value: never, options?: { shouldDirty?: boolean }) => void }
@@ -27,7 +30,8 @@ export function usePreopActivityCues({ caseId, section, form }: {
   const [loadedCaseId, setLoadedCaseId] = useState<string | null>(null)
   const [failedCaseId, setFailedCaseId] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
-  const formLocked = !!caseId && loadedCaseId !== caseId
+  const lockFor = loadedCase === undefined ? caseId : loadedCase
+  const formLocked = !!lockFor && loadedCaseId !== lockFor
   useReportCaseSection(caseId ?? null, caseActivitySection("preop", section))
   useLiveSectionPull(caseId, "preop", {
     getValues: () => form.getValues() as Values,
@@ -35,7 +39,7 @@ export function usePreopActivityCues({ caseId, section, form }: {
     payloadOf: values => buildPreopPayload(values as Parameters<typeof buildPreopPayload>[0]) as Values,
     toForm: (saved, mode) => valuesFromServerPreop(saved as ServerPreop, mode) as unknown as Values,
   }, !formLocked)
-  const loadFailed = !!caseId && failedCaseId === caseId && loadedCaseId !== caseId
+  const loadFailed = !!lockFor && failedCaseId === lockFor && loadedCaseId !== lockFor
   const retry = () => { setFailedCaseId(null); setReloadKey(key => key + 1) }
   const onCaseLoaded = (id: string) => { setFailedCaseId(null); setLoadedCaseId(id) }
   return { formLocked, loadFailed, retry, reloadKey, onCaseLoaded, onCaseLoadFailed: setFailedCaseId }
