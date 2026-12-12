@@ -16,6 +16,9 @@ Released with Core 10.15.0, API 10.15.0 and Web 10.15.0.
 
 ### Changed
 
+- A case started on this screen gets the editing cues as soon as it is saved, and the cues ask for changes by revision.
+- A finger that is never heard lifting no longer blocks a colleague's change from coming in after 15 seconds.
+- Finishing a sign-out at app start gives up after 5 seconds on a connection that goes nowhere, so the login screen shows.
 - A tablet that sleeps or goes to the background leaves the case at once and comes back when woken.
 
 ## [10.14.0] - 2026-12-11
