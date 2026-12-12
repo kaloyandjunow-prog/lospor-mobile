@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react"
+import { useEffect, useRef, useSyncExternalStore } from "react"
 import { CASE_PRESENCE_HEARTBEAT_MS, type CasePresence } from "@lospor/core/case-presence"
 import {
   CASE_ACTIVITY_GLOW_MS,
@@ -39,6 +39,8 @@ type Store = {
 }
 
 const stores = new Map<string, Store>()
+/** Who wants to hear, per case, that another person just entered or changed something in the chart. */
+const freshEntryListeners = new Map<string, Set<() => void>>()
 
 function emit(store: Store, next: Partial<CaseActivitySnapshot>) {
   store.snapshot = { ...store.snapshot, ...next }
@@ -84,6 +86,9 @@ function start(caseId: string): Store {
       emit(store, { activity: answer, glow })
       const keys = { entries: Object.keys(fresh.entries), sections: Object.keys(fresh.sections), fields: Object.keys(fresh.fields) }
       if (keys.entries.length + keys.sections.length + keys.fields.length === 0) return
+      // The chart pulls on its own every few seconds; a colleague's entry should not wait for that, or its glow is over
+      // before it is on the screen.
+      if (keys.entries.length > 0) for (const listener of freshEntryListeners.get(caseId) ?? []) listener()
       const timer = setTimeout(() => {
         glowTimers.delete(timer)
         const left = { entries: { ...store.snapshot.glow.entries }, sections: { ...store.snapshot.glow.sections }, fields: { ...store.snapshot.glow.fields } }
@@ -188,6 +193,23 @@ export function useCaseActivityStore(caseId: string | null | undefined, enabled 
  * Says where in the case this screen is, while it is mounted and `section` is set. Reported at once, so the
  * others see the move without waiting for the next heartbeat.
  */
+/** Calls `onFresh` as soon as the editing cues see another person's new or changed chart entry (10.15.0). */
+export function useOnCaseActivityFreshEntries(caseId: string | null | undefined, onFresh: () => void) {
+  const ref = useRef(onFresh)
+  useEffect(() => { ref.current = onFresh }, [onFresh])
+  useEffect(() => {
+    if (!caseId) return
+    const listener = () => ref.current()
+    const set = freshEntryListeners.get(caseId) ?? new Set<() => void>()
+    set.add(listener)
+    freshEntryListeners.set(caseId, set)
+    return () => {
+      set.delete(listener)
+      if (set.size === 0) freshEntryListeners.delete(caseId)
+    }
+  }, [caseId])
+}
+
 export function useReportCaseSection(caseId: string | null | undefined, section: CaseActivitySection | null) {
   useEffect(() => {
     if (!caseId || !section) return

@@ -7,14 +7,16 @@ vi.mock("@/lib/api", () => ({ apiFetch: (...args: unknown[]) => apiFetch(...args
 vi.mock("@/lib/use-case-lock", () => ({ getDeviceId: () => Promise.resolve("device-1") }))
 
 import { render } from "@/test/render"
-import { useCaseActivityStore, useReportCaseSection, type CaseActivitySnapshot } from "./case-activity-store"
+import { useCaseActivityStore, useOnCaseActivityFreshEntries, useReportCaseSection, type CaseActivitySnapshot } from "./case-activity-store"
 
 const json = (body: unknown) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) })
 const at = (seconds: number) => new Date(Date.UTC(2026, 11, 12, 8, 0, seconds)).toISOString()
 
 let latest: CaseActivitySnapshot | null = null
+const onFresh = vi.fn()
 function Reader({ caseId, section }: { caseId: string; section?: `preop:${string}` }) {
   latest = useCaseActivityStore(caseId)
+  useOnCaseActivityFreshEntries(caseId, onFresh)
   useReportCaseSection(caseId, section ?? null)
   return null
 }
@@ -28,6 +30,7 @@ describe("one case's presence and editing cues", () => {
   beforeEach(() => {
     vi.useFakeTimers()
     latest = null
+    onFresh.mockReset()
     activityAnswers = []
     apiFetch.mockReset()
     apiFetch.mockImplementation((path: string, init?: { method?: string }) => {
@@ -65,10 +68,13 @@ describe("one case's presence and editing cues", () => {
     await flush()
     expect(latest?.activity?.latestAt).toBe(at(0))
     expect(latest?.glow.entries).toEqual({})
+    expect(onFresh).not.toHaveBeenCalled()
 
     await act(async () => { vi.advanceTimersByTime(5_000) })
     await flush()
     expect(latest?.glow.entries).toEqual({ e1: "maria" })
+    // The chart is told at once, so the entry is on screen while it glows.
+    expect(onFresh).toHaveBeenCalledTimes(1)
 
     await act(async () => { vi.advanceTimersByTime(10_000) })
     await flush()

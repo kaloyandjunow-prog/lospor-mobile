@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, t
 import { apiJson } from "@/lib/api"
 import { notify } from "@/lib/notify"
 import { useCaseLiveUpdates } from "@/lib/use-case-live-updates"
+import { useOnCaseActivityFreshEntries } from "@/lib/case-activity-store"
 import { loadPendingIntraopEvents } from "@/lib/pending-intraop-events"
 import { autosaveManager } from "@/lib/autosave-manager"
 import { buildLoadedIntraopCaseState } from "@/lib/intraop-case-hydration"
@@ -343,6 +344,8 @@ export function useIntraopCaseLoader({
   useCaseLiveUpdates(caseId, async () => {
     await enqueueEventSave(() => loadCase(true))
   }, { pollIntervalMs: 15_000 })
+  // Editing cues (10.15.0): a colleague's new entry is pulled at once, while it still glows.
+  useOnCaseActivityFreshEntries(caseId, () => { void enqueueEventSave(() => loadCase(true)) })
 
   return { loadCase }
 }
