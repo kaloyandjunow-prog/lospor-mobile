@@ -89,4 +89,12 @@ describe("a finger on the tablet", () => {
     expect(formLooksBusy()).toBe(true)
     expect(formLooksBusy(Date.now() + FORM_QUIET_MS + 10)).toBe(false)
   })
+
+  it("stops honouring a press whose release was never heard", async () => {
+    const { noteFormTouch, formLooksBusy, FORM_MAX_HOLD_MS } = await import("./use-live-section-pull")
+    resetFormActivityForTests()
+    noteFormTouch(true)
+    expect(formLooksBusy(Date.now() + 5_000)).toBe(true)
+    expect(formLooksBusy(Date.now() + FORM_MAX_HOLD_MS + 10)).toBe(false)
+  })
 })

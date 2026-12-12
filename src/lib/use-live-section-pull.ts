@@ -26,11 +26,15 @@ export const LIVE_PULL_RETRY_MS = 2_000
 /** How long after the last tap or key the screen still counts as in use. */
 export const FORM_QUIET_MS = 3_000
 
+/** A release may never be heard (a system gesture, the app sent to the background): a press is honoured this long. */
+export const FORM_MAX_HOLD_MS = 15_000
+
 let lastActive = 0
 let pressed = false
+let heldSince = 0
 if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
   const touch = () => { lastActive = Date.now() }
-  window.addEventListener("pointerdown", () => { pressed = true; touch() }, true)
+  window.addEventListener("pointerdown", () => { pressed = true; heldSince = Date.now(); touch() }, true)
   window.addEventListener("pointerup", () => { pressed = false; touch() }, true)
   window.addEventListener("pointercancel", () => { pressed = false; touch() }, true)
   window.addEventListener("keydown", touch, true)
@@ -43,6 +47,7 @@ if (typeof window !== "undefined" && typeof window.addEventListener === "functio
  */
 export function noteFormTouch(down: boolean) {
   pressed = down
+  if (down) heldSince = Date.now()
   lastActive = Date.now()
 }
 
@@ -59,12 +64,13 @@ function cursorInABox(): boolean {
 
 /** The person at this screen is in the middle of something: a press, a tap or key just now, or typing. */
 export function formLooksBusy(now = Date.now()): boolean {
-  return pressed || now - lastActive < FORM_QUIET_MS || cursorInABox()
+  return (pressed && now - heldSince < FORM_MAX_HOLD_MS) || now - lastActive < FORM_QUIET_MS || cursorInABox()
 }
 
 /** For tests: forget what was tapped. */
 export function resetFormActivityForTests() {
   pressed = false
+  heldSince = 0
   lastActive = 0
 }
 
