@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react"
 import { Platform } from "react-native"
 import { endSessionKeepingLocalData } from "./api"
-import { fetchTabletView } from "./quick-login"
+import { fetchTabletViewOrNull } from "./quick-login"
 import { getTabletSecret } from "./tablet-secret"
 
 /** Whether a registered tablet has been left alone long enough to sign the person out. */
@@ -37,7 +37,9 @@ export function useTabletIdleLogout(signedIn: boolean): () => void {
     const doc = Platform.OS === "web" && typeof document !== "undefined" ? document : null
     void (async () => {
       if (!await getTabletSecret()) return
-      minutes = idleMinutesOf(await fetchTabletView())
+      // A failed first read keeps no limit only until the next refresh; a failed refresh keeps the last known one.
+      const first = await fetchTabletViewOrNull()
+      minutes = first ? idleMinutesOf(first) : null
       if (!live) return
       mark()
       events.forEach(name => doc?.addEventListener(name, mark, { passive: true, capture: true }))
@@ -52,7 +54,7 @@ export function useTabletIdleLogout(signedIn: boolean): () => void {
         }
       }, CHECK_EVERY_MS)
       refresher = setInterval(() => {
-        void fetchTabletView().then(view => { if (live) minutes = idleMinutesOf(view) }).catch(() => {})
+        void fetchTabletViewOrNull().then(view => { if (live && view) minutes = idleMinutesOf(view) }).catch(() => {})
       }, REFRESH_EVERY_MS)
     })()
     return () => {

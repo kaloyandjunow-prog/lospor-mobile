@@ -127,4 +127,28 @@ describe("one case's presence and editing cues", () => {
     expect(latest?.glow.entries).toEqual({})
     await act(async () => { tree.unmount() })
   })
+
+  it("does not ask again while the last read is still on its way", async () => {
+    presenceAnswer = { activity: true, screens: 2, people: [] }
+    let release!: () => void
+    const slow = new Promise<{ ok: boolean; json: () => Promise<unknown> }>(resolve => {
+      release = () => resolve({ ok: true, json: () => Promise.resolve({ enabled: true, unchanged: true, latestAt: null }) })
+    })
+    apiFetch.mockImplementation((path: string, init?: { method?: string }) => {
+      if (path.includes("/presence")) return init?.method === "DELETE" ? json({ left: true }) : json(presenceAnswer)
+      return slow
+    })
+    let tree!: ReturnType<typeof render>
+    await act(async () => { tree = render(<Reader caseId="c3" />) })
+    await flush()
+    await act(async () => { vi.advanceTimersByTime(16_000) })
+    await flush()
+    expect(apiFetch.mock.calls.filter(([path]) => String(path).includes("/activity")).length).toBe(1)
+    release()
+    await flush()
+    await act(async () => { vi.advanceTimersByTime(5_000) })
+    await flush()
+    expect(apiFetch.mock.calls.filter(([path]) => String(path).includes("/activity")).length).toBe(2)
+    await act(async () => { tree.unmount() })
+  })
 })

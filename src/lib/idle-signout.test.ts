@@ -66,3 +66,36 @@ describe("the tablet's stored secret", () => {
     await expect(getTabletSecret()).resolves.toBe("secret-value")
   })
 })
+
+describe("idle sign-out in the native app", () => {
+  let store: Map<string, string>
+  beforeEach(() => {
+    ;(Platform as { OS: string }).OS = "ios"
+    vi.resetModules()
+    vi.clearAllMocks()
+    store = new Map([["lospor_access_token", "tok-1"]])
+    secureStore.getItemAsync.mockImplementation(async (key: string) => store.get(key) ?? null)
+    secureStore.setItemAsync.mockImplementation(async (key: string, value: string) => { store.set(key, value) })
+    secureStore.deleteItemAsync.mockImplementation(async (key: string) => { store.delete(key) })
+  })
+
+  it("keeps the token to revoke when the server could not be told, and revokes it once it can", async () => {
+    global.fetch = vi.fn().mockRejectedValue(new TypeError("offline")) as unknown as typeof fetch
+    const { endSessionKeepingLocalData, revokePendingToken } = await import("./api")
+    await endSessionKeepingLocalData()
+    expect(store.get("lospor_revoke_pending")).toBe("tok-1")
+    expect(store.has("lospor_access_token")).toBe(false)
+
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200 } as Response) as unknown as typeof fetch
+    await revokePendingToken()
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining("auth/logout"), expect.objectContaining({ headers: { Authorization: "Bearer tok-1" } }))
+    expect(store.has("lospor_revoke_pending")).toBe(false)
+  })
+
+  it("keeps nothing when the server confirmed or already considers the session ended", async () => {
+    global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 401 } as Response) as unknown as typeof fetch
+    const { endSessionKeepingLocalData } = await import("./api")
+    await endSessionKeepingLocalData()
+    expect(store.has("lospor_revoke_pending")).toBe(false)
+  })
+})

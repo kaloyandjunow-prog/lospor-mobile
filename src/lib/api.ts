@@ -42,10 +42,16 @@ export function apiUrl(path: string): string {
 const TOKEN_KEY = "lospor_access_token"
 // Set when an idle sign-out could not reach the server (web session only): the cookie may still be valid.
 const SIGNOUT_PENDING_KEY = "lospor_signout_pending"
+// Native: the bearer token of an idle sign-out the server could not be told about, kept (securely) until it is revoked.
+const REVOKE_PENDING_KEY = "lospor_revoke_pending"
 
 /** A new sign-in replaces the cookie, so an earlier sign-out that never reached the server no longer applies. */
 export async function noteSessionEstablished(): Promise<void> {
-  if (!IS_WEB_SESSION) return
+  if (!IS_WEB_SESSION) {
+    // A device that signed someone out while offline tells the server now that it can.
+    void revokePendingToken()
+    return
+  }
   try { await SecureStore.deleteItemAsync(SIGNOUT_PENDING_KEY) } catch { /* nothing was pending */ }
 }
 // `lospor_last_ok_request` / `lospor_last_api_error` were SecureStore keys until
@@ -537,11 +543,34 @@ export async function endSessionKeepingLocalData(): Promise<void> {
       }
     } else {
       const token = await getToken()
-      if (token) await fetch(apiUrl("/api/auth/logout"), { method: "POST", headers: { Authorization: `Bearer ${token}` } })
+      if (token && !await postLogout(token)) {
+        // Offline or refused: the screen locks now, and the server is told as soon as it can be (revokePendingToken).
+        try { await SecureStore.setItemAsync(REVOKE_PENDING_KEY, token) } catch { /* the session then ends at its own expiry */ }
+      }
     }
-  } catch { /* offline: the token is cleared below and the server session ends at its own expiry */ }
+  } catch { /* the token is cleared below */ }
   authExpiredFiredAt = 0
   await handleUnauthorized()
+}
+
+/** True when the server ended the session, or already considered it ended (401). */
+async function postLogout(token: string): Promise<boolean> {
+  try {
+    const response = await fetch(apiUrl("/api/auth/logout"), { method: "POST", headers: { Authorization: `Bearer ${token}` } })
+    return response.ok || response.status === 401
+  } catch {
+    return false
+  }
+}
+
+/** Native: end, on the server, a session this device signed out of while offline. Harmless when nothing is pending. */
+export async function revokePendingToken(): Promise<void> {
+  if (IS_WEB_SESSION) return
+  let token: string | null = null
+  try { token = await SecureStore.getItemAsync(REVOKE_PENDING_KEY) } catch { return }
+  if (!token) return
+  if (!await postLogout(token)) return
+  try { await SecureStore.deleteItemAsync(REVOKE_PENDING_KEY) } catch { /* the next try finds it already ended */ }
 }
 
 async function deleteWebSession(): Promise<boolean> {
@@ -562,7 +591,7 @@ async function deleteWebSession(): Promise<boolean> {
  * pending or it is done now; false while it still cannot be confirmed, and the app must stay on the login screen.
  */
 export async function finishPendingSignOut(): Promise<boolean> {
-  if (!IS_WEB_SESSION) return true
+  if (!IS_WEB_SESSION) { await revokePendingToken(); return true }
   let pending: string | null = null
   try { pending = await SecureStore.getItemAsync(SIGNOUT_PENDING_KEY) } catch { return true }
   if (!pending) return true

@@ -36,14 +36,17 @@ const CLOSED: QuickLoginTabletView = {
   people: [],
 }
 
-/** What this device may offer before anyone signs in. Any failure reads as "not available": the password still works. */
-export async function fetchTabletView(): Promise<QuickLoginTabletView> {
+/**
+ * What the server says about this device, or null when it could not be asked (offline, a server error). Callers that
+ * must not mistake a dropped connection for "no tablet" -- the idle sign-out -- use this one.
+ */
+export async function fetchTabletViewOrNull(): Promise<QuickLoginTabletView | null> {
   try {
     const response = await fetch(apiUrl("/api/auth/quick-login"), {
       ...(IS_WEB_SESSION ? { credentials: "same-origin" as const } : {}),
       headers: { Accept: "application/json", ...await tabletHeaders() },
     })
-    if (!response.ok) return CLOSED
+    if (!response.ok) return null
     const body = await response.json() as Partial<QuickLoginTabletView>
     return {
       enabled: body.enabled === true,
@@ -56,8 +59,13 @@ export async function fetchTabletView(): Promise<QuickLoginTabletView> {
         : [],
     }
   } catch {
-    return CLOSED
+    return null
   }
+}
+
+/** What this device may offer before anyone signs in. Any failure reads as "not available": the password still works. */
+export async function fetchTabletView(): Promise<QuickLoginTabletView> {
+  return (await fetchTabletViewOrNull()) ?? CLOSED
 }
 
 /** Register this device with the one-time code from Status. Returns the tablet's name. */
