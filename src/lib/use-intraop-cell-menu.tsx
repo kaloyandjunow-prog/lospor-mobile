@@ -64,8 +64,7 @@ export function useIntraopCellMenu({ log, syncLog, chartStart, startedAt, endedA
   readOnly: boolean
   now: () => Date
   sheets: CellMenuSheets
-  /** A line under an entry's time in its menu: who entered and changed it (10.15.0 editing cues). */
-  describe?: (event: LogEvent) => string
+  describe?: (event: LogEvent) => string // under an entry's time in its menu: who entered and changed it (10.15.0)
 }) {
   const describeRef = useRef(describe)
   describeRef.current = describe

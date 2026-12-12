@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { View, Text, ScrollView, TouchableOpacity, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform, Animated, useWindowDimensions, type ScrollViewInstance } from "react-native"
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, Animated, useWindowDimensions, type ScrollViewInstance } from "react-native"
 import { useLocalSearchParams, useRouter, Stack } from "expo-router"
 import { notify } from "@/lib/notify"
 import { useForm, useWatch } from "react-hook-form"
@@ -49,11 +49,9 @@ import { aldreteCriteria, stewardCriteria } from "@/lib/postop-aldrete-criteria"
 import { PostopVitalsAndScore } from "@/components/postop/PostopVitalsAndScore"
 import { PostopPainDisposition } from "@/components/postop/PostopPainDisposition"
 import { OverflowCueScrollView } from "@/components/intraop/OverflowCueScrollView"
-import { ActivityChip } from "@/components/activity/ActivityChip"
+import { PostopSectionPill } from "@/components/postop/PostopSectionPill"
 import { CaseActivityScope } from "@/lib/case-activity-context"
-import { useReportCaseSection } from "@/lib/case-activity-store"
-import { useCaseActivity } from "@/lib/use-case-activity"
-import { caseActivitySection } from "@lospor/core/case-activity"
+import { usePostopActivityCues } from "@/lib/use-postop-activity-cues"
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
 
@@ -435,9 +433,8 @@ export default function PostopFormScreen() {
     if (pill) stripRef.current?.scrollTo({ x: Math.max(0, pill.x + pill.width / 2 - screenWidth / 2), animated: true })
   }, [pager.active, screenWidth])
 
-  // Editing cues (10.15.0): the others see which section this screen is on, and who is on each tab.
-  useReportCaseSection(id, caseActivitySection("postop", pager.active))
-  const activity = useCaseActivity(id)
+  // Editing cues (10.15.0): the section this screen is on; a colleague's saved change comes into the form.
+  usePostopActivityCues({ caseId: id, section: pager.active, loading, form: { getValues, setValue: setValue as never }, payloadFrom, valuesFromPostop, lastSavedJsonRef })
 
   async function onSubmit(data: FormData) {
     setSaving(true)
@@ -492,39 +489,9 @@ export default function PostopFormScreen() {
         {/* The sections, as a strip: a red dot where a field needed to finalise is empty. */}
         <View style={{ borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.background }}>
           <OverflowCueScrollView horizontal scrollRef={stripRef} edgeColor={colors.background} cueColor={colors.textSecondary} startLabel="Scroll sections left" endLabel="Scroll sections right" contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>
-            {sectionList.map(section => {
-              const isActive = pager.active === section.key
-              const here = activity.enabled ? activity.peopleAt(`postop:${section.key}`) : []
-              return (
-                <View key={section.key} style={{ paddingTop: activity.enabled ? 10 : 0 }} onLayout={event => { pillX.current[section.key] = { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width } }}>
-                <Pressable
-                  testID={`postop-pill-${section.key}`}
-                  onPress={() => jumpTo(section.key)}
-                  style={{
-                    minHeight: 40,
-                    borderRadius: 999,
-                    borderWidth: 1,
-                    borderColor: isActive ? withAlpha(colors.primary, "AA") : colors.border,
-                    backgroundColor: isActive ? colors.primarySoft : colors.surfaceRaised,
-                    paddingHorizontal: 15,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
-                  <Text style={{ color: isActive ? colors.primary : colors.textSecondary, fontSize: 13, fontWeight: "900" }}>
-                    {section.label}{section.required ? <Text style={{ color: colors.danger }}> *</Text> : null}
-                  </Text>
-                  {section.missing ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.danger }} /> : null}
-                </Pressable>
-                {here.length ? (
-                  <View pointerEvents="none" testID={`postop-people-${section.key}`} style={{ position: "absolute", top: 0, right: -6, flexDirection: "row", gap: 2 }}>
-                    {here.slice(0, 2).map(person => <ActivityChip key={person.userId} name={person.name} colour={activity.colourOf(person.userId)} size="small" short />)}
-                  </View>
-                ) : null}
-                </View>
-              )
-            })}
+            {sectionList.map(section => (
+              <PostopSectionPill key={section.key} caseId={id} section={section} active={pager.active === section.key} onPress={() => jumpTo(section.key)} onLayout={event => { pillX.current[section.key] = { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width } }} />
+            ))}
           </OverflowCueScrollView>
         </View>
         <View style={{ flex: 1 }} {...pager.panHandlers}>

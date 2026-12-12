@@ -35,10 +35,9 @@ import { ProcedureOperationPicker } from "@/components/ProcedureOperationPicker"
 import { notify } from "@/lib/notify"
 import { ClinicalNumberInput } from "@/components/ClinicalNumberInput"
 import { PreopSectionCard as SectionCard } from "@/components/preop/PreopSectionCard"
-import { CasePresenceBanner } from "@/components/CasePresenceBanner"
+import { PreopCaseNotices, usePreopActivityCues } from "@/lib/use-preop-activity-cues"
+import { useFlushOnLeave } from "@/lib/use-flush-on-leave"
 import { CaseActivityScope } from "@/lib/case-activity-context"
-import { useReportCaseSection } from "@/lib/case-activity-store"
-import { caseActivitySection } from "@lospor/core/case-activity"
 import { PreopMedicationInstructionsSection, PreopWardOrdersSection } from "@/components/preop/PreopOrdersSections"
 import { PreopPremedicationOrderSection } from "@/components/preop/PreopPremedicationOrder"
 import { isPreopSectionOn } from "@lospor/core/preop-orders"
@@ -143,10 +142,6 @@ export default function NewCaseScreen() {
   const isScrollingRef = useRef(false)
   const scrollEndTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [saving, setSaving] = useState(false)
-  // A reopened case takes no typing until its saved copy is in the form: the load replaces every field,
-  // so words typed before it landed were wiped (and, unsaved, lost).
-  const [loadedCaseId, setLoadedCaseId] = useState<string | null>(null)
-  const formLocked = !!continueId && loadedCaseId !== continueId
   const [aiLoading, setAiLoading] = useState(false)
   const [aiText, setAiText] = useState("")
   const [aiError, setAiError] = useState("")
@@ -305,20 +300,7 @@ export default function NewCaseScreen() {
 
   }) }, [goNextSection, goPrevSection, preopLayout, screenWidth])
 
-  useEffect(() => {
-    return () => {
-      if (scrollRailTimer.current) clearTimeout(scrollRailTimer.current)
-      if (autosaveDraftRef.current) {
-        // A pending debounced autosave was about to fire — flush it instead
-        // of just cancelling, or edits made in the last 2s before navigating
-        // away are silently lost (never sent to the server, never written
-        // to the local draft fallback either, since that only happens
-        // inside the timer body).
-        clearTimeout(autosaveDraftRef.current)
-        flushAutosaveRef.current()
-      }
-    }
-  }, [])
+  useFlushOnLeave(scrollRailTimer, autosaveDraftRef, flushAutosaveRef)
 
   // Helper: build the canonical preop payload from current form values
   // buildPreopPayload is imported from @/lib/preop-payload (shared with the offline flusher)
@@ -385,6 +367,8 @@ export default function NewCaseScreen() {
 
   // Reopening a case, by either route in. See @/lib/use-preop-draft-loader --
   // including why a queued patch is flushed before the GET.
+  // Locked until loaded; the section the others see; a colleague's saved change comes into the form (10.15.0).
+  const { formLocked, onCaseLoaded } = usePreopActivityCues({ caseId: continueId, section: preopMode === "overview" ? null : activeSection, form: { getValues, setValue: setValue as never } })
   usePreopDraftLoader<FormInput>({
     continueId,
     localIdParam,
@@ -394,7 +378,7 @@ export default function NewCaseScreen() {
     blockedMessage,
     clearLocalDraft,
     reset,
-    caseIdRef, caseLoadedRef, onCaseLoaded: setLoadedCaseId, setCaseId, focus, jumpTo,
+    caseIdRef, caseLoadedRef, onCaseLoaded, setCaseId, focus, jumpTo,
     setPersistedPediatricRecord,
     setBlockedIssue, setSaveError, setDraftState,
     setPreopFinalizedAt, setPreopCaseStatus,
@@ -881,9 +865,6 @@ export default function NewCaseScreen() {
   const blockedFieldMessage = blockedIssue ? blockedMessage(blockedIssue) : undefined
   const blockedErrorFor = (field: string) => blockedField === field ? blockedFieldMessage : undefined
 
-  // Editing cues (10.15.0): the others see which section this screen is on.
-  useReportCaseSection(continueId ?? null, preopMode === "overview" ? caseActivitySection("preop") : caseActivitySection("preop", activeSection))
-
   return (
     <CaseActivityScope caseId={continueId} part="preop">
       <Stack.Screen options={{ headerShown: false }} />
@@ -904,13 +885,8 @@ export default function NewCaseScreen() {
           {...(preopLayout === "sections" ? sectionPan.panHandlers : {})}
         >
           <Animated.View pointerEvents={formLocked ? "none" : "auto"} testID={formLocked ? "preop-form-loading" : undefined} style={preopLayout === "sections" ? { opacity: sectionFade, transform: [{ translateX: slideAnim }, { scale: gestureScale }] } : undefined}>
-          {continueId ? <View style={{ marginHorizontal: 4 }}><CasePresenceBanner caseId={continueId} /></View> : null}
+          <PreopCaseNotices caseId={continueId} locked={formLocked} loadingLabel={tc("loadingCase")} />
           <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
-            {formLocked && (
-              <Text style={{ color: colors.textMuted, fontSize: 14, fontWeight: "700", textAlign: "center", marginBottom: 8 }}>
-                {tc("loadingCase")}
-              </Text>
-            )}
             {draftState !== "idle" && (
               <Text style={{ color: draftState === "blocked" ? colors.danger : draftState === "queued" ? colors.warning : colors.textMuted, fontSize: 12, fontWeight: "700", textAlign: "right", marginBottom: saveError ? 2 : 4 }}>
                 {draftState === "saving" ? tc("draftSaving") : draftState === "saved" ? tc("draftSaved") : draftState === "blocked" ? tc("draftBlocked") : tc("draftLocal")}

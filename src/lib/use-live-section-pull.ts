@@ -1,0 +1,115 @@
+import { useEffect, useRef } from "react"
+import { TextInput } from "react-native"
+import { differingFieldKeys } from "@lospor/core/sync"
+import { apiJson } from "@/lib/api"
+import { autosaveManager } from "@/lib/autosave-manager"
+import { onCaseActivityFreshFields } from "@/lib/case-activity-store"
+
+type Part = "preop" | "postop"
+type Values = Record<string, unknown>
+type SavedSection = Values & { syncRevision?: number | null; updatedAt?: string | null }
+type CaseRecord = { clinicalMode?: "ADULT" | "PEDIATRIC"; preop?: SavedSection | null; postop?: SavedSection | null }
+
+export type LiveSectionForm = {
+  getValues: () => Values
+  setValue: (name: string, value: unknown, options?: { shouldDirty?: boolean }) => void
+  /** The section payload these form values save as: what the autosave sends. */
+  payloadOf: (values: Values) => Values
+  /** The form values for a saved section, as the screen loads them. */
+  toForm: (saved: SavedSection, clinicalMode: "ADULT" | "PEDIATRIC") => Values
+  /** After a colleague's change is in the form (the screen's own "last saved" marker, say). */
+  afterTakeIn?: (values: Values) => void
+}
+
+/** How often a waiting pull looks again (a local check; the case is read only once the screen is quiet). */
+export const LIVE_PULL_RETRY_MS = 2_000
+/** How long after the last tap or key the screen still counts as in use. */
+export const FORM_QUIET_MS = 3_000
+
+let lastActive = 0
+let pressed = false
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  const touch = () => { lastActive = Date.now() }
+  window.addEventListener("pointerdown", () => { pressed = true; touch() }, true)
+  window.addEventListener("pointerup", () => { pressed = false; touch() }, true)
+  window.addEventListener("pointercancel", () => { pressed = false; touch() }, true)
+  window.addEventListener("keydown", touch, true)
+}
+
+function cursorInABox(): boolean {
+  if (typeof document !== "undefined" && document.activeElement) {
+    const active = document.activeElement
+    if (active.matches("textarea, [contenteditable='true']")) return true
+    if (active instanceof HTMLInputElement) return !["checkbox", "radio", "button", "submit", "range"].includes(active.type)
+    return false
+  }
+  const state = (TextInput as unknown as { State?: { currentlyFocusedInput?: () => unknown } }).State
+  return !!state?.currentlyFocusedInput?.()
+}
+
+/** The person at this screen is in the middle of something: a press, a tap or key just now, or typing. */
+export function formLooksBusy(now = Date.now()): boolean {
+  return pressed || now - lastActive < FORM_QUIET_MS || cursorInABox()
+}
+
+/** For tests: forget what was tapped. */
+export function resetFormActivityForTests() {
+  pressed = false
+  lastActive = 0
+}
+
+/**
+ * An open preop or postop form takes in what a colleague changed in it (10.15.0). Only with editing cues on: the
+ * cues are what notice another person's change, so a hospital with them off is as before.
+ *
+ * It never writes and never decides between two versions of a field. It waits until everything typed here has
+ * been saved and the person is not in the middle of something, then reads the case and fills in the fields that
+ * differ. The case is read again if this screen saved meanwhile. The confirmed copy and revision move with it, so
+ * the next save sends only what is typed after.
+ */
+export function useLiveSectionPull(caseId: string | null | undefined, part: Part, form: LiveSectionForm, enabled = true) {
+  const formRef = useRef(form)
+  useEffect(() => { formRef.current = form })
+  useEffect(() => {
+    if (!caseId || !enabled) return
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let stopped = false
+    const attempt = async () => {
+      timer = null
+      if (stopped) return
+      const done = await pullSectionOnce(caseId, part, formRef.current).catch(() => "busy" as const)
+      if (stopped || done === "done") return
+      timer = setTimeout(() => { void attempt() }, LIVE_PULL_RETRY_MS)
+    }
+    const off = onCaseActivityFreshFields(caseId, changedPart => {
+      if (changedPart === part && !timer) void attempt()
+    })
+    return () => {
+      stopped = true
+      off()
+      if (timer) clearTimeout(timer)
+    }
+  }, [caseId, part, enabled, formRef])
+}
+
+const unsaved = (caseId: string, part: Part, form: LiveSectionForm) =>
+  autosaveManager.hasUnsavedChanges(caseId, part, form.payloadOf(form.getValues()))
+
+export async function pullSectionOnce(caseId: string, part: Part, form: LiveSectionForm): Promise<"done" | "busy"> {
+  if (formLooksBusy() || unsaved(caseId, part, form)) return "busy"
+  const revision = autosaveManager.getRevision(caseId, part)
+  const record = await apiJson<CaseRecord>(`/api/cases/${caseId}`)
+  const saved = record[part]
+  if (!saved) return "done"
+  // Typed, saved or tapped while the case was read: this read may be older than the screen. Read again.
+  if (formLooksBusy() || unsaved(caseId, part, form) || autosaveManager.getRevision(caseId, part) !== revision) return "busy"
+  const theirs = form.toForm(saved, record.clinicalMode ?? "ADULT")
+  const current = form.getValues()
+  const keys = differingFieldKeys(current, theirs)
+  const merged = { ...current }
+  for (const key of keys) merged[key] = theirs[key]
+  autosaveManager.hydrateSection(caseId, part, form.payloadOf(merged), saved.syncRevision ?? saved.updatedAt ?? null)
+  for (const key of keys) form.setValue(key, theirs[key], { shouldDirty: false })
+  if (keys.length > 0) form.afterTakeIn?.(merged)
+  return "done"
+}

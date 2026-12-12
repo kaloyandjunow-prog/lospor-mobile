@@ -7,7 +7,7 @@ vi.mock("@/lib/api", () => ({ apiFetch: (...args: unknown[]) => apiFetch(...args
 vi.mock("@/lib/use-case-lock", () => ({ getDeviceId: () => Promise.resolve("device-1") }))
 
 import { render } from "@/test/render"
-import { useCaseActivityStore, useOnCaseActivityFreshEntries, useReportCaseSection, type CaseActivitySnapshot } from "./case-activity-store"
+import { onCaseActivityFreshFields, useCaseActivityStore, useOnCaseActivityFreshEntries, useReportCaseSection, type CaseActivitySnapshot } from "./case-activity-store"
 
 const json = (body: unknown) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) })
 const at = (seconds: number) => new Date(Date.UTC(2026, 11, 12, 8, 0, seconds)).toISOString()
@@ -54,6 +54,21 @@ describe("one case's presence and editing cues", () => {
     expect(apiFetch.mock.calls.some(([path]) => String(path).includes("/activity"))).toBe(false)
     await act(async () => { tree.unmount() })
     expect(apiFetch.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(true)
+  })
+
+  it("has the forms read again for a colleague's change made just before the first answer, without a glow", async () => {
+    presenceAnswer = { activity: true, screens: 2, people: [] }
+    const changedAt = new Date(Date.now() - 2_000).toISOString()
+    activityAnswers = [{ enabled: true, you: "ivan", names: { maria: "Мария" }, entries: {}, sections: {}, fields: { "postop.dispositionNotes": { by: "maria", at: changedAt } }, latestAt: changedAt }]
+    const heard = vi.fn()
+    const off = onCaseActivityFreshFields("c-open", heard)
+    let tree!: ReturnType<typeof render>
+    await act(async () => { tree = render(<Reader caseId="c-open" />) })
+    await flush()
+    expect(heard).toHaveBeenCalledWith("postop")
+    expect(latest?.glow.fields).toEqual({})
+    off()
+    await act(async () => { tree.unmount() })
   })
 
   it("while on, polls the case and glows another person's change for ten seconds", async () => {
