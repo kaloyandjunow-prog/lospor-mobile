@@ -40,6 +40,14 @@ export function apiUrl(path: string): string {
 }
 
 const TOKEN_KEY = "lospor_access_token"
+// Set when an idle sign-out could not reach the server (web session only): the cookie may still be valid.
+const SIGNOUT_PENDING_KEY = "lospor_signout_pending"
+
+/** A new sign-in replaces the cookie, so an earlier sign-out that never reached the server no longer applies. */
+export async function noteSessionEstablished(): Promise<void> {
+  if (!IS_WEB_SESSION) return
+  try { await SecureStore.deleteItemAsync(SIGNOUT_PENDING_KEY) } catch { /* nothing was pending */ }
+}
 // `lospor_last_ok_request` / `lospor_last_api_error` were SecureStore keys until
 // 8.5.0. They are now in-memory (see below); any values left behind on an
 // upgraded device are inert and not worth an extra Keystore call to delete.
@@ -383,6 +391,7 @@ export async function login(
     if (!body?.user?.id) {
       throw new ApiError("The server returned an invalid sign-in response.", 502, "AUTH_RESPONSE_INVALID")
     }
+    await noteSessionEstablished()
     return { kind: "authenticated" }
   }
   const { access_token } = body
@@ -435,6 +444,7 @@ export async function completeAdministratorMfa(
     throw new ApiError("The server returned an invalid MFA response.", 502, "AUTH_RESPONSE_INVALID")
   }
   if (completion.accessToken) await setToken(completion.accessToken)
+  await noteSessionEstablished()
   return completion
 }
 
@@ -520,11 +530,11 @@ export async function confirmPasswordReset(token: string, password: string): Pro
 export async function endSessionKeepingLocalData(): Promise<void> {
   try {
     if (IS_WEB_SESSION) {
-      await fetch(apiUrl("/api/auth/session"), {
-        method: "DELETE",
-        credentials: "same-origin",
-        headers: { Accept: "application/json", "X-LOSPOR-Client": "pwa", "X-LOSPOR-Client-Version": LOSPOR_MOBILE_CLIENT_VERSION },
-      })
+      if (!await deleteWebSession()) {
+        // Offline or refused: the cookie may still be valid. The login screen shows now, and the sign-out is
+        // finished before any session is restored (finishPendingSignOut), so a reload cannot sign the person back in.
+        try { await SecureStore.setItemAsync(SIGNOUT_PENDING_KEY, String(Date.now())) } catch { /* the screen still locks */ }
+      }
     } else {
       const token = await getToken()
       if (token) await fetch(apiUrl("/api/auth/logout"), { method: "POST", headers: { Authorization: `Bearer ${token}` } })
@@ -532,6 +542,33 @@ export async function endSessionKeepingLocalData(): Promise<void> {
   } catch { /* offline: the token is cleared below and the server session ends at its own expiry */ }
   authExpiredFiredAt = 0
   await handleUnauthorized()
+}
+
+async function deleteWebSession(): Promise<boolean> {
+  try {
+    const response = await fetch(apiUrl("/api/auth/session"), {
+      method: "DELETE",
+      credentials: "same-origin",
+      headers: { Accept: "application/json", "X-LOSPOR-Client": "pwa", "X-LOSPOR-Client-Version": LOSPOR_MOBILE_CLIENT_VERSION },
+    })
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Before a browser session is restored: finish a sign-out that could not reach the server. True when nothing is
+ * pending or it is done now; false while it still cannot be confirmed, and the app must stay on the login screen.
+ */
+export async function finishPendingSignOut(): Promise<boolean> {
+  if (!IS_WEB_SESSION) return true
+  let pending: string | null = null
+  try { pending = await SecureStore.getItemAsync(SIGNOUT_PENDING_KEY) } catch { return true }
+  if (!pending) return true
+  if (!await deleteWebSession()) return false
+  try { await SecureStore.deleteItemAsync(SIGNOUT_PENDING_KEY) } catch { /* harmless: the next check finds the session gone */ }
+  return true
 }
 
 export async function logout(): Promise<void> {

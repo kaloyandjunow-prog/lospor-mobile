@@ -1,6 +1,6 @@
 import { View, Text, TouchableOpacity } from "react-native"
 import type { ReactNode } from "react"
-import { useShade } from "@/theme/colors"
+import { useShade, withAlpha } from "@/theme/colors"
 import { LabDrawPill, mergeRowLabDraws } from "@/components/intraop/LabDrawCell"
 import type { IntraopLabDraw } from "@lospor/core/labs"
 import { formatDateHHMM } from "@/lib/intraop-projection"
@@ -53,7 +53,7 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
         <View pointerEvents="none" testID={`timetable-row-glow-${col}`} accessibilityLabel={glow.name} style={{
           position: "absolute", left: 2, right: 2, top: 1, bottom: 1, zIndex: 15,
           borderWidth: 2, borderColor: glow.colour, borderRadius: 8,
-          backgroundColor: glow.colour + "14", boxShadow: `0 0 14px ${glow.colour}66`,
+          backgroundColor: withAlpha(glow.colour, "14"), boxShadow: `0 0 14px ${withAlpha(glow.colour, "66")}`,
           alignItems: "flex-end", justifyContent: "center", paddingRight: 6,
         }}>
           <View style={{ backgroundColor: glow.colour, borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1 }}>

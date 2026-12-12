@@ -11,3 +11,12 @@ describe("tablet idle sign-out", () => {
     expect(tabletIdleExpired(0, 10 * 24 * 3600_000, null)).toBe(false)
   })
 })
+
+describe("the idle time a tablet enforces", () => {
+  it("follows Status: none when the tablet is not registered or no time is set", async () => {
+    const { idleMinutesOf } = await import("./tablet-idle")
+    expect(idleMinutesOf({ available: true, idleLogoutMinutes: 30 })).toBe(30)
+    expect(idleMinutesOf({ available: true, idleLogoutMinutes: null })).toBeNull()
+    expect(idleMinutesOf({ available: false, idleLogoutMinutes: 30 })).toBeNull()
+  })
+})

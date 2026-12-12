@@ -770,11 +770,9 @@ export default function NewCaseScreen() {
   }
 
   async function onSubmit(data: FormData) {
+    if (formLocked) return // a reopened case not loaded (or unreadable) is a blank form: never send it
     submittingRef.current = true
-    if (autosaveDraftRef.current) {
-      clearTimeout(autosaveDraftRef.current)
-      autosaveDraftRef.current = null
-    }
+    if (autosaveDraftRef.current) { clearTimeout(autosaveDraftRef.current); autosaveDraftRef.current = null }
     setSaving(true)
     try {
       await autosaveInFlightRef.current
@@ -869,7 +867,7 @@ export default function NewCaseScreen() {
     <CaseActivityScope caseId={continueId} part="preop">
       <Stack.Screen options={{ headerShown: false }} />
       <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        {preopMode === "overview" ? <PreopOverview tc={tc} shade={shade} items={computeSectionItems()} finalizedAt={preopFinalizedAt} caseStatus={preopCaseStatus} continueId={continueId ?? undefined} saving={saving} onJump={jumpTo} onContinue={handleSubmit(onSubmit, onInvalid)} /> : <View style={{ flex: 1 }} {...(preopLayout === "sections" ? sectionSwipeResponder.panHandlers : {})}>
+        {preopMode === "overview" ? <PreopOverview tc={tc} shade={shade} items={computeSectionItems()} finalizedAt={preopFinalizedAt} caseStatus={preopCaseStatus} continueId={continueId ?? undefined} saving={saving || formLocked} onJump={jumpTo} onContinue={handleSubmit(onSubmit, onInvalid)} /> : <View style={{ flex: 1 }} {...(preopLayout === "sections" ? sectionSwipeResponder.panHandlers : {})}>
         <PreopSectionRail labels={SECTION_LABELS} activeSection={activeSection} sectionRailRef={sectionRailRef} headerAnim={headerAnim} primaryHeaderHeight={primaryHeaderHeight} insetTop={insets.top} headerHidden={appHeaderHidden} title={tc("preopTitle")} homeLabel={t("dashboard")} onHome={() => router.replace("/(app)")} onJump={jumpTo} onPillLayout={(section, event) => { pillLayouts.current[section] = { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width } }} />
 
         <Animated.ScrollView
@@ -1154,7 +1152,7 @@ export default function NewCaseScreen() {
               )} />
             </SectionCard>
 
-            <PrimaryButton label={tc("continueIntraop")} onPress={handleSubmit(onSubmit, onInvalid)} loading={saving} />
+            <PrimaryButton label={tc("continueIntraop")} onPress={handleSubmit(onSubmit, onInvalid)} loading={saving} disabled={formLocked} />
           </View>
           </Animated.View>
         </Animated.ScrollView>

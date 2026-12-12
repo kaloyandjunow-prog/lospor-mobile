@@ -94,8 +94,14 @@ export function clinicalColor(kind: ClinicalKind): string {
   return colors[kind]
 }
 
+/**
+ * A hex colour with a two-digit alpha. A 3-digit hex is widened first; a colour that is not a plain hex (rgb(),
+ * a name) is returned as it is, without the alpha, rather than as an invalid value that would drop the whole style.
+ */
 export function withAlpha(hex: string, alpha: string): string {
-  return `${hex}${alpha}`
+  if (/^#[0-9a-f]{6}$/i.test(hex)) return `${hex}${alpha}`
+  if (/^#[0-9a-f]{3}$/i.test(hex)) return `#${[...hex.slice(1)].map(digit => digit + digit).join("")}${alpha}`
+  return hex
 }
 
 // Theme-following colours for components (1.4.9): see ./shade.

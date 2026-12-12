@@ -1,6 +1,6 @@
 import { useChartGlow } from "@/lib/case-activity-context"
 import { Text, TouchableOpacity, View } from "react-native"
-import { useShade } from "@/theme/colors"
+import { useShade, withAlpha } from "@/theme/colors"
 import { formatDateHHMM } from "@/lib/intraop-projection"
 import type { LogEvent } from "@/lib/intraop-log-event"
 
@@ -57,7 +57,7 @@ export function TimetableRowEntries({ entries, labelOf, col: _col, onOpenEvent, 
                 flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44,
                 backgroundColor: color + "12", borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10,
                 borderLeftWidth: 3, borderLeftColor: color,
-                ...(mark ? { borderWidth: 2, borderColor: mark.colour, borderLeftWidth: 3, borderLeftColor: color, boxShadow: `0 0 14px ${mark.colour}66` } : {}),
+                ...(mark ? { borderWidth: 2, borderColor: mark.colour, borderLeftWidth: 3, borderLeftColor: color, boxShadow: `0 0 14px ${withAlpha(mark.colour, "66")}` } : {}),
               }}
             >
               <Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"], width: 40 }}>

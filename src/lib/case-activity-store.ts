@@ -212,14 +212,22 @@ export function useCaseActivityStore(caseId: string | null | undefined, enabled 
   return useSyncExternalStore(
     listener => {
       if (!id) return () => {}
-      // Subscribe after the effect above has made the store; until then there is nothing to hear.
-      const store = stores.get(id)
-      if (!store) {
-        const retry = setTimeout(listener, 0)
-        return () => clearTimeout(retry)
+      // Listen once the effect above has made the store, however long that takes: a store that is not there yet
+      // is looked for again, so a screen that subscribed early never goes deaf.
+      let detach: (() => void) | null = null
+      const attach = () => {
+        const store = stores.get(id)
+        if (!store) return false
+        store.listeners.add(listener)
+        detach = () => { store.listeners.delete(listener) }
+        listener()
+        return true
       }
-      store.listeners.add(listener)
-      return () => { store.listeners.delete(listener) }
+      const search = attach() ? null : setInterval(() => { if (attach() && search) clearInterval(search) }, 50)
+      return () => {
+        if (search) clearInterval(search)
+        detach?.()
+      }
     },
     () => (id ? stores.get(id)?.snapshot ?? EMPTY : EMPTY),
     () => EMPTY,

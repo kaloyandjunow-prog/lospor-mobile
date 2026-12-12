@@ -5,6 +5,7 @@ import {
   getToken,
   getAuthenticatedAccountId,
   hasAuthenticatedSession,
+  finishPendingSignOut,
   login as apiLogin,
   completeAdministratorMfa as apiCompleteAdministratorMfa,
   logout as apiLogout,
@@ -62,7 +63,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .then(({ clearMobileClinicalPreferences }) => clearMobileClinicalPreferences())
         .catch(() => {})
     })
-    Promise.all([getToken(), hasAuthenticatedSession()]).then(async ([token, authenticated]) => {
+    // A sign-out that never reached the server (an idle tablet that was offline) is finished first, or the still
+    // valid cookie would sign the previous person straight back in.
+    void finishPendingSignOut().then(finished => Promise.all([getToken(), finished ? hasAuthenticatedSession() : false])).then(async ([token, authenticated]) => {
       if (!authenticated) {
         // Expiry is not explicit sign-out: remove only the session and
         // per-account preferences. Drafts and queued clinical writes may be

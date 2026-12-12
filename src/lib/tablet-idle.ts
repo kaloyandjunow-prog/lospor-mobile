@@ -10,6 +10,13 @@ export function tabletIdleExpired(lastActivityAt: number, now: number, idleMinut
 }
 
 const CHECK_EVERY_MS = 15_000
+// Status can change the idle time, or remove the tablet, while someone is signed in: ask again now and then.
+const REFRESH_EVERY_MS = 5 * 60_000
+
+/** The idle minutes to enforce from a tablet view: none unless the tablet is registered and Status set a time. */
+export function idleMinutesOf(view: { available: boolean; idleLogoutMinutes: number | null }): number | null {
+  return view.available && view.idleLogoutMinutes ? view.idleLogoutMinutes : null
+}
 
 /**
  * Sign out after the hospital's idle time, on registered tablets only (quick login, 2026-12-11). Off unless Status
@@ -24,26 +31,34 @@ export function useTabletIdleLogout(signedIn: boolean): () => void {
     if (!signedIn) return
     let live = true
     let timer: ReturnType<typeof setInterval> | null = null
+    let refresher: ReturnType<typeof setInterval> | null = null
+    let minutes: number | null = null
     const events = ["pointerdown", "keydown", "wheel", "touchstart"] as const
     const doc = Platform.OS === "web" && typeof document !== "undefined" ? document : null
     void (async () => {
       if (!await getTabletSecret()) return
-      const view = await fetchTabletView()
-      if (!live || !view.available || !view.idleLogoutMinutes) return
-      const minutes = view.idleLogoutMinutes
+      minutes = idleMinutesOf(await fetchTabletView())
+      if (!live) return
       mark()
       events.forEach(name => doc?.addEventListener(name, mark, { passive: true, capture: true }))
+      // The check runs even while no time is set, so a time Status sets later is picked up by the refresh below.
       timer = setInterval(() => {
         if (tabletIdleExpired(lastActivity.current, Date.now(), minutes)) {
           if (timer) clearInterval(timer)
+          if (refresher) clearInterval(refresher)
           timer = null
+          refresher = null
           void endSessionKeepingLocalData()
         }
       }, CHECK_EVERY_MS)
+      refresher = setInterval(() => {
+        void fetchTabletView().then(view => { if (live) minutes = idleMinutesOf(view) }).catch(() => {})
+      }, REFRESH_EVERY_MS)
     })()
     return () => {
       live = false
       if (timer) clearInterval(timer)
+      if (refresher) clearInterval(refresher)
       events.forEach(name => doc?.removeEventListener(name, mark, { capture: true }))
     }
   }, [signedIn, mark])

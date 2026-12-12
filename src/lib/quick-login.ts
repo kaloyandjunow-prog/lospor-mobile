@@ -6,7 +6,7 @@ import {
   type QuickLoginPinLength,
   type QuickLoginTabletView,
 } from "@lospor/core/quick-login"
-import { ApiError, apiFetch, apiUrl, clearToken, setToken } from "./api"
+import { ApiError, apiFetch, apiUrl, clearToken, noteSessionEstablished, setToken } from "./api"
 import { LOSPOR_MOBILE_CLIENT_VERSION } from "./client-version"
 import { getTabletSecret, setTabletSecret, tabletHeaders } from "./tablet-secret"
 
@@ -119,11 +119,12 @@ export async function quickLoginRequest(userId: string, pin: string): Promise<vo
   const body = await response.json().catch(() => ({})) as { code?: QuickLoginFailure; attemptsLeft?: number; access_token?: unknown; user?: { id?: unknown } }
   if (response.status === 429) throw new QuickLoginError("TOO_MANY")
   if (!response.ok) {
-    const failure = body.code && body.code in QUICK_LOGIN_FAILURE_TEXT ? body.code : "UNAVAILABLE"
+    const failure = typeof body.code === "string" && Object.hasOwn(QUICK_LOGIN_FAILURE_TEXT, body.code) ? body.code : "UNAVAILABLE"
     throw new QuickLoginError(failure, typeof body.attemptsLeft === "number" ? body.attemptsLeft : undefined)
   }
   if (IS_WEB_SESSION) {
     if (!body.user?.id) throw new ApiError("The server returned an invalid sign-in response.", 502, "AUTH_RESPONSE_INVALID")
+    await noteSessionEstablished()
     return
   }
   if (typeof body.access_token !== "string" || !body.access_token) {

@@ -24,3 +24,12 @@ describe("shadeFor", () => {
     expect(shadeFor("light", "#abcdef")).toBe("#abcdef")
   })
 })
+
+describe("withAlpha", () => {
+  it("adds the alpha to a hex and never makes an invalid colour of anything else", async () => {
+    const { withAlpha } = await import("./colors")
+    expect(withAlpha("#112233", "66")).toBe("#11223366")
+    expect(withAlpha("#abc", "66")).toBe("#aabbcc66")
+    expect(withAlpha("rgb(1, 2, 3)", "66")).toBe("rgb(1, 2, 3)")
+  })
+})

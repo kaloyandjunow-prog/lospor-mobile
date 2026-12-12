@@ -13,7 +13,8 @@ export async function getTabletSecret(): Promise<string | null> {
   try {
     cachedSecret = await SecureStore.getItemAsync(TABLET_SECRET_KEY)
   } catch {
-    cachedSecret = null
+    // A read that failed once (a locked Keystore) is not "not registered": do not remember it, ask again next time.
+    return null
   }
   return cachedSecret
 }
