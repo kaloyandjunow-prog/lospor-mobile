@@ -31,7 +31,7 @@ import { usePreopDraftLoader } from "./use-preop-draft-loader"
 
 type Values = { diagnosis: string }
 
-function Harness({ caseLoadedRef, reset }: { caseLoadedRef: { current: boolean }; reset: (values: Values) => void }) {
+function Harness({ caseLoadedRef, reset, onCaseLoaded }: { caseLoadedRef: { current: boolean }; reset: (values: Values) => void; onCaseLoaded?: (caseId: string) => void }) {
   usePreopDraftLoader<Values>({
     continueId: "case-1",
     localIdParam: undefined,
@@ -42,6 +42,7 @@ function Harness({ caseLoadedRef, reset }: { caseLoadedRef: { current: boolean }
     reset,
     caseIdRef: { current: null },
     caseLoadedRef,
+    onCaseLoaded,
     setCaseId: () => {},
     setPersistedPediatricRecord: () => {},
     setBlockedIssue: () => {},
@@ -66,22 +67,29 @@ describe("reopening a case", () => {
   it("marks the case loaded only once its server copy is in the form", async () => {
     const caseLoadedRef = { current: true }
     const reset = vi.fn()
-    render(<Harness caseLoadedRef={caseLoadedRef} reset={reset} />)
+    // The screen takes no typing until this fires: the load replaces every field, so earlier words were wiped.
+    const onCaseLoaded = vi.fn()
+    render(<Harness caseLoadedRef={caseLoadedRef} reset={reset} onCaseLoaded={onCaseLoaded} />)
     await settle()
     expect(caseLoadedRef.current).toBe(false)
+    expect(onCaseLoaded).not.toHaveBeenCalled()
 
     state.resolveCase!({ preop: { diagnosis: "Cholelithiasis", syncRevision: 3 } })
     await settle()
     expect(reset).toHaveBeenCalledWith({ diagnosis: "Cholelithiasis" })
     expect(caseLoadedRef.current).toBe(true)
+    expect(onCaseLoaded).toHaveBeenCalledWith("case-1")
+    expect(onCaseLoaded.mock.invocationCallOrder[0]).toBeGreaterThan(reset.mock.invocationCallOrder[0])
   })
 
   it("stays not loaded when the case cannot be read, so blanks are never saved", async () => {
     const caseLoadedRef = { current: true }
-    render(<Harness caseLoadedRef={caseLoadedRef} reset={vi.fn()} />)
+    const onCaseLoaded = vi.fn()
+    render(<Harness caseLoadedRef={caseLoadedRef} reset={vi.fn()} onCaseLoaded={onCaseLoaded} />)
     await settle()
     state.rejectCase!(new Error("network"))
     await settle()
     expect(caseLoadedRef.current).toBe(false)
+    expect(onCaseLoaded).not.toHaveBeenCalled()
   })
 })

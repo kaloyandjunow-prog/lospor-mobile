@@ -143,6 +143,10 @@ export default function NewCaseScreen() {
   const isScrollingRef = useRef(false)
   const scrollEndTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [saving, setSaving] = useState(false)
+  // A reopened case takes no typing until its saved copy is in the form: the load replaces every field,
+  // so words typed before it landed were wiped (and, unsaved, lost).
+  const [loadedCaseId, setLoadedCaseId] = useState<string | null>(null)
+  const formLocked = !!continueId && loadedCaseId !== continueId
   const [aiLoading, setAiLoading] = useState(false)
   const [aiText, setAiText] = useState("")
   const [aiError, setAiError] = useState("")
@@ -390,7 +394,7 @@ export default function NewCaseScreen() {
     blockedMessage,
     clearLocalDraft,
     reset,
-    caseIdRef, caseLoadedRef, setCaseId, focus, jumpTo,
+    caseIdRef, caseLoadedRef, onCaseLoaded: setLoadedCaseId, setCaseId, focus, jumpTo,
     setPersistedPediatricRecord,
     setBlockedIssue, setSaveError, setDraftState,
     setPreopFinalizedAt, setPreopCaseStatus,
@@ -899,9 +903,14 @@ export default function NewCaseScreen() {
           scrollEventThrottle={16}
           {...(preopLayout === "sections" ? sectionPan.panHandlers : {})}
         >
-          <Animated.View style={preopLayout === "sections" ? { opacity: sectionFade, transform: [{ translateX: slideAnim }, { scale: gestureScale }] } : undefined}>
+          <Animated.View pointerEvents={formLocked ? "none" : "auto"} testID={formLocked ? "preop-form-loading" : undefined} style={preopLayout === "sections" ? { opacity: sectionFade, transform: [{ translateX: slideAnim }, { scale: gestureScale }] } : undefined}>
           {continueId ? <View style={{ marginHorizontal: 4 }}><CasePresenceBanner caseId={continueId} /></View> : null}
           <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
+            {formLocked && (
+              <Text style={{ color: colors.textMuted, fontSize: 14, fontWeight: "700", textAlign: "center", marginBottom: 8 }}>
+                {tc("loadingCase")}
+              </Text>
+            )}
             {draftState !== "idle" && (
               <Text style={{ color: draftState === "blocked" ? colors.danger : draftState === "queued" ? colors.warning : colors.textMuted, fontSize: 12, fontWeight: "700", textAlign: "right", marginBottom: saveError ? 2 : 4 }}>
                 {draftState === "saving" ? tc("draftSaving") : draftState === "saved" ? tc("draftSaved") : draftState === "blocked" ? tc("draftBlocked") : tc("draftLocal")}

@@ -26,6 +26,8 @@ type Input<TFormValues> = {
    * them would write blanks over the stored assessment.
    */
   caseLoadedRef: { current: boolean }
+  /** The server copy is in the form: the screen may take typing from here on. */
+  onCaseLoaded?: (caseId: string) => void
   setCaseId: (id: string | null) => void
   setPersistedPediatricRecord: (value: boolean) => void
   setBlockedIssue: (issue: BlockedSaveIssue | null) => void
@@ -94,6 +96,7 @@ export function usePreopDraftLoader<TFormValues>(input: Input<TFormValues>) {
         )
         reset(loadedValues)
         caseLoadedRef.current = true
+        latest.current.onCaseLoaded?.(continueId)
         setPersistedPediatricRecord(
           (caseData.clinicalMode ?? (loadedValues as { clinicalMode?: string }).clinicalMode) === "PEDIATRIC",
         )
