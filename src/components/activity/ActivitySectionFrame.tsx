@@ -4,7 +4,6 @@ import { caseActivitySection } from "@lospor/core/case-activity"
 import { withAlpha } from "@/theme/colors"
 import { useCaseActivityHere } from "@/lib/case-activity-context"
 import { useCaseActivity } from "@/lib/use-case-activity"
-import { SectionLastChange } from "@/components/activity/SectionLastChange"
 
 function useSectionKey(section: string) {
   const here = useCaseActivityHere()
@@ -37,10 +36,4 @@ export function ActivitySectionFrame({ section, onLayout, children }: { section:
       {children}
     </View>
   )
-}
-
-/** The "Последна промяна" line, under a section's header. */
-export function ActivitySectionLine({ section }: { section: string }) {
-  const { view, key } = useSectionKey(section)
-  return key ? <SectionLastChange view={view} sectionKey={key} /> : null
 }

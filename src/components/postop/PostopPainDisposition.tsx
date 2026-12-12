@@ -9,7 +9,7 @@ import { displayPaedBand } from "@lospor/core/risk-band-display"
 import { FLACC_ITEMS, FLACC_TOTAL_MAX, NIPS_ITEMS, NIPS_TOTAL_MAX, PAED_ITEMS, PAED_TOTAL_MAX, flaccBand, nipsBand, painScaleLabel, selfReportBand, type FlaccField, type NipsField, type PaedField, painScalesFor } from "@lospor/core/postop-pain"
 import type { PostopFormInput as FormInput, PostopFormData as FormData } from "@/lib/postop-form-schema"
 import type { ClinicalStringKey } from "@/lib/preferences-context"
-import { ActivitySectionFrame, ActivitySectionLine } from "@/components/activity/ActivitySectionFrame"
+import { ActivitySectionFrame } from "@/components/activity/ActivitySectionFrame"
 
 type ScoredItem = FlaccField | NipsField | PaedField
 type PainItems = Partial<Record<ScoredItem | "fpsrScore" | "painScoreNRS", number | null>>
@@ -43,7 +43,6 @@ export function PostopPainDisposition({ control, setValue, tc, handoverNotesPlac
   const showWard = disposition === "WARD" || disposition === "PACU"
   return <>
     {showPainSection && <ActivitySectionFrame section="pain" onLayout={markY("pain")}>
-      <ActivitySectionLine section="pain" />
       {showPain && <View><SectionHeader title={tc("painTitle")} /><Text testID="pain-scales-offered" style={{ color: colors.primary, fontSize: 12, fontWeight: "700", marginBottom: 10 }}>{tc("painOffered").replace("{scales}", painScales.map(painScaleLabel).join(", "))}</Text>{legacyPain ? <Text style={{ color: colors.textMuted, fontSize: 12, marginBottom: 10 }}>{legacyPain}</Text> : null}
         {painScales.includes("NIPS") && <View style={{ marginBottom: 18 }}><Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "900", letterSpacing: 1, marginBottom: 8 }}>NIPS</Text><ItemScale items={NIPS_ITEMS} values={items} onChange={setItem} language={painLanguage} testID="nips-scale" /><ScaleTotal label="NIPS" total={nips} max={NIPS_TOTAL_MAX} band={nips == null ? null : nipsBand(nips)} language={painLanguage} notComplete={tc("painNotComplete")} /></View>}
         {painScales.includes("FLACC") && <View style={{ marginBottom: 18 }}><Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "900", letterSpacing: 1, marginBottom: 8 }}>FLACC</Text><ItemScale items={FLACC_ITEMS} values={items} onChange={setItem} language={painLanguage} testID="flacc-scale" pointTone={flaccPointTone} /><ScaleTotal label="FLACC" total={flacc} max={FLACC_TOTAL_MAX} band={flacc == null ? null : flaccBand(flacc)} language={painLanguage} notComplete={tc("painNotComplete")} /></View>}
@@ -66,7 +65,6 @@ export function PostopPainDisposition({ control, setValue, tc, handoverNotesPlac
     </ActivitySectionFrame>}
     {showDischargeSection && <ActivitySectionFrame section="discharge" onLayout={markY("discharge")}>
       <SectionHeader title={`${tc("dispositionLabel")} *`} />
-      <ActivitySectionLine section="discharge" />
       <Field label={`${tc("performedProcedureLabel")}${procedureUndetermined ? " *" : ""}`}><Text style={{ color: colors.textMuted, fontSize: 12, marginBottom: 6 }}>{procedureUndetermined ? tc("performedProcedureUndetermined") : tc("performedProcedureHint")}</Text><Controller control={control} name="performedProcedures" render={({ field }) => <><SearchTagInput kind="procedure" label={tc("performedProcedureLabel")} value={(field.value ?? []).map(item => ({ ...item, code: (item as { code?: string }).code ?? item.label }))} onChange={items => field.onChange(items)} endpoint="/api/search/procedures" placeholder={tc("procedureSearchPlaceholder")} /><ProcedureOperationPicker value={(field.value ?? []).map(item => ({ ...item, code: (item as { code?: string }).code ?? item.label }))} onChange={items => field.onChange(items)} /></>} /></Field>
       <View className="mb-4"><Controller control={control} name="disposition" render={({ field: { onChange, value } }) => <DispositionPicker value={value} onChange={next => { onChange(next); if (next !== "WARD" && next !== "PACU") { setValue("handoverItems", [], { shouldDirty: true }); setValue("dispositionNotes", "", { shouldDirty: true }) } }} wardLabel={tc("dispWard")} pacuLabel={tc("dispPACU")} icuLabel={tc("dispICU")} />} /></View>
       {showWard && (
