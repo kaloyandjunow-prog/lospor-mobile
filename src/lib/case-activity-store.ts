@@ -8,6 +8,7 @@ import {
   type CaseActivityAnswer,
   type CaseActivitySection,
 } from "@lospor/core/case-activity"
+import { AppState } from "react-native"
 import { apiFetch } from "@/lib/api"
 import { getDeviceId } from "@/lib/use-case-lock"
 
@@ -120,11 +121,21 @@ function start(caseId: string): Store {
     }
   }
 
+  // Asleep, or another app in front: not here for the others. The screen leaves at once and comes back on
+  // waking. Asleep, a tablet slows or stops its timers, so the heartbeat alone would leave it listed, or blinking in
+  // and out, for as long as it sleeps.
+  const doc = typeof document !== "undefined" && typeof document.addEventListener === "function" ? document : null
+  const isAway = () => doc ? doc.visibilityState === "hidden" : (AppState?.currentState ?? "active") !== "active"
+  let away = isAway()
+  const leave = () => { if (deviceId) void send("DELETE").catch(() => {}) }
+
   const report = async () => {
-    if (stopped || !deviceId) return
+    if (stopped || away || !deviceId) return
     try {
       const response = await send("POST")
       if (!response.ok || stopped) return
+      // Away while this report was on its way: it may have landed after the DELETE, so leave again.
+      if (away) { leave(); return }
       const presence = await response.json() as CasePresence
       emit(store, { presence })
       setPolling(presence.activity === true)
@@ -132,23 +143,40 @@ function start(caseId: string): Store {
   }
   store.report = () => { void report() }
 
+  const beat = () => {
+    if (heartbeat || stopped || away || !deviceId) return
+    void report()
+    heartbeat = setInterval(() => { void report() }, CASE_PRESENCE_HEARTBEAT_MS)
+  }
+  const rest = () => {
+    if (heartbeat) clearInterval(heartbeat)
+    heartbeat = null
+    setPolling(false)
+  }
   void getDeviceId().then(id => {
     if (stopped) return
     deviceId = id
-    void report()
-    heartbeat = setInterval(() => { void report() }, CASE_PRESENCE_HEARTBEAT_MS)
+    beat()
   })
-  const leave = () => { if (deviceId) void send("DELETE").catch(() => {}) }
+  const onAwayChange = () => {
+    const next = isAway()
+    if (next === away || stopped) return
+    away = next
+    if (away) { rest(); leave() } else beat()
+  }
+  doc?.addEventListener("visibilitychange", onAwayChange)
+  const appState = doc ? null : AppState?.addEventListener?.("change", onAwayChange)
   // On the web build (the PWA) closing the tab does not unmount the screen: leave then too.
   const win = typeof window !== "undefined" && typeof window.addEventListener === "function" ? window : null
   win?.addEventListener("pagehide", leave)
 
   store.stop = () => {
     stopped = true
-    if (heartbeat) clearInterval(heartbeat)
-    setPolling(false)
+    rest()
     for (const timer of glowTimers) clearTimeout(timer)
     win?.removeEventListener("pagehide", leave)
+    doc?.removeEventListener("visibilitychange", onAwayChange)
+    appState?.remove()
     leave()
   }
   return store

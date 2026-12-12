@@ -71,6 +71,37 @@ describe("one case's presence and editing cues", () => {
     await act(async () => { tree.unmount() })
   })
 
+  it("leaves at once when the tablet sleeps or goes to the background, and comes back on waking", async () => {
+    presenceAnswer = { people: [], screens: 1 }
+    // The PWA's page, as far as the store looks at it: whether it is shown, and its change event.
+    const listeners = new Set<() => void>()
+    const page = {
+      visibilityState: "visible",
+      addEventListener: (_type: string, listener: () => void) => { listeners.add(listener) },
+      removeEventListener: (_type: string, listener: () => void) => { listeners.delete(listener) },
+    }
+    vi.stubGlobal("document", page)
+    const setShown = (shown: boolean) => { page.visibilityState = shown ? "visible" : "hidden"; for (const listener of listeners) listener() }
+    let tree!: ReturnType<typeof render>
+    await act(async () => { tree = render(<Reader caseId="c-sleep" />) })
+    await flush()
+    const presenceCalls = (method: string) => apiFetch.mock.calls.filter(([path, init]) => String(path).includes("/presence") && init?.method === method).length
+
+    await act(async () => { setShown(false) })
+    await flush()
+    expect(presenceCalls("DELETE")).toBe(1)
+    const postsAsleep = presenceCalls("POST")
+    await act(async () => { vi.advanceTimersByTime(120_000) })
+    await flush()
+    expect(presenceCalls("POST")).toBe(postsAsleep)
+
+    await act(async () => { setShown(true) })
+    await flush()
+    expect(presenceCalls("POST")).toBe(postsAsleep + 1)
+    await act(async () => { tree.unmount() })
+    vi.unstubAllGlobals()
+  })
+
   it("while on, polls the case and glows another person's change for ten seconds", async () => {
     presenceAnswer = { activity: true, screens: 2, people: [{ name: "Иван", you: true, userId: "ivan", section: null }, { name: "Мария", you: false, userId: "maria", section: "intraop:drugs" }] }
     const base = { enabled: true, you: "ivan", names: { maria: "Мария" }, sections: {}, fields: {} }
