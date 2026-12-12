@@ -53,7 +53,7 @@ export type CellMenuSheets = {
 
 type Wheel = { title: string; hour: number; minute: number; reference: Date; apply: (instant: Date) => IntraopEditRefusal | null }
 
-export function useIntraopCellMenu({ log, syncLog, chartStart, startedAt, endedAt, timeZone, locale, readOnly, now, sheets }: {
+export function useIntraopCellMenu({ log, syncLog, chartStart, startedAt, endedAt, timeZone, locale, readOnly, now, sheets, describe }: {
   log: LogEvent[]
   syncLog: (next: LogEvent[]) => Promise<unknown> | void
   chartStart: Date
@@ -64,7 +64,11 @@ export function useIntraopCellMenu({ log, syncLog, chartStart, startedAt, endedA
   readOnly: boolean
   now: () => Date
   sheets: CellMenuSheets
+  /** A line under an entry's time in its menu: who entered and changed it (10.15.0 editing cues). */
+  describe?: (event: LogEvent) => string
 }) {
+  const describeRef = useRef(describe)
+  describeRef.current = describe
   const copy = CELL_MENU_COPY[locale]
   const logRef = useRef(log)
   logRef.current = log
@@ -266,7 +270,7 @@ export function useIntraopCellMenu({ log, syncLog, chartStart, startedAt, endedA
     }
     const actions = intraopPointMenu(event, { readOnly })
     if (actions.length === 0) return
-    actionSheet(title, timeOf(event.ts), [
+    actionSheet(title, [timeOf(event.ts), describeRef.current?.(event)].filter(Boolean).join("\n"), [
       ...actions.map(action => ({ label: copy.labels[action], destructive: action === "delete", onPress: () => runPoint(action, event, title) })),
       { label: copy.cancel, cancel: true },
     ])

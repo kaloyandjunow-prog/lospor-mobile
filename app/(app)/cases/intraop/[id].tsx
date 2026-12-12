@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
  
 import { View, FlatList, unstable_batchedUpdates, useWindowDimensions, type ScrollViewInstance } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
@@ -73,6 +73,10 @@ import { useIntraopClinicalViewState } from "@/lib/use-intraop-clinical-view-sta
 import { useClinicalRules } from "@/lib/pediatric-clinical-rules"
 import { enqueueIntraopCaseWrite } from "@/lib/intraop-write-queue"
 import { IntraopScreenChrome } from "@/components/intraop/IntraopScreenChrome"
+import { CaseActivityScope, ChartGlowContext, EMPTY_CHART_GLOW, type ChartGlowMark } from "@/lib/case-activity-context"
+import { useReportCaseSection } from "@/lib/case-activity-store"
+import { useCaseActivity } from "@/lib/use-case-activity"
+import { caseActivityEntryLine, caseActivityInitials, caseActivitySection } from "@lospor/core/case-activity"
 import { IntraopRenderSurface } from "@/components/intraop/IntraopRenderSurface"
 import type { LogEvent } from "@/lib/intraop-log-event"
 import { useIntraopRunningState } from "@/lib/use-intraop-running-state"
@@ -490,7 +494,27 @@ export default function IntraopLiveScreen() {
     cancelLabel: tc("cancelLabel"),
     instantOf: attention.instantOf, instantNear: attention.instantNear, chartStart, openVitals, openDrug, openInfusion, openFluid, openAgent, openGasSettings, openLabs, setSlotTs, slotTs, setSlotOpen,
   })
+  // Editing cues (10.15.0): the others see which lane this screen is entering into, and each entry's menu
+  // says who entered and changed it.
+  const activity = useCaseActivity(id)
+  const activityLane = vitOpen ? "vitals" : drugOpen ? "drugs" : (infOpen || infActOpen) ? "infusions" : (flOpen || flEndOpen) ? "fluids" : (agOpen || gasOpen) ? "agents" : slotOpen ? "events" : null
+  useReportCaseSection(id, caseActivitySection("intraop", activityLane))
+  const describeEntry = (event: LogEvent) => activity.enabled
+    ? caseActivityEntryLine(activity.entry(event.id), activity.nameOf, activity.you, language === "bg" ? "bg" : "en", caseTimezone ?? undefined)
+    : ""
+  const { enabled: activityOn, glowEntries, colourOf: activityColourOf, nameOf: activityNameOf } = activity
+  const chartGlow = useMemo(() => {
+    const ids = Object.keys(glowEntries)
+    if (!activityOn || ids.length === 0) return EMPTY_CHART_GLOW
+    const marks: Record<string, ChartGlowMark> = {}
+    for (const eventId of ids) {
+      const name = activityNameOf(glowEntries[eventId])
+      marks[eventId] = { colour: activityColourOf(glowEntries[eventId]), initials: caseActivityInitials(name), name }
+    }
+    return marks
+  }, [activityOn, glowEntries, activityColourOf, activityNameOf])
   const cellMenu = useIntraopCellMenu({
+    describe: describeEntry,
     log, syncLog, chartStart, startedAt: startRef.current, endedAt: endedAtRef.current, now: serverNow,
     timeZone: caseTimezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, locale: language === "bg" ? "bg" : "en",
     readOnly: isWatching || !!caseInfo?.finalizedAt,
@@ -505,7 +529,8 @@ export default function IntraopLiveScreen() {
   const handleChartTimetableChange = (newData: TimetableData) => applyIntraopChartChange({ start: startRef.current, timetable, next: newData, onFluidStart: fluid => setActiveFluids(prev => [...prev, fluid]), save, onChange: setTimetable })
   // ─────────────────────────────── RENDER ───────────────────────────────
   return (
-    <>
+    <CaseActivityScope caseId={id} part="intraop">
+      <ChartGlowContext.Provider value={chartGlow}>
       <View style={{ flex:1, backgroundColor: colors.background }}>
         <IntraopScreenChrome
           caseId={id}
@@ -629,6 +654,7 @@ export default function IntraopLiveScreen() {
           onEnsureCase={async () => id ?? null}
         />
       ) : null}
-    </>
+      </ChartGlowContext.Provider>
+    </CaseActivityScope>
   )
 }

@@ -5,6 +5,9 @@ import { colors, withAlpha } from "@/theme/colors"
 import type { PreopSection } from "@/lib/preop-form-schema"
 import { OverflowCueScrollView } from "@/components/intraop/OverflowCueScrollView"
 import { AppHeader } from "@/components/AppHeader"
+import { ActivityChip } from "@/components/activity/ActivityChip"
+import { useCaseActivityHere } from "@/lib/case-activity-context"
+import { useCaseActivity } from "@/lib/use-case-activity"
 
 export function PreopSectionRail({ labels, activeSection, sectionRailRef, headerAnim, primaryHeaderHeight, insetTop, headerHidden, title, homeLabel, onHome, onJump, onPillLayout }: {
   labels: { key: PreopSection; label: string }[]
@@ -21,6 +24,9 @@ export function PreopSectionRail({ labels, activeSection, sectionRailRef, header
   onJump: (section: PreopSection) => void
   onPillLayout: (section: PreopSection, event: LayoutChangeEvent) => void
 }) {
+  // Editing cues (10.15.0): who else is on each section, as a chip on its tab.
+  const here = useCaseActivityHere()
+  const activity = useCaseActivity(here.part === "preop" ? here.caseId : null)
   return <>
     <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 30, height: primaryHeaderHeight, overflow: "hidden", backgroundColor: colors.background, opacity: headerAnim.interpolate({ inputRange: [0, 0.75, 1], outputRange: [1, 0.2, 0] }), transform: [{ translateY: headerAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -primaryHeaderHeight] }) }] }}>
       {/* The universal header: Home and Settings stay at the top of the screen while the form is untouched. */}
@@ -61,11 +67,17 @@ export function PreopSectionRail({ labels, activeSection, sectionRailRef, header
         >
         {labels.map(section => {
           const isActive = activeSection === section.key
-          return <View key={section.key} style={{ alignItems: "center" }} onLayout={event => onPillLayout(section.key, event)}>
+          const here = activity.enabled ? activity.peopleAt(`preop:${section.key}`) : []
+          return <View key={section.key} style={{ alignItems: "center", paddingTop: activity.enabled ? 10 : 0 }} onLayout={event => onPillLayout(section.key, event)}>
             <Pressable onPress={() => onJump(section.key)} style={{ minHeight: 44, borderRadius: 999, borderWidth: 1, borderColor: isActive ? withAlpha(colors.primary, "AA") : colors.border, backgroundColor: isActive ? colors.primarySoft : colors.surfaceRaised, paddingHorizontal: 17, alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: isActive ? colors.primary : colors.textSecondary, fontSize: 13, fontWeight: "900" }}>{section.label}</Text>
             </Pressable>
             {isActive && <View style={{ height: 2, borderRadius: 1, backgroundColor: colors.primary, width: "80%", marginTop: 3 }} />}
+            {here.length ? (
+              <View pointerEvents="none" testID={`section-people-${section.key}`} style={{ position: "absolute", top: 0, right: -6, flexDirection: "row", gap: 2 }}>
+                {here.slice(0, 2).map(person => <ActivityChip key={person.userId} name={person.name} colour={activity.colourOf(person.userId)} size="small" short />)}
+              </View>
+            ) : null}
           </View>
         })}
         </OverflowCueScrollView>

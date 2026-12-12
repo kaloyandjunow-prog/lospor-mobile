@@ -8,12 +8,13 @@ import type { RowSummary } from "@/lib/intraop-running"
 import type { ItemSaveState } from "@lospor/core/intraop-save-state"
 import type { VitalsEntry } from "@/components/IntraopTimetable"
 import { SaveStateBadge } from "./SaveStateMarks"
+import type { ChartGlowMark } from "@/lib/case-activity-context"
 
 /**
  * A closed row of the vertical timetable: time, spine and dot, the priority summary, and at the side what runs.
  * Moved verbatim out of TimetableRow (10.13.0) so the new layout draws the same row with its own strips.
  */
-export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, nowSlotPercent, vital, summary, labDraws, rowState, strips, onExpand }: {
+export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, nowSlotPercent, vital, summary, labDraws, rowState, strips, onExpand, glow }: {
   col: number
   t: Date
   rowHeight: number
@@ -27,6 +28,8 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
   /** What runs, at the row's right edge. */
   strips: ReactNode
   onExpand: (col: number) => void
+  /** Another person just entered or changed something in this row (10.15.0): their colour and initials. */
+  glow?: ChartGlowMark | null
 }) {
   const shade = useShade()
   const { criticalParts, normalParts, drugParts, hasCritical } = summary
@@ -46,6 +49,18 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
         backgroundColor: isNow ? "rgba(249,115,22,0.035)" : "transparent",
       }}
     >
+      {glow ? (
+        <View pointerEvents="none" testID={`timetable-row-glow-${col}`} accessibilityLabel={glow.name} style={{
+          position: "absolute", left: 2, right: 2, top: 1, bottom: 1, zIndex: 15,
+          borderWidth: 2, borderColor: glow.colour, borderRadius: 8,
+          backgroundColor: glow.colour + "14", boxShadow: `0 0 14px ${glow.colour}66`,
+          alignItems: "flex-end", justifyContent: "center", paddingRight: 6,
+        }}>
+          <View style={{ backgroundColor: glow.colour, borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1 }}>
+            <Text style={{ color: shade("#090b0d"), fontSize: 12, fontWeight: "900" }}>{glow.initials}</Text>
+          </View>
+        </View>
+      ) : null}
       {/* Now line at exact fractional position within this row */}
       {isNow && (
         <View

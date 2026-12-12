@@ -35,6 +35,10 @@ import { ProcedureOperationPicker } from "@/components/ProcedureOperationPicker"
 import { notify } from "@/lib/notify"
 import { ClinicalNumberInput } from "@/components/ClinicalNumberInput"
 import { PreopSectionCard as SectionCard } from "@/components/preop/PreopSectionCard"
+import { CasePresenceBanner } from "@/components/CasePresenceBanner"
+import { CaseActivityScope } from "@/lib/case-activity-context"
+import { useReportCaseSection } from "@/lib/case-activity-store"
+import { caseActivitySection } from "@lospor/core/case-activity"
 import { PreopMedicationInstructionsSection, PreopWardOrdersSection } from "@/components/preop/PreopOrdersSections"
 import { PreopPremedicationOrderSection } from "@/components/preop/PreopPremedicationOrder"
 import { isPreopSectionOn } from "@lospor/core/preop-orders"
@@ -873,8 +877,11 @@ export default function NewCaseScreen() {
   const blockedFieldMessage = blockedIssue ? blockedMessage(blockedIssue) : undefined
   const blockedErrorFor = (field: string) => blockedField === field ? blockedFieldMessage : undefined
 
+  // Editing cues (10.15.0): the others see which section this screen is on.
+  useReportCaseSection(continueId ?? null, preopMode === "overview" ? caseActivitySection("preop") : caseActivitySection("preop", activeSection))
+
   return (
-    <>
+    <CaseActivityScope caseId={continueId} part="preop">
       <Stack.Screen options={{ headerShown: false }} />
       <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         {preopMode === "overview" ? <PreopOverview tc={tc} shade={shade} items={computeSectionItems()} finalizedAt={preopFinalizedAt} caseStatus={preopCaseStatus} continueId={continueId ?? undefined} saving={saving} onJump={jumpTo} onContinue={handleSubmit(onSubmit, onInvalid)} /> : <View style={{ flex: 1 }} {...(preopLayout === "sections" ? sectionSwipeResponder.panHandlers : {})}>
@@ -893,6 +900,7 @@ export default function NewCaseScreen() {
           {...(preopLayout === "sections" ? sectionPan.panHandlers : {})}
         >
           <Animated.View style={preopLayout === "sections" ? { opacity: sectionFade, transform: [{ translateX: slideAnim }, { scale: gestureScale }] } : undefined}>
+          {continueId ? <View style={{ marginHorizontal: 4 }}><CasePresenceBanner caseId={continueId} /></View> : null}
           <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
             {draftState !== "idle" && (
               <Text style={{ color: draftState === "blocked" ? colors.danger : draftState === "queued" ? colors.warning : colors.textMuted, fontSize: 12, fontWeight: "700", textAlign: "right", marginBottom: saveError ? 2 : 4 }}>
@@ -904,7 +912,7 @@ export default function NewCaseScreen() {
                 {saveError}
               </Text>
             )}
-            <SectionCard title={tc("sectionPatient")} onLayout={(y) => { sectionY.current.patient = y }} visible={showSection("patient")}>
+            <SectionCard title={tc("sectionPatient")} activitySection="patient" onLayout={(y) => { sectionY.current.patient = y }} visible={showSection("patient")}>
               <PediatricModeAgeFields
                 control={control}
                 setValue={setValue}
@@ -955,7 +963,7 @@ export default function NewCaseScreen() {
             <PreopAiSection control={control} visible={showSection("ai")} onLayout={(y) => { sectionY.current.ai = y }} pediatric={pediatricMode} clinicalAi={clinicalAi}
               advisor={{ analysing: aiLoading, text: aiText, error: aiError, onRun: runAdvisor }} tc={tc} />
 
-            <SectionCard title={tc("sectionCaseDetails")} onLayout={(y) => { sectionY.current.case = y }} visible={showSection("case")}>
+            <SectionCard title={tc("sectionCaseDetails")} activitySection="case" onLayout={(y) => { sectionY.current.case = y }} visible={showSection("case")}>
               <Controller control={control} name="diagnoses" render={({ field }) => (
                 <SearchTagInput kind="icd10" label={tc("diagnosisLabel")} value={(field.value ?? []).map(diagnosisToTag)} onChange={(items) => field.onChange(typedTagsWithoutCode(items, (item) => ({ ...(item.vocabularyVersion ? { vocabularyVersion: item.vocabularyVersion } : {}), code: item.code, sub: item.code, label: item.label, system: item.system ?? "ICD-10", labelEn: item.labelEn, labelBg: item.labelBg })))} freeTextRow={preopProfile.sectionConfig.diagnosesFreeText ? diagnosisFreeTextRow(tc) : undefined} endpoint="/api/search/icd10" placeholder={tc("diagnosisPlaceholder")} onFocus={() => scrollToSection("case", 60)} required error={localizedPreopValidationMessage(errors.diagnoses?.message, tc) ?? blockedErrorFor("diagnoses")} />
               )} />
@@ -984,7 +992,7 @@ export default function NewCaseScreen() {
               {questionList("case_details")}
             </SectionCard>
 
-            <SectionCard title={tc("sectionHistory")} onLayout={(y) => { sectionY.current.history = y }} visible={showSection("history")}>
+            <SectionCard title={tc("sectionHistory")} activitySection="history" onLayout={(y) => { sectionY.current.history = y }} visible={showSection("history")}>
               <Controller control={control} name="comorbidities" render={({ field }) => (
                 <>
                   <SearchTagInput kind="icd10" label={tc("activeComorbidities")} value={(field.value ?? []).map(diagnosisToTag)} onChange={(items) => field.onChange(typedTagsWithoutCode(items, (item) => ({ ...(item.vocabularyVersion ? { vocabularyVersion: item.vocabularyVersion } : {}), code: item.code, sub: item.code, label: item.label, system: item.system ?? "ICD-10", labelEn: item.labelEn, labelBg: item.labelBg })))} freeTextRow={preopProfile.sectionConfig.diagnosesFreeText ? diagnosisFreeTextRow(tc) : undefined} endpoint="/api/search/icd10" placeholder={tc("searchComorbidities")} onFocus={() => scrollToSection("history", 80)} error={blockedErrorFor("comorbidities")} />
@@ -997,19 +1005,19 @@ export default function NewCaseScreen() {
               {questionList("medical_history")}
             </SectionCard>
 
-            <SectionCard title={tc("sectionMeds")} onLayout={(y) => { sectionY.current.meds = y }} visible={showSection("meds")}>
+            <SectionCard title={tc("sectionMeds")} activitySection="meds" onLayout={(y) => { sectionY.current.meds = y }} visible={showSection("meds")}>
               <Controller control={control} name="currentMedications" render={({ field }) => (
                 <SearchTagInput kind="medication" label={tc("medicationSearch")} value={(field.value ?? []).map((item) => ({ code: item.atcCode ?? item.inn ?? item.label, label: item.label, inn: item.inn, atcCode: item.atcCode }))} onChange={(items) => field.onChange(items.map((item) => ({ label: item.label, inn: item.inn, atcCode: item.atcCode })))} endpoint="/api/search/drugs" placeholder={tc("searchMedications")} onFocus={() => scrollToSection("meds", 60)} error={blockedErrorFor("currentMedications")} freeTextRow={preopProfile.sectionConfig.medicationsFreeText ? medicationFreeTextRow(tc) : undefined} />
               )} />
               {questionList("current_medications")}
             </SectionCard>
 
-            <SectionCard title={tc("sectionAnamnesis")} onLayout={(y) => { sectionY.current.anamnesis = y }} visible={showSection("anamnesis")}>
+            <SectionCard title={tc("sectionAnamnesis")} activitySection="anamnesis" onLayout={(y) => { sectionY.current.anamnesis = y }} visible={showSection("anamnesis")}>
               <PreopAnamnesisFields control={control} setValue={setValue} tc={tc} allergies={allergies} familyAnesthesiaProblems={familyAnesthesiaProblems} pediatricMode={pediatricMode} rcriSuggested={rcriSuggested} stopBangBPSuggested={stopBangBPSuggested} RCRI_HINT={RCRI_HINT} sex={sex} smoking={smoking} bmi={bmi} ageYears={ageYears} blockedErrorFor={blockedErrorFor} scrollToSection={scrollToSection} shownField={preopProfile.shownField} mhQuestions={questionList("anamnesis", { only: PREOP_MH_SUSCEPTIBILITY_GROUP })} />
               {questionList("anamnesis", { except: PREOP_MH_SUSCEPTIBILITY_GROUP })}
             </SectionCard>
 
-            <SectionCard title={tc("sectionExam")} onLayout={(y) => { sectionY.current.exam = y }} visible={showSection("exam")}>
+            <SectionCard title={tc("sectionExam")} activitySection="exam" onLayout={(y) => { sectionY.current.exam = y }} visible={showSection("exam")}>
               <PediatricVitalReferenceNote control={control} language={language} />
               {/* Stacked below 360 px, as in postop: the labels and units were cut. */}
               <View style={{ flexDirection: screenWidth < 360 ? "column" : "row", gap: 10 }}>
@@ -1056,7 +1064,7 @@ export default function NewCaseScreen() {
               {questionList("physical_exam")}
             </SectionCard>
 
-            <SectionCard title={tc("sectionAirway")} onLayout={(y) => { sectionY.current.airway = y }} visible={showSection("airway")}>
+            <SectionCard title={tc("sectionAirway")} activitySection="airway" onLayout={(y) => { sectionY.current.airway = y }} visible={showSection("airway")}>
               <Controller control={control} name="airwayUnobtainable" render={({ field }) => <ClinicalSwitchRow label={field.value ? tc("airwayUnableToObtain") : tc("unableToObtain")} value={!!field.value} onValueChange={field.onChange} activeColor={colors.warning} />} />
               {!airwayUnobtainable ? (
                 <>
@@ -1097,6 +1105,7 @@ export default function NewCaseScreen() {
               subtitle={tc(clinicalAi.labImageExtraction.enabled
                 ? "labsPrivacyNote"
                 : capabilityMessageKey(clinicalAi.labImageExtraction.reason))}
+              activitySection="labs"
               onLayout={(y) => { sectionY.current.labs = y }}
               visible={showSection("labs")}
             >
@@ -1111,7 +1120,7 @@ export default function NewCaseScreen() {
               {questionList("labs")}
             </SectionCard>
 
-            <SectionCard title={tc("sectionRisk")} onLayout={(y) => { sectionY.current.risk = y }} visible={showSection("risk")}>
+            <SectionCard title={tc("sectionRisk")} activitySection="risk" onLayout={(y) => { sectionY.current.risk = y }} visible={showSection("risk")}>
               <Field label={tc("asaPhysicalStatus")} required error={localizedPreopValidationMessage(errors.asaScore?.message, tc)}>
                 <Controller control={control} name="asaScore" render={({ field }) => (
                   <AsaPicker
@@ -1134,27 +1143,27 @@ export default function NewCaseScreen() {
             </SectionCard>
 
             {/* After the assessment, the plan and what is ordered (10.0.0). */}
-            <SectionCard title={tc("plannedAnaesthesia")} onLayout={(y) => { sectionY.current.planned = y }} visible={showSection("planned")}>
+            <SectionCard title={tc("plannedAnaesthesia")} activitySection="planned" onLayout={(y) => { sectionY.current.planned = y }} visible={showSection("planned")}>
               <Controller control={control} name="plannedAnaesthesia" render={({ field }) => <PlannedAnaesthesiaSection bare value={field.value} onChange={field.onChange} language={language} tc={tc} />} />
             </SectionCard>
 
-            <SectionCard title={tc("sectionPremedication")} onLayout={(y) => { sectionY.current.premedication = y }} visible={showSection("premedication")}>
+            <SectionCard title={tc("sectionPremedication")} activitySection="premedication" onLayout={(y) => { sectionY.current.premedication = y }} visible={showSection("premedication")}>
               <Controller control={control} name="preopPremedicationOrders" render={({ field }) => (
                 <PreopPremedicationOrderSection value={field.value ?? {}} onChange={field.onChange} patient={_allFormValues as Record<string, unknown>} language={language} tc={tc} />
               )} />
             </SectionCard>
 
-            <SectionCard title={tc("sectionFasting")} onLayout={(y) => { sectionY.current.fasting = y }} visible={showSection("fasting")}>
+            <SectionCard title={tc("sectionFasting")} activitySection="fasting" onLayout={(y) => { sectionY.current.fasting = y }} visible={showSection("fasting")}>
               <NilByMouthSection control={control} setValue={setValue} language={language} population={pediatricMode ? "PEDIATRIC" : "ADULT"} hospitalHours={sectionConfig.fastingMinimumHours} />
             </SectionCard>
 
-            <SectionCard title={tc("sectionWardOrders")} onLayout={(y) => { sectionY.current.wardOrders = y }} visible={showSection("wardOrders")}>
+            <SectionCard title={tc("sectionWardOrders")} activitySection="wardOrders" onLayout={(y) => { sectionY.current.wardOrders = y }} visible={showSection("wardOrders")}>
               <Controller control={control} name="preopWardOrders" render={({ field }) => (
                 <PreopWardOrdersSection config={sectionConfig} value={field.value ?? []} onChange={field.onChange} language={language} tc={tc} />
               )} />
             </SectionCard>
 
-            <SectionCard title={tc("sectionMedInstructions")} onLayout={(y) => { sectionY.current.medInstructions = y }} visible={showSection("medInstructions")}>
+            <SectionCard title={tc("sectionMedInstructions")} activitySection="medInstructions" onLayout={(y) => { sectionY.current.medInstructions = y }} visible={showSection("medInstructions")}>
               <Controller control={control} name="preopMedicationInstructions" render={({ field }) => (
                 <PreopMedicationInstructionsSection config={sectionConfig} value={field.value ?? []} onChange={field.onChange} medications={currentMedications ?? []} language={language} tc={tc} />
               )} />
@@ -1210,6 +1219,6 @@ export default function NewCaseScreen() {
           </TouchableOpacity>
         </View>}
       </KeyboardAvoidingView>
-    </>
+    </CaseActivityScope>
   )
 }

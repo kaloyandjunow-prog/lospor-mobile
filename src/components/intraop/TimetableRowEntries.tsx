@@ -1,3 +1,4 @@
+import { useChartGlow } from "@/lib/case-activity-context"
 import { Text, TouchableOpacity, View } from "react-native"
 import { useShade } from "@/theme/colors"
 import { formatDateHHMM } from "@/lib/intraop-projection"
@@ -36,12 +37,15 @@ export function TimetableRowEntries({ entries, labelOf, col: _col, onOpenEvent, 
   onEditJet?: (col: number) => void
 }) {
   const shade = useShade()
+  // Editing cues (10.15.0): an entry another person just entered or changed, in their colour.
+  const glow = useChartGlow()
   if (entries.length === 0) return null
   return (
     <View testID="timetable-row-entries" style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }}>
       <View style={{ gap: 6 }}>
         {entries.map(ev => {
           const color = shade(rowEntryColor(ev))
+          const mark = glow[ev.id]
           const opens = !!onOpenEvent || (ev.type.startsWith("jet") && !!onEditJet)
           return (
             <TouchableOpacity
@@ -53,12 +57,18 @@ export function TimetableRowEntries({ entries, labelOf, col: _col, onOpenEvent, 
                 flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44,
                 backgroundColor: color + "12", borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10,
                 borderLeftWidth: 3, borderLeftColor: color,
+                ...(mark ? { borderWidth: 2, borderColor: mark.colour, borderLeftWidth: 3, borderLeftColor: color, boxShadow: `0 0 14px ${mark.colour}66` } : {}),
               }}
             >
               <Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"], width: 40 }}>
                 {formatDateHHMM(new Date(ev.ts))}
               </Text>
               <Text style={{ color: shade("#e2e8f0"), fontSize: 14, fontWeight: "600", flex: 1 }}>{labelOf(ev)}</Text>
+              {mark ? (
+                <View testID={`timetable-row-entry-glow-${ev.id}`} accessibilityLabel={mark.name} style={{ backgroundColor: mark.colour, borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1 }}>
+                  <Text style={{ color: shade("#090b0d"), fontSize: 12, fontWeight: "900" }}>{mark.initials}</Text>
+                </View>
+              ) : null}
               {opens ? <Text style={{ color: shade("#64748b"), fontSize: 18 }}>⋯</Text> : null}
             </TouchableOpacity>
           )

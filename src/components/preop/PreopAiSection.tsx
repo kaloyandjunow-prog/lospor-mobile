@@ -23,7 +23,7 @@ export function PreopAiSection({ control, visible, onLayout, pediatric, clinical
   tc: (key: ClinicalStringKey) => string
 }) {
   return (
-    <PreopSectionCard title={tc("sectionAi")} onLayout={onLayout} visible={visible}>
+    <PreopSectionCard title={tc("sectionAi")} activitySection="ai" onLayout={onLayout} visible={visible}>
       <Controller control={control} name="aiOptIn" render={({ field }) => (
         <AiAdvisorPanel
           adviceAvailable={!pediatric && clinicalAi.clinicalAdvice.enabled}
