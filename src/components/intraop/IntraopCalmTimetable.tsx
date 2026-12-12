@@ -5,6 +5,7 @@ import { eventsSaveState } from "@lospor/core/intraop-save-state"
 import { formatMessage } from "@/i18n/locale"
 import { usePreferences } from "@/lib/preferences-context"
 import { useChartSaveState } from "@/lib/use-case-save-state"
+import { rowGlowOf, useChartGlow } from "@/lib/case-activity-context"
 import { formatDateHHMM, timeAtCol } from "@/lib/intraop-projection"
 import { calmFolds, calmPhaseAt, calmRowHeights, calmRowOffsets, CALM_FOLD_HEIGHT, type CalmLane } from "@/lib/intraop-calm"
 import type { LogEvent } from "@/lib/intraop-log-event"
@@ -199,11 +200,14 @@ const CalmRow = memo(function CalmRow({ col, chartStart, rowHeight, isNow, nowSl
   // The row's save state, as the classic row works it out: its entries, its running items' events and its draws.
   const saveInput = useChartSaveState()
   const labsQueued = (labDraws?.length ?? 0) > 0 && saveInput.queuedSections.includes("intraop")
-  const rowState = eventsSaveState([...data.rowEvents.map(event => event.id), ...data.running.flatMap(item => item.eventIds ?? [])], saveInput) ?? (labsQueued ? "queued" : null)
+  const rowIds = [...data.rowEvents.map(event => event.id), ...data.running.flatMap(item => item.eventIds ?? [])]
+  const rowState = eventsSaveState(rowIds, saveInput) ?? (labsQueued ? "queued" : null)
+  // Editing cues (10.15.0): something here another person just entered or changed.
+  const glow = rowGlowOf(rowIds, useChartGlow())
   return (
     <TimetableRowCollapsed col={col} t={timeAtCol(chartStart, col)} rowHeight={rowHeight} isNow={isNow} isQuarter={col % 3 === 0}
       nowSlotPercent={nowSlotPercent} vital={data.vital} summary={data.summary} labDraws={labDraws} rowState={rowState}
-      strips={<CalmStrips lanes={lanes} running={data.running} />} onExpand={onExpand} />
+      strips={<CalmStrips lanes={lanes} running={data.running} />} onExpand={onExpand} glow={glow} />
   )
 })
 

@@ -1,5 +1,26 @@
 # Changelog - LOSPOR Mobile
 
+## [10.15.0] - 2026-12-12
+
+Released with Core 10.15.0, API 10.15.0 and Web 10.15.0.
+
+### Added
+
+- **Quick login on registered tablets.** The login screen offers the names of people who signed in on the tablet in the last
+  days; a name and a PIN pad sign in. A tablet is registered once with the hospital's one-time code. Account has the PIN
+  card (set, change, remove) and "forget this tablet". An idle tablet signs the person out after the hospital's time and
+  keeps unsent edits; if the server cannot be reached, the sign-out is finished before any session is restored.
+- **Editing cues** (only where the hospital switches them on): who is in the case and where, who entered or changed what, and
+  the chart, preop and postop take in a colleague's change while open. A reopened preop case takes no typing, and cannot be
+  submitted, until its saved copy has loaded; if it cannot be read, it says so and offers a retry.
+
+### Changed
+
+- A case started on this screen gets the editing cues as soon as it is saved, and the cues ask for changes by revision.
+- A finger that is never heard lifting no longer blocks a colleague's change from coming in after 15 seconds.
+- Finishing a sign-out at app start gives up after 5 seconds on a connection that goes nowhere, so the login screen shows.
+- A tablet that sleeps or goes to the background leaves the case at once and comes back when woken.
+
 ## [10.14.0] - 2026-12-11
 
 Released with Core 10.14.0, API 10.14.0 and Web 10.14.0.

@@ -185,4 +185,9 @@ export const LIGHT_SHADES: Readonly<Record<string, string>> = {
   "#ff0000": "#ff0000",
   "#ff6b6b": "#ff6b6b",
   "#ffffff": "#0f172a",
+  // 10.15.0 editing cues: the colours of the other people in a case (Core CASE_ACTIVITY_PALETTE).
+  "#ff9f43": "#c2410c",
+  "#a3e635": "#4d7c0f",
+  "#facc15": "#a16207",
+  "#c4b5fd": "#6d28d9",
 }

@@ -16,6 +16,7 @@ import { SaveStateDot } from "./SaveStateMarks"
 import { AttentionAnswers } from "./AttentionAnswers"
 import { eventsSaveState, type ItemSaveState } from "@lospor/core/intraop-save-state"
 import { useChartSaveState } from "@/lib/use-case-save-state"
+import { rowGlowOf, useChartGlow } from "@/lib/case-activity-context"
 import type { VitalsEntry } from "@/components/IntraopTimetable"
 import { usePreferences, type ClinicalStringKey } from "@/lib/preferences-context"
 
@@ -104,6 +105,9 @@ function TimetableRowComponent({
     [...rowEvents.map(event => event.id), ...running.flatMap(item => item.eventIds ?? [])],
     saveInput,
   ) ?? (labsQueued ? "queued" : null)
+  // Editing cues (10.15.0): something here another person just entered or changed.
+  const chartGlow = useChartGlow()
+  const glow = rowGlowOf([...rowEvents.map(event => event.id), ...running.flatMap(item => item.eventIds ?? [])], chartGlow)
 
   // ── Expanded row ───────────────────────────────────────────
   if (isExpanded) {
@@ -261,7 +265,7 @@ function TimetableRowComponent({
   // ── Collapsed row ──────────────────────────────────────────
   return (
     <TimetableRowCollapsed col={col} t={t} rowHeight={rowHeight} isNow={isNow} isQuarter={isQuarter} nowSlotPercent={nowSlotPercent}
-      vital={vital} summary={summary} labDraws={labDraws} rowState={rowState} strips={<RunningStrips running={running} />} onExpand={onExpand} />
+      vital={vital} summary={summary} labDraws={labDraws} rowState={rowState} strips={<RunningStrips running={running} />} onExpand={onExpand} glow={glow} />
   )
 }
 

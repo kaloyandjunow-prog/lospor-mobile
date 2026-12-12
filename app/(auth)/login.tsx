@@ -14,11 +14,16 @@ import { AdministratorMfaStep } from "@/components/auth/AdministratorMfaStep"
 import type { AdministratorMfaChallenge } from "@/lib/administrator-mfa"
 import { useAuthenticationCapabilities } from "@/lib/deployment-capabilities"
 import { isValidHospitalUsername } from "@/lib/login-identifier"
+import type { QuickLoginTabletView } from "@lospor/core/quick-login"
+import { fetchTabletView } from "@/lib/quick-login"
+import { QuickLoginPanel } from "@/components/auth/QuickLoginPanel"
+import { PairTabletForm } from "@/components/auth/PairTabletForm"
 
 export default function LoginScreen() {
   const shade = useShade()
   const {
     login,
+    quickLogin,
     completeAdministratorMfa,
     finishAdministratorMfaLogin,
   } = useAuth()
@@ -35,6 +40,21 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("")
   const [loading, setLoading]   = useState(false)
   const [mfaChallenge, setMfaChallenge] = useState<AdministratorMfaChallenge | null>(null)
+  // Quick login (2026-12-11): on a registered tablet the names come first; the password form is one tap away.
+  const [tablet, setTablet] = useState<QuickLoginTabletView | null>(null)
+  const [usePassword, setUsePassword] = useState(false)
+  const [passwordReason, setPasswordReason] = useState<string | null>(null)
+
+  useEffect(() => {
+    let live = true
+    void fetchTabletView().then(view => { if (live) setTablet(view) })
+    return () => { live = false }
+  }, [])
+
+  async function handleQuickLogin(userId: string, pin: string) {
+    await quickLogin(userId, pin)
+    await completeLoginLocaleSync()
+  }
 
   useEffect(() => {
     // A live Status policy change must not reinterpret an email already typed
@@ -144,6 +164,14 @@ export default function LoginScreen() {
             onAuthenticated={finishMfaLogin}
             onStartOver={() => setMfaChallenge(null)}
           />
+        ) : authenticationReady && tablet?.available && tablet.people.length > 0 && !usePassword ? (
+          <QuickLoginPanel
+            view={tablet}
+            language={language === "bg" ? "bg" : "en"}
+            t={t}
+            onQuickLogin={handleQuickLogin}
+            onUsePassword={reason => { setPasswordReason(reason ?? null); setUsePassword(true) }}
+          />
         ) : !authenticationReady ? (!authentication.loaded ? null : (
           <View
             accessibilityRole="alert"
@@ -161,6 +189,11 @@ export default function LoginScreen() {
           </View>
         )) : (
           <>
+            {passwordReason || (tablet?.available && tablet.people.length === 0) ? (
+              <Text testID="quick-login-password-reason" accessibilityLiveRegion="polite" style={{ color: passwordReason ? colors.warning : colors.textMuted, fontSize: 14, lineHeight: 20, fontWeight: "700", marginBottom: 14 }}>
+                {passwordReason ?? t("quickLoginNoPeople")}
+              </Text>
+            ) : null}
             <Text style={{ color: colors.textSecondary, fontSize: 14, marginBottom: 6 }}>
               {usernameMode ? `${t("username")} *` : t("email")}
             </Text>
@@ -228,6 +261,24 @@ export default function LoginScreen() {
                     : t("forgotPassword")}
                 </Text>
               </TouchableOpacity>
+            ) : null}
+
+            {tablet?.available && tablet.people.length > 0 && usePassword ? (
+              <TouchableOpacity
+                testID="quick-login-back-to-names"
+                accessibilityRole="button"
+                style={{ marginTop: 18, minHeight: 44, alignItems: "center", justifyContent: "center" }}
+                onPress={() => { setUsePassword(false); setPasswordReason(null) }}
+              >
+                <Text style={{ color: colors.primary, fontSize: 15, fontWeight: "800" }}>{t("quickLoginUsePin")}</Text>
+              </TouchableOpacity>
+            ) : null}
+
+            {tablet?.enabled && !tablet.available ? (
+              <PairTabletForm t={t} onPaired={name => {
+                notify(t("quickLoginRegistered"), name)
+                void fetchTabletView().then(setTablet)
+              }} />
             ) : null}
 
             {authentication.selfRegistration ? (

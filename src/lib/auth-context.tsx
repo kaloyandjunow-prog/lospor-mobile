@@ -5,12 +5,14 @@ import {
   getToken,
   getAuthenticatedAccountId,
   hasAuthenticatedSession,
+  finishPendingSignOut,
   login as apiLogin,
   completeAdministratorMfa as apiCompleteAdministratorMfa,
   logout as apiLogout,
   onAuthExpired,
 } from "./api"
 import { setClinicalSyncOwner } from "./clinical-sync-kv"
+import { quickLoginRequest } from "./quick-login"
 import { setLocalCaseStoreOwner } from "./local-case-store"
 import type {
   AdministratorMfaChallenge,
@@ -35,6 +37,8 @@ type AuthContextValue = {
     code: string,
   ) => Promise<AdministratorMfaCompletion>
   finishAdministratorMfaLogin: () => Promise<void>
+  /** Name + PIN on a registered tablet (2026-12-11). Throws QuickLoginError. */
+  quickLogin: (userId: string, pin: string) => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -59,7 +63,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .then(({ clearMobileClinicalPreferences }) => clearMobileClinicalPreferences())
         .catch(() => {})
     })
-    Promise.all([getToken(), hasAuthenticatedSession()]).then(async ([token, authenticated]) => {
+    // A sign-out that never reached the server (an idle tablet that was offline) is finished first, or the still
+    // valid cookie would sign the previous person straight back in.
+    void finishPendingSignOut().then(finished => Promise.all([getToken(), finished ? hasAuthenticatedSession() : false])).then(async ([token, authenticated]) => {
       if (!authenticated) {
         // Expiry is not explicit sign-out: remove only the session and
         // per-account preferences. Drafts and queued clinical writes may be
@@ -115,6 +121,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  async function quickLogin(userId: string, pin: string) {
+    try {
+      await quickLoginRequest(userId, pin)
+      const accountId = await getAuthenticatedAccountId()
+      if (!accountId) throw new Error("Could not establish the signed-in account")
+      setClinicalSyncOwner(accountId)
+      setLocalCaseStoreOwner(accountId)
+      setAccountId(accountId)
+      setState("authenticated")
+    } catch (error) {
+      await clearToken().catch(() => {})
+      setAccountId(null)
+      setState("unauthenticated")
+      throw error
+    }
+  }
+
   async function completeAdministratorMfa(
     challenge: AdministratorMfaChallenge,
     code: string,
@@ -150,6 +173,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       login,
       completeAdministratorMfa,
       finishAdministratorMfaLogin,
+      quickLogin,
       logout,
     }}>
       {children}

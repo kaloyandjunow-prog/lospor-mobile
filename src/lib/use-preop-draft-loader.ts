@@ -26,6 +26,12 @@ type Input<TFormValues> = {
    * them would write blanks over the stored assessment.
    */
   caseLoadedRef: { current: boolean }
+  /** The server copy is in the form: the screen may take typing from here on. */
+  onCaseLoaded?: (caseId: string) => void
+  /** The case could not be read: the screen offers to try again (the form stays shut, as blanks must not be saved). */
+  onCaseLoadFailed?: (caseId: string) => void
+  /** Changing it reads the case again. */
+  reloadKey?: number
   setCaseId: (id: string | null) => void
   setPersistedPediatricRecord: (value: boolean) => void
   setBlockedIssue: (issue: BlockedSaveIssue | null) => void
@@ -94,6 +100,7 @@ export function usePreopDraftLoader<TFormValues>(input: Input<TFormValues>) {
         )
         reset(loadedValues)
         caseLoadedRef.current = true
+        latest.current.onCaseLoaded?.(continueId)
         setPersistedPediatricRecord(
           (caseData.clinicalMode ?? (loadedValues as { clinicalMode?: string }).clinicalMode) === "PEDIATRIC",
         )
@@ -119,8 +126,9 @@ export function usePreopDraftLoader<TFormValues>(input: Input<TFormValues>) {
           return
         }
         notify(tc("errorLabel"), tc("caseLoadFailed"))
+        latest.current.onCaseLoadFailed?.(continueId)
       })
-  }, [continueId])
+  }, [continueId, input.reloadKey])
 
   // Restore a local draft silently when opened from the dashboard via ?localId=.
   useEffect(() => {
