@@ -8,6 +8,7 @@ import { TheatreStep } from "@/components/dashboard/TheatreStep"
 import { apiJson, ApiError } from "@/lib/api"
 import { useBackLayer } from "@/lib/back-layers"
 import { dashboardMenuActions } from "@/lib/case-actions"
+import { takeOverCase } from "@/lib/dashboard-menu-actions"
 import { notify } from "@/lib/notify"
 import { assignCaseTheatre, TheatreChangedError, useOperatingTheatres } from "@/lib/use-operating-theatres"
 import type { ClinicalStringKey, TranslationKey } from "@/lib/preferences-context"
@@ -18,7 +19,7 @@ export type SummaryCase = {
   status?: string | null
   plannedSurgeryDate?: string | null
   intraop?: { startedAt?: unknown; startTime?: unknown } | null
-  capabilities?: { canWrite?: boolean; isNurse?: boolean; canAssignNurses?: boolean } | null
+  capabilities?: { canWrite?: boolean; isNurse?: boolean; canAssignNurses?: boolean; canTakeOver?: boolean } | null
   nurses?: unknown[]
   theatre?: { id: string | null; name: string | null; changeable?: boolean } | null
 }
@@ -61,6 +62,7 @@ export function PreopSummaryCaseActions({ summaryCase, canWrite, language, t, tc
     writable: summaryCase?.capabilities?.canWrite === true,
     nurse: summaryCase?.capabilities?.isNurse === true,
     canAssignNurses: summaryCase?.capabilities?.canAssignNurses,
+    canTakeOver: summaryCase?.capabilities?.canTakeOver,
     nursesOnCase: summaryCase?.nurses?.length,
     theatreChangeable: theatreConfig.enabled && summaryCase?.theatre?.changeable === true,
   })
@@ -76,6 +78,11 @@ export function PreopSummaryCaseActions({ summaryCase, canWrite, language, t, tc
     } catch (err) {
       notify(t("error"), err instanceof ApiError && err.sourceMessage === "CANCELLATION_TOO_LATE" ? t("cancellationTooLate") : err instanceof Error && err.message ? err.message : t("cancellationFailed"))
     } finally { setBusy(false) }
+  }
+  const takeOver = async () => {
+    if (!summaryCase) return
+    setBusy(true)
+    try { if (await takeOverCase(summaryCase.id, t)) done() } finally { setBusy(false) }
   }
   const undoCancellation = async () => {
     if (!summaryCase) return
@@ -125,6 +132,7 @@ export function PreopSummaryCaseActions({ summaryCase, canWrite, language, t, tc
               {canWrite ? <TouchableOpacity testID="preop-summary-edit" style={row} onPress={run(onEdit)}><Text style={rowText}>{tc("preopSummaryEditPreop")}</Text>{more}</TouchableOpacity> : null}
               {printLabel ? <TouchableOpacity testID="preop-summary-print" style={row} disabled={printing} onPress={run(onPrint)}><Text style={{ ...rowText, color: colors.primary }}>🖨 {printLabel}</Text>{printing ? <ActivityIndicator size="small" color={colors.primary} /> : null}</TouchableOpacity> : null}
               {canWrite ? <TouchableOpacity testID="preop-summary-handover" style={row} onPress={run(onHandover)}><Text style={rowText}>{tc("preopSummaryHandover")}…</Text>{more}</TouchableOpacity> : null}
+              {actions.takeOver ? <TouchableOpacity testID="preop-summary-take-over" style={row} disabled={busy} onPress={() => { void takeOver() }}><Text style={rowText}>{tc("dmTakeOver")}</Text>{busy ? <ActivityIndicator size="small" color={colors.primary} /> : null}</TouchableOpacity> : null}
               {actions.theatre ? <TouchableOpacity testID="preop-summary-theatre" style={row} onPress={() => setStep("theatre")}><Text style={rowText}>{t("assignTheatre")}…</Text><Text style={{ color: colors.textMuted, fontSize: 14 }} numberOfLines={1}>{summaryCase?.theatre?.name ?? ""} ›</Text></TouchableOpacity> : null}
               {actions.plannedDate ? <TouchableOpacity testID="preop-summary-planned-date" style={row} onPress={() => setStep("plannedDate")}><Text style={rowText}>{tc("dmPlannedDate")}{date ? ` · ${date.split("-").reverse().join(".")}` : ""}</Text>{more}</TouchableOpacity> : null}
               {actions.assignNurses ? <TouchableOpacity testID="preop-summary-nurses" style={row} onPress={() => setStep("nurses")}><Text style={rowText}>{tc("dmCaseNurses")}</Text>{more}</TouchableOpacity> : null}
