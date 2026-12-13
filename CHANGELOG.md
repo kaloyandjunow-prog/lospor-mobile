@@ -1,5 +1,15 @@
 # Changelog - LOSPOR Mobile
 
+## [10.15.3] - 2026-12-13
+
+PWA only; Core stays at 10.15.0, Web and API at 10.15.2.
+
+### Fixed
+
+- **The opening animation no longer plays again after signing in.** Signing in briefly took the screen away while the
+  account's language loaded, and the app was rebuilt with its animation; a kiosk browser read that as the app shutting
+  down. It now plays once when the app or its link is opened, and again after signing out, over the sign-in screen.
+
 ## [10.15.2] - 2026-12-13
 
 Released with Web 10.15.2 and API 10.15.2; Core stays at 10.15.0.
