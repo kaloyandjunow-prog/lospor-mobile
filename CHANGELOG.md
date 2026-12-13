@@ -1,5 +1,29 @@
 # Changelog - LOSPOR Mobile
 
+## [10.15.2] - 2026-12-13
+
+Released with Web 10.15.2 and API 10.15.2; Core stays at 10.15.0.
+
+### Added
+
+- **A head of department or an administrator can assign a case to themselves**: "Assign to me" in the case menu, on the dashboard
+  and the preop summary. The case moves at once.
+
+### Fixed
+
+- **Intraop times follow the case's clock, not the device's.** Row times, the event list, the time wheels and the end time
+  saved by End case used the device's own clock, so a tablet left on another time zone showed and saved wrong times. They now
+  use the case's zone, then the hospital's declared zone, then the device's.
+- New intraop layout: a finger on the running chips scrolls only the chips, and a short table no longer shakes while scrolling.
+- PWA installed full screen: the page draws under the camera strip instead of leaving it black.
+
+### Changed
+
+- **The preop, postop and case sidebar layouts are under Appearance**, beside the intraop layout (they were under Smart functions).
+- Turning the phone sideways opens the lane view; turning it back upright closes it.
+- The amount of a stopped fluid is set with the +/- stepper instead of the keyboard.
+- Position tab: larger tiles that fill the width, near the thumb.
+
 ## [10.15.0] - 2026-12-12
 
 Released with Core 10.15.0, API 10.15.0 and Web 10.15.0.
