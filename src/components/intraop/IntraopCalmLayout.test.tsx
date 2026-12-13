@@ -9,6 +9,7 @@ import type { LogEvent } from "@/lib/intraop-log-event"
 import type { RowSummary, RunningItem } from "@/lib/intraop-running"
 import { showActionSheet, dismissActionSheet, getActionSheetSnapshot } from "@/lib/action-sheet-store"
 import { sidewaysView } from "@/lib/sideways-view"
+import { gestureHeld } from "@/lib/gesture-lock"
 import { calmLanes } from "@/lib/intraop-calm"
 import { ActionSheetHost } from "@/components/ActionSheetHost"
 import { Animated } from "react-native"
@@ -77,6 +78,15 @@ describe("the running dock", () => {
     expect(onOpen).toHaveBeenCalledWith(sevo)
     press(tree, "calm-open-lanes")
     expect(onLanes).toHaveBeenCalled()
+  })
+  it("keeps a finger scrolling the chips from changing the tab", () => {
+    const tree = render(<CalmRunningDock items={[remi, sevo]} onOpen={vi.fn()} />)
+    const rail = tree.root.findAll(node => typeof node.props?.onTouchStart === "function" && node.props?.horizontal)[0]
+    if (!rail) throw new Error("no chip rail")
+    act(() => { rail.props.onTouchStart() })
+    expect(gestureHeld()).toBe(true)
+    act(() => { rail.props.onTouchEnd() })
+    expect(gestureHeld()).toBe(false)
   })
 })
 

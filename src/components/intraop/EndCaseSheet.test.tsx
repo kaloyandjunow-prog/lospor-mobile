@@ -16,6 +16,7 @@ import {
   type EndCaseStopContext,
 } from "./EndCaseSheet"
 import { PumpTotalField } from "./TciSheetFields"
+import { VitalStepper } from "@/components/VitalStepper"
 
 // 10.9.0: the wheels have no box to type in; a test turns them as a finger does.
 type Tree = { root: { findAll: (match: (node: { type: unknown; props: Record<string, unknown> }) => boolean) => { props: Record<string, unknown> }[] } }
@@ -62,9 +63,9 @@ describe("EndCaseSheet fluid cleanup", () => {
       onStop:stopFluid,
     }])
 
-    const input = tree.root.findByProps({ testID:"end-case-fluid-actual-fluid-bag-1" })
-    expect(input.props.value).toBe("500")
-    act(() => input.props.onChangeText("175"))
+    const input = tree.root.findByProps({ testID:"end-case-fluid-actual-fluid-bag-1" }).findByType(VitalStepper)
+    expect(input.props.value).toBe(500)
+    act(() => input.props.onChange(175))
 
     await act(async () => {
       await tree.root.findByProps({ testID:"end-case-finalize" }).props.onPress()

@@ -61,7 +61,7 @@ function LaneViewBackdrop() {
 function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows, runningByCol, lanes, onOpenRunning, onOpenRow }: Props) {
   const shade = useShade()
   const { tc } = usePreferences()
-  const size = useSidewaysSize() ?? { width: 844, height: 390, turned: false }
+  const size = useSidewaysSize() ?? { width: 844, height: 390, turned: false, along: 1 as const }
   const first = chartRows[0] ?? 0
   const anchor = currentCol >= 0 ? currentCol : chartRows[chartRows.length - 1] ?? 0
   const viewW = size.width - LABEL_W
@@ -79,8 +79,8 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
   // The drag: the content follows the finger along the long side, and runs on a little when let go.
   const offset = useRef(new Animated.Value(initial)).current
   const current = useRef(initial)
-  const limits = useRef({ min, initial, turned: size.turned })
-  limits.current = { min, initial, turned: size.turned }
+  const limits = useRef({ min, initial, turned: size.turned, along: size.along })
+  limits.current = { min, initial, turned: size.turned, along: size.along }
   const [away, setAway] = useState(false)
   const colWRef = useRef(colW)
   colWRef.current = colW
@@ -101,7 +101,7 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
   useEffect(() => { if (awayRef.current) return; offset.setValue(initial); settle(initial) }, [initial, offset, settle])
   const pan = useMemo(() => {
     let start = 0
-    const along = (g: { dx: number; dy: number }) => limits.current.turned ? g.dy : g.dx
+    const along = (g: { dx: number; dy: number }) => limits.current.turned ? g.dy * limits.current.along : g.dx
     const across = (g: { dx: number; dy: number }) => limits.current.turned ? g.dx : g.dy
     return PanResponder.create({
       onMoveShouldSetPanResponder: (_, g) => Math.abs(along(g)) > 8 && Math.abs(along(g)) > Math.abs(across(g)),
@@ -117,7 +117,7 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
         current.current = value
       },
       onPanResponderRelease: (_, g) => {
-        const velocity = limits.current.turned ? g.vy : g.vx
+        const velocity = limits.current.turned ? g.vy * limits.current.along : g.vx
         glide(clampLaneOffset(current.current + velocity * 220, limits.current.min), 320)
       },
     })

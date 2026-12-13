@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { assignTheatreFromMenu, nurseFacts, takeCase, useViewerIsNurse } from "@/lib/dashboard-menu-actions"
+import { assignTheatreFromMenu, nurseFacts, takeCase, takeOverCase, useViewerIsNurse } from "@/lib/dashboard-menu-actions"
 import { CaseMenuButton, CaseTeamText } from "@/components/dashboard/CaseMenuButton"
 import { ActivityIndicator, Animated, FlatList, RefreshControl, Text, TouchableOpacity, View } from "react-native"
 import { Stack, useRouter, type Href } from "expo-router"
@@ -398,7 +398,7 @@ export default function DashboardScreen() {
 
   async function handleTakeCase() {
     if (!menuCase) return
-    if (await takeCase(menuCase.id, t)) closeMenu()
+    if (await (menuActions.takeOver ? takeOverCase : takeCase)(menuCase.id, t)) closeMenu()
     void loadCases()
   }
 

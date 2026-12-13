@@ -1,3 +1,4 @@
+import { caseClockOf } from "@/lib/case-clock"
 import { editDoseInCell } from "@/lib/dose-change-in-cell"
 import * as Haptics from "expo-haptics"
 import { serverNow } from "@/lib/server-clock"
@@ -118,7 +119,7 @@ export function useIntraopEventPersistence({
     const saved = pendingCount === 0 && state.status !== "failed"
     setSyncState(saved ? "saved" : state.status === "queued" ? "offline" : "failed")
     if (saved) {
-      setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))
+      setLastSavedAt(caseClockOf(serverNow()))
       setLog((current) => stripIntraopLogSyncStatuses(current) as LogEvent[])
       if (!silent) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
     }

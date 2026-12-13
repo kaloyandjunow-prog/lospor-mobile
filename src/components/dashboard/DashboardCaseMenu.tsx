@@ -45,7 +45,7 @@ export function DashboardCaseMenu({ menuCase, menuMode, menuActions, caseLabel, 
   theatres: { id: string; name: string }[]
   /** After the planned date or a nurse handover is saved: close and reload. */
   onPlanned: () => void
-  /** A nurse puts herself on a case that has no nurse. */
+  /** A nurse puts herself on a case that has no nurse; the head or the administrator takes a colleague's case over. */
   onTakeCase?: () => void
 }) {
   // Back from a step of the case menu returns to the menu (10.13.0); the next Back closes the menu.
@@ -67,6 +67,7 @@ export function DashboardCaseMenu({ menuCase, menuMode, menuActions, caseLabel, 
           {menuActions.remove ? <TouchableOpacity style={{ paddingVertical: 16, borderTopWidth: 1, borderTopColor: colors.border }} onPress={onDelete} disabled={actionLoading || handoverBusy}><Text style={{ color: colors.danger, fontSize: 16, fontWeight: "700" }}>{t("deleteCase")}</Text></TouchableOpacity> : null}
           {menuActions.theatre ? <TouchableOpacity style={{ paddingVertical: 16, borderTopWidth: 1, borderTopColor: colors.border, flexDirection: "row", justifyContent: "space-between" }} onPress={() => setMenuMode("theatre")} disabled={actionLoading || handoverBusy}><Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "700" }}>{t("assignTheatre")}…</Text><Text style={{ color: colors.textMuted, fontSize: 14 }} numberOfLines={1}>{menuCase?.theatre?.name ?? ""} ›</Text></TouchableOpacity> : null}
           {menuActions.handOver ? <TouchableOpacity style={{ paddingVertical: 16, borderTopWidth: 1, borderTopColor: colors.border, flexDirection: "row", justifyContent: "space-between" }} onPress={onShowAssign} disabled={actionLoading || handoverBusy}><Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "700" }}>{t("handOver")}…</Text><Text style={{ color: colors.textMuted, fontSize: 18 }}>›</Text></TouchableOpacity> : null}
+          {menuActions.takeOver ? <TouchableOpacity testID="menu-take-over" style={{ paddingVertical: 16, borderTopWidth: 1, borderTopColor: colors.border }} onPress={onTakeCase} disabled={actionLoading || handoverBusy}><Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "700" }}>{tc("dmTakeOver")}</Text></TouchableOpacity> : null}
           {menuActions.withdrawHandover ? <TouchableOpacity style={{ paddingVertical: 16, borderTopWidth: 1, borderTopColor: colors.border }} onPress={onWithdraw} disabled={actionLoading || handoverBusy}><Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "700" }}>{t("withdrawHandover")}</Text></TouchableOpacity> : null}
           <TouchableOpacity testID="menu-team" style={{ paddingVertical: 16, borderTopWidth: 1, borderTopColor: colors.border }} onPress={() => setMenuMode("team")}><Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "600" }}>{tc("dmTeam")}</Text></TouchableOpacity>
           <TouchableOpacity style={{ paddingVertical: 16, borderTopWidth: 1, borderTopColor: colors.border, alignItems: "center" }} onPress={closeMenu}><Text style={{ color: colors.textSecondary, fontSize: 16 }}>{t("cancel")}</Text></TouchableOpacity>

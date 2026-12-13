@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { isNurseAccountRole } from "@lospor/core/clinical-roles"
-import { apiFetch } from "@/lib/api"
+import { apiFetch, getAuthenticatedAccountId } from "@/lib/api"
 import { notify } from "@/lib/notify"
 import { refusalReason } from "@/lib/server-message"
 import { assignCaseTheatre, TheatreChangedError } from "@/lib/use-operating-theatres"
@@ -19,10 +19,10 @@ export function useViewerIsNurse(cases: unknown[]): boolean {
   return isNurseAccountRole(viewerRole) || cases.some(item => (item as { capabilities?: { isNurse?: boolean } }).capabilities?.isNurse === true)
 }
 
-/** What a case says about the nurses (for the menu's choices). */
+/** What a case says about the nurses, and about taking it over (for the menu's choices). */
 export function nurseFacts(menuCase: unknown) {
-  const c = menuCase as { capabilities?: { isNurse?: boolean; canAssignNurses?: boolean }; nurses?: unknown[] } | null
-  return { nurse: c?.capabilities?.isNurse === true, canAssignNurses: c?.capabilities?.canAssignNurses, nursesOnCase: c?.nurses?.length }
+  const c = menuCase as { capabilities?: { isNurse?: boolean; canAssignNurses?: boolean; canTakeOver?: boolean }; nurses?: unknown[] } | null
+  return { nurse: c?.capabilities?.isNurse === true, canAssignNurses: c?.capabilities?.canAssignNurses, nursesOnCase: c?.nurses?.length, canTakeOver: c?.capabilities?.canTakeOver }
 }
 
 /** A nurse puts herself on a case that has no nurse; true when she is on it, else the reason is said and the list shown as it is. */
@@ -32,6 +32,17 @@ export async function takeCase(caseId: string, t: (key: "error" | "actionFailed"
     if (response.ok) return true
     // Another nurse may have been put on meanwhile: say why.
     notify(t("error"), await refusalReason(response) ?? t("actionFailed"))
+  } catch { notify(t("error"), t("actionFailed")) }
+  return false
+}
+
+/** The head of department or the administrator makes a colleague's case her own (10.15.2); true when it is. */
+export async function takeOverCase(caseId: string, t: (key: "error" | "actionFailed") => string): Promise<boolean> {
+  try {
+    const me = await getAuthenticatedAccountId()
+    const response = me ? await apiFetch(`/api/cases/${caseId}/transfer`, { method: "POST", body: JSON.stringify({ toUserId: me }) }) : null
+    if (response?.ok) return true
+    notify(t("error"), (response ? await refusalReason(response) : null) ?? t("actionFailed"))
   } catch { notify(t("error"), t("actionFailed")) }
   return false
 }

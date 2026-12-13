@@ -20,6 +20,8 @@ export type CaseActionInput = {
   nurse?: boolean
   /** 2026-11-23: the viewer may put nurses on this case (capabilities.canAssignNurses: the head, the administrator, the case's doctor, a senior nurse). */
   canAssignNurses?: boolean
+  /** 10.15.2: the viewer may take a colleague's case over (capabilities.canTakeOver: the head of department, the administrator). */
+  canTakeOver?: boolean
   /** How many nurses the case has: a nurse may put herself on one that has none. */
   nursesOnCase?: number
 }
@@ -42,6 +44,8 @@ export type DashboardMenuActions = {
   assignNurses: boolean
   /** 2026-11-23: a nurse puts herself on a case that has no nurse. */
   takeCase: boolean
+  /** 10.15.2: the head or the administrator makes a colleague's case her own. */
+  takeOver: boolean
 }
 
 export function dashboardMenuActions(input: CaseActionInput): DashboardMenuActions {
@@ -55,7 +59,7 @@ export function dashboardMenuActions(input: CaseActionInput): DashboardMenuActio
     const assigns = !closed && input.canAssignNurses === true
     return { print: input.status === "COMPLETE", cancel: null, undoCancel: false, remove: false, theatre: false, handOver: false,
       withdrawHandover: false, plannedDate: false, handOverToNurse: !closed && input.writable && !assigns, assignNurses: assigns,
-      takeCase: !closed && input.nursesOnCase === 0 }
+      takeCase: !closed && input.nursesOnCase === 0, takeOver: false }
   }
   return {
     print: input.status === "COMPLETE",
@@ -69,6 +73,7 @@ export function dashboardMenuActions(input: CaseActionInput): DashboardMenuActio
     handOverToNurse: false,
     assignNurses: !closed && input.writable && input.status !== "CANCELLED" && input.canAssignNurses !== false,
     takeCase: false,
+    takeOver: !closed && !input.pendingTransfer && input.canTakeOver === true,
   }
 }
 

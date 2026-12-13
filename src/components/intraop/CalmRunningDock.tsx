@@ -1,4 +1,6 @@
+import { useEffect, useRef } from "react"
 import { ScrollView, Text, TouchableOpacity, View } from "react-native"
+import { createGestureHandle } from "@/lib/gesture-lock"
 import { useShade } from "@/theme/colors"
 import { usePreferences } from "@/lib/preferences-context"
 import type { RunningItem } from "@/lib/intraop-running"
@@ -6,7 +8,8 @@ import type { RunningItem } from "@/lib/intraop-running"
 /**
  * Under the tabs, everything that runs now, with its dose (10.13.0): read without scrolling the table. A chip
  * opens that item's menu at the now row, the same menu its card has in an opened row. "Lanes" opens the
- * sideways view.
+ * sideways view. A finger on the chips scrolls only them, never the tabs (10.13.2): it holds the gesture, as a
+ * slider does, so the tab swipe under it does not claim it.
  */
 export function CalmRunningDock({ items, onOpen, onLanes }: {
   items: RunningItem[]
@@ -16,13 +19,16 @@ export function CalmRunningDock({ items, onOpen, onLanes }: {
 }) {
   const shade = useShade()
   const { tc } = usePreferences()
+  const hold = useRef(createGestureHandle()).current
+  useEffect(() => () => hold.end(), [hold])
   if (items.length === 0 && !onLanes) return null
   return (
     <View testID="calm-running-dock" style={{
       flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 6, paddingLeft: 10,
       backgroundColor: shade("#070c14"), borderBottomWidth: 1, borderBottomColor: shade("#1e2d40"),
     }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 6, alignItems: "center" }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }}
+        onTouchStart={hold.start} onTouchEnd={hold.end} onTouchCancel={hold.end} contentContainerStyle={{ gap: 6, alignItems: "center" }}>
         {items.map(item => (
           <TouchableOpacity
             key={item.id}

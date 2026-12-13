@@ -3,7 +3,8 @@ import { act } from "react-test-renderer"
 import { describe, expect, it, vi } from "vitest"
 import { render } from "@/test/render"
 
-vi.mock("@/lib/api", () => ({ apiJson: vi.fn(), apiFetch: vi.fn(), ApiError: class extends Error {} }))
+const apiFetch = vi.hoisted(() => vi.fn())
+vi.mock("@/lib/api", () => ({ apiJson: vi.fn(), apiFetch, getAuthenticatedAccountId: async () => "me", ApiError: class extends Error {} }))
 vi.mock("@/lib/notify", () => ({ notify: vi.fn() }))
 vi.mock("@/lib/use-operating-theatres", () => ({
   useOperatingTheatres: () => ({ config: { enabled: true, theatres: [{ id: "t1", name: "Theatre 1" }] }, reload: async () => {} }),
@@ -36,6 +37,20 @@ describe("one case menu on the phone's preop summary (2026-12-11)", () => {
     expect(tree).toContain("preop-summary-nurses")
     expect(tree).toContain("preop-summary-print")
     for (const id of ["planned-date", "theatre", "cancel", "edit", "handover"]) expect(tree).not.toContain(`preop-summary-${id}"`)
+  })
+
+  it("lets the head of department assign a colleague's case to herself, and reloads the summary (10.15.2)", async () => {
+    apiFetch.mockResolvedValue({ ok: true })
+    const onChanged = vi.fn()
+    const tree = render(
+      <PreopSummaryCaseActions summaryCase={{ id: "c1", status: "IN_PROGRESS", capabilities: { canWrite: true, canTakeOver: true } }} canWrite language="en" t={key as never} tc={key as never}
+        printLabel={null} printing={false} onPrint={() => {}} onEdit={() => {}} onHandover={() => {}} onChanged={onChanged} />,
+    )
+    act(() => { tree.root.findByProps({ testID: "preop-summary-actions" }).props.onPress() })
+    await act(async () => { await tree.root.findByProps({ testID: "preop-summary-take-over" }).props.onPress() })
+    expect(apiFetch).toHaveBeenCalledWith("/api/cases/c1/transfer", { method: "POST", body: JSON.stringify({ toUserId: "me" }) })
+    expect(onChanged).toHaveBeenCalled()
+    expect(menu({ id: "c1", status: "IN_PROGRESS", capabilities: { canWrite: true } })).not.toContain("preop-summary-take-over")
   })
 
   it("offers to undo a cancelled procedure", () => {

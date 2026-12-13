@@ -24,6 +24,7 @@ import { calmLanes } from "@/lib/intraop-calm"
 import { sidewaysView } from "@/lib/sideways-view"
 import { useBackLayer } from "@/lib/back-layers"
 import { CalmRunningDock } from "./CalmRunningDock"
+import { usePhoneTurn } from "@/lib/phone-turn"
 import { IntraopCalmTimetable } from "./IntraopCalmTimetable"
 
 type Props = {
@@ -212,6 +213,9 @@ export function IntraopTimetableTab({
     return (rowDataByCol.get(currentCol)?.running ?? []).filter(item => !item.planned && !item.plannedStop)
       .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
   }, [calm, currentCol, lanes, rowDataByCol])
+  // The button opens the lane view drawn for a phone turned with its top to the left; turning the phone opens it too.
+  const openLanes = useCallback(() => sidewaysView.open(1), [])
+  usePhoneTurn(calm && started)
   const openDockItem = useMemo(() => isWatching || !onOpenRunning ? undefined : (item: RunningItem) => onOpenRunning(item, currentCol), [currentCol, isWatching, onOpenRunning])
   const resolveAttention = attention?.resolve
   const answerAttention = useMemo(
@@ -293,7 +297,7 @@ export function IntraopTimetableTab({
 
   return (
     <View style={{ flex:1, ...(Platform.OS === "web" ? { width: screenWidth } : {}) }}>
-      {calm && started ? <CalmRunningDock items={runningNow} onOpen={openDockItem} onLanes={sidewaysView.open} /> : null}
+      {calm && started ? <CalmRunningDock items={runningNow} onOpen={openDockItem} onLanes={openLanes} /> : null}
       {undoEvent && (
         <IntraopUndoBar
           text={eventText(undoEvent)}

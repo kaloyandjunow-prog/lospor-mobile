@@ -67,6 +67,16 @@ html = html.replace(
   `<link rel="stylesheet" href="${BASE}/expo-reset.css">`,
 )
 
+// Installed full screen (manifest display "fullscreen"), Android keeps the camera's strip at the top empty and
+// black unless the page may draw under it (10.13.2). With viewport-fit=cover the app's own background fills it;
+// the header keeps its text below the camera with the safe-area inset (AppHeader).
+html = html.replace(/<meta name="viewport" content="([^"]*)"/, (tag, content) =>
+  content.includes("viewport-fit") ? tag : `<meta name="viewport" content="${content}, viewport-fit=cover"`)
+if (!html.includes("viewport-fit=cover")) {
+  console.error("patch-pwa: dist/index.html has no viewport meta to extend")
+  process.exit(1)
+}
+
 const additions = [
   [html.includes('rel="manifest"'), `<link rel="manifest" href="${BASE}/manifest.webmanifest">`],
   [html.includes('name="apple-mobile-web-app-capable"'), '<meta name="apple-mobile-web-app-capable" content="yes">'],

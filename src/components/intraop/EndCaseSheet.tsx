@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Text, TextInput, TouchableOpacity, View } from "react-native"
+import { Text, TouchableOpacity, View } from "react-native"
 import type { IntraopAttentionAction, IntraopAttentionKind } from "@lospor/core/intraop-attention"
 import type { PumpTotalUnit } from "@lospor/core/intraop-types"
 import { AttentionAnswers } from "./AttentionAnswers"
@@ -15,6 +15,7 @@ import { useShade } from "@/theme/shade"
 import { DayStepper } from "@/components/DayStepper"
 import { useEndCaseTime, type EndCasePreset } from "@/lib/use-end-case-time"
 import { serverNow } from "@/lib/server-clock"
+import { VitalStepper } from "@/components/VitalStepper"
 
 export type EndCaseStopContext = {
   endTs: string
@@ -167,16 +168,13 @@ export function EndCaseSheet({
                 <Text style={{ color:shade("#94a3b8"), fontSize:12, marginBottom:5 }}>
                   {item.fluidVolume.mode === "RATE" ? tc("calculatedPumpActual") : tc("actualAdministeredVolume")}
                 </Text>
-                <TextInput
-                  testID={`end-case-fluid-actual-${item.key}`}
-                  value={fluidActualVolumes[item.key] ?? String(item.fluidVolume.atEnd(end.endTs ?? serverNow().toISOString()))}
-                  onChangeText={value => setFluidActualVolumes(current => ({ ...current, [item.key]: value }))}
-                  keyboardType="decimal-pad"
-                  accessibilityLabel={formatMessage(tc("actualVolumeAccessibility"), { name: item.label })}
-                  style={{ backgroundColor:shade("#111111"), color:shade("#fff"), borderRadius:9, paddingHorizontal:11,
-                    paddingVertical:9, borderWidth:1, borderColor:item.color+"55", fontSize:16 }}
-                />
-                <Text style={{ color:shade("#64748b"), fontSize:12, marginTop:4 }}>mL</Text>
+                {/* 10.13.2: +/- and the app's keypad, as every other amount; it was a box typed on the system keyboard. */}
+                <View testID={`end-case-fluid-actual-${item.key}`} accessibilityLabel={formatMessage(tc("actualVolumeAccessibility"), { name: item.label })}>
+                  <VitalStepper
+                    value={Number(fluidActualVolumes[item.key] ?? item.fluidVolume.atEnd(end.endTs ?? serverNow().toISOString()))}
+                    onChange={value => setFluidActualVolumes(current => ({ ...current, [item.key]: value == null ? "" : String(value) }))}
+                    min={0} max={5000} step={10} precision={0} unit="mL" />
+                </View>
               </View>
             ) : null}
             {dec === "stop" && item.pumpTotal ? (

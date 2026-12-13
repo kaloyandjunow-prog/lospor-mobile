@@ -19,9 +19,9 @@ export function SectionIntro({ text }: { text: string }) {
   return <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17, marginBottom: 12 }}>{text}</Text>
 }
 
-/** Appearance (the web's: theme, language, the energy knob, size on this device, Bulgarian names; the intraop layout on this device). */
+/** Appearance (the web's: theme, language, the energy knob, size on this device, Bulgarian names; the case screens' layouts). */
 export function AppearanceSettings() {
-  const { t, language, setLanguage, theme, setTheme, setIntraopLayout: setAccountIntraopLayout } = usePreferences()
+  const { t, language, setLanguage, theme, setTheme, setIntraopLayout: setAccountIntraopLayout, preopLayout, setPreopLayout, postopLayout, setPostopLayout, caseSidebar } = usePreferences()
   const intraopLayout = useIntraopLayout()
   return (
     <>
@@ -33,7 +33,14 @@ export function AppearanceSettings() {
         <UiScaleRow />
         {/* 10.13.0: how this device draws the intraop timetable; the classic layout stays, and is the default. */}
         <SettingsRow label={t("intraopLayout")} subtitle={intraopLayout === "calm" ? t("intraopLayoutCalm") : t("intraopLayoutClassic")}
-          onPress={() => { void setAccountIntraopLayout(intraopLayout === "calm" ? "classic" : "calm") }} last />
+          onPress={() => { void setAccountIntraopLayout(intraopLayout === "calm" ? "classic" : "calm") }} />
+        {/* The preop and postop layouts sit with the intraop one and the web-only case sidebar (were under Smart functions). */}
+        <SettingsRow label={t("preopLayout")} subtitle={preopLayout === "sections" ? t("preopLayoutSections") : t("preopLayoutScroll")}
+          onPress={() => { void setPreopLayout(preopLayout === "sections" ? "scroll" : "sections") }} />
+        <SettingsRow label={t("postopLayout")} subtitle={postopLayout === "sections" ? t("preopLayoutSections") : t("preopLayoutScroll")}
+          onPress={() => { void setPostopLayout(postopLayout === "sections" ? "scroll" : "sections") }} />
+        <SettingsRow label={t("caseSidebarLayout")} subtitle={caseSidebar ? t("caseSidebarEnabled") : t("caseSidebarDisabled")}
+          rightElement={<Text style={{ color: colors.textMuted, fontSize: 12 }}>{t("webOnly")}</Text>} last />
       </Card>
       <View style={{ height: 12 }} />
       <EnergyKnobSkinCard />

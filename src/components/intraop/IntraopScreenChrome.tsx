@@ -1,4 +1,4 @@
-import { useState, type ComponentProps, type ReactNode } from "react"
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react"
 
 import { Stack } from "expo-router"
 import { Animated, Text, View } from "react-native"
@@ -72,13 +72,14 @@ function IntraopScreenChromeBody({
   children,
 }: Omit<Props, "children"> & { children: ReactNode }) {
   const { t } = usePreferences()
-  const { progress, collapsed } = useIntraopHeaderCollapse()
+  const { progress, collapsed, setCollapseRoom } = useIntraopHeaderCollapse()
   const [expandedHeight, setExpandedHeight] = useState(250)
   // The compact layer includes the safe-area inset and the home/settings
   // controls. Measure it instead of clipping it to a guessed 78 px: the old
   // transparent flash came from this frame becoming shorter than its own
   // content during the collapse animation.
   const [compactHeight, setCompactHeight] = useState(104)
+  useEffect(() => setCollapseRoom(expandedHeight - compactHeight), [compactHeight, expandedHeight, setCollapseRoom])
   const frameHeight = progress.interpolate({ inputRange: [0, 1], outputRange: [expandedHeight, compactHeight] })
   const fullOpacity = progress.interpolate({ inputRange: [0, 0.78, 1], outputRange: [1, 1, 0] })
   const fullTranslateY = progress.interpolate({ inputRange: [0, 1], outputRange: [0, -18] })

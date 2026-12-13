@@ -1,3 +1,5 @@
+import { caseClockOf } from "@/lib/case-clock"
+import { serverNow } from "@/lib/server-clock"
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
 
 import { autosaveManager } from "@/lib/autosave-manager"
@@ -39,7 +41,7 @@ export function useIntraopSectionPatch({
     try {
       const result = await autosaveManager.saveSection(caseId, "intraop", payload, { partial: true })
       if (result.result === "saved") {
-        setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))
+        setLastSavedAt(caseClockOf(serverNow()))
         setSyncErrorMessage(null)
         setSyncState("saved")
       } else if (result.result === "blocked" && result.blocked) {

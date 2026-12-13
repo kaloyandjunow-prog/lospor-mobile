@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, TextInput } from "react-native"
+import { View, Text, TouchableOpacity } from "react-native"
 
 import { Sheet } from "@/components/intraop/Sheet"
 import { VitalStepper } from "@/components/VitalStepper"
@@ -83,15 +83,17 @@ export function FluidEndSheet({
             </Text>
           </TouchableOpacity>
 
-          <View style={{ flexDirection:"row", gap:8, alignItems:"center" }}>
-            <TextInput
-              style={{ flex:1, minWidth:0, backgroundColor:shade("#111111"), color:shade("#fff"), borderRadius:10, padding:12,
-                fontSize:18, borderWidth:1, borderColor:shade("#3e3e3e"), textAlign:"center" }}
-              placeholder={tc("actualMlGiven")}
-              placeholderTextColor={shade("#475569")}
-              keyboardType="number-pad"
-              value={customAmount}
-              onChangeText={setCustomAmount}
+          {/* 10.13.2: +/- and the app's keypad, as every other amount; it was a box typed on the system keyboard. */}
+          <Text style={{ color:shade("#94a3b8"), fontSize:12, fontWeight:"700", textTransform:"uppercase" }}>{tc("actualMlGiven")}</Text>
+          <View testID="fluid-actual-amount" style={{ gap:8 }}>
+            <VitalStepper
+              value={customAmount === "" ? undefined : Number(customAmount)}
+              onChange={value => setCustomAmount(value == null ? "" : String(value))}
+              min={0}
+              max={rateMode ? 5000 : Number(target.bagVolumeMl ?? target.volume) || 5000}
+              step={10}
+              unit="mL"
+              placeholder="-"
             />
             <TouchableOpacity
               testID="fluid-stop-actual"
