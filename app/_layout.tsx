@@ -1,7 +1,7 @@
 import "../global.css"
 import { Slot, useRouter, useSegments } from "expo-router"
-import { useEffect, useState } from "react"
-import { Platform, Text, TextInput } from "react-native"
+import { useEffect, useRef, useState } from "react"
+import { Platform, Text, TextInput, View } from "react-native"
 import { installFieldCentring } from "@/lib/centre-field"
 import { initClockZone } from "@/lib/clock-zone"
 import { useFonts } from "expo-font"
@@ -18,6 +18,8 @@ import { configureForeground } from "@/lib/notifications"
 import { BootAnimation } from "@/components/BootAnimation"
 import { ActionSheetHost } from "@/components/ActionSheetHost"
 import { allowsContextMenu } from "@/lib/context-menu"
+import { bootSplashPending, markBootSplashPlayed, replaysBootSplash } from "@/lib/boot-splash"
+import { colors } from "@/theme/colors"
 
 const appFontFamily = "Roboto_400Regular"
 let defaultFontApplied = false
@@ -84,12 +86,26 @@ function Guard() {
   // Do not paint a login or application screen using a provisional locale.
   // A fresh unauthenticated launch first reads the appliance default; an
   // authenticated launch first reads the account preference.
-  return localeReady ? <Slot /> : null
+  // The screens stay mounted under a cover (10.15.3): taking the Slot away while the account's language loaded at sign-in
+  // made the router rebuild the whole app, and the opening animation played a second time.
+  return <><Slot />{localeReady ? null : <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.background }} />}</>
 }
 
 function LocalizedBootAnimation({ onComplete }: { onComplete: () => void }) {
   const { localeReady, t } = usePreferences()
   return localeReady ? <BootAnimation subtitle={t("appTagline")} onComplete={onComplete} /> : null
+}
+
+/** The opening animation again after signing out, over the sign-in screen, which stays mounted beneath it. */
+function SignOutAnimation() {
+  const { state } = useAuth()
+  const previous = useRef(state)
+  const [playing, setPlaying] = useState(false)
+  useEffect(() => {
+    if (replaysBootSplash(previous.current, state)) setPlaying(true)
+    previous.current = state
+  }, [state])
+  return playing ? <LocalizedBootAnimation onComplete={() => setPlaying(false)} /> : null
 }
 
 export default function RootLayout() {
@@ -99,8 +115,8 @@ export default function RootLayout() {
     Roboto_700Bold,
     Roboto_900Black,
   })
-  // Root layout mounts once per cold launch, so warm resumes do not replay it.
-  const [bootDone, setBootDone] = useState(false)
+  // Once per page load (boot-splash.ts): a rebuilt root layout does not replay it, and neither does a warm resume.
+  const [bootDone, setBootDone] = useState(() => !bootSplashPending())
 
   if (!fontsLoaded) return null
 
@@ -110,11 +126,12 @@ export default function RootLayout() {
     <AuthProvider>
       <PreferencesProvider>
         {!bootDone ? (
-          <LocalizedBootAnimation onComplete={() => setBootDone(true)} />
+          <LocalizedBootAnimation onComplete={() => { markBootSplashPlayed(); setBootDone(true) }} />
         ) : (
           <>
             <Guard />
             <ActionSheetHost />
+            <SignOutAnimation />
           </>
         )}
       </PreferencesProvider>
