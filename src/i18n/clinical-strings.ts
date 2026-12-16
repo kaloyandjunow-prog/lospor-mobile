@@ -461,6 +461,10 @@ export const CLINICAL_STRINGS = {
     // Shown when the unit conversion changed what the paper said, so the
     // clinician can check the converted value against the report in their hand.
     lspReportPrinted:    "Report printed:",
+    // The unit wheel of a lab value (10.16.0): only the units the conversion table knows for the test.
+    labUnitChoose:       "Choose unit",
+    labUnitDone:         "Done",
+    labUnitUnrecognised: "Unit not recognised",
     retryLabel:          "Retry",
 
     // Preop — widgets
@@ -1960,6 +1964,9 @@ export const CLINICAL_STRINGS = {
     aiScanOffline: "Няма връзка със сървъра. Опитайте отново, когато сте онлайн.",
     lspNoLabResultsFound:"Не са намерени лабораторни резултати.",
     lspReportPrinted:    "В доклада пише:",
+    labUnitChoose:       "Избор на единица",
+    labUnitDone:         "Готово",
+    labUnitUnrecognised: "Неразпозната единица",
 
     // ── Импорт от болничната система — преглед преди запис ────────────────
     ehrTitle:            "От болничната система",
