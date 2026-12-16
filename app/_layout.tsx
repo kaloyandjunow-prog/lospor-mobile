@@ -3,6 +3,7 @@ import { Slot, useRouter, useSegments } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 import { Platform, Text, TextInput, View } from "react-native"
 import { installFieldCentring } from "@/lib/centre-field"
+import { installEnterToNext } from "@/lib/enter-next"
 import { useKeyboardInset } from "@/lib/keyboard-inset"
 import { initClockZone } from "@/lib/clock-zone"
 import { useFonts } from "expo-font"
@@ -73,6 +74,12 @@ function Guard() {
   useEffect(() => {
     if (Platform.OS !== "web" || typeof document === "undefined") return
     return installFieldCentring()
+  }, [])
+
+  // 10.16: the keyboard's Enter goes on to the next field of the form (the PWA).
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return
+    return installEnterToNext()
   }, [])
 
   useEffect(() => {
