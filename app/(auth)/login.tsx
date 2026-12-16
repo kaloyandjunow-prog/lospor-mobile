@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   View, Text, TextInput, TouchableOpacity,
   KeyboardAvoidingView, Platform, ActivityIndicator, ScrollView,
@@ -20,6 +20,7 @@ import { QuickLoginPanel } from "@/components/auth/QuickLoginPanel"
 import { PairTabletForm } from "@/components/auth/PairTabletForm"
 
 export default function LoginScreen() {
+  const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null)
   const shade = useShade()
   const {
     login,
@@ -219,12 +220,18 @@ export default function LoginScreen() {
               autoComplete={usernameMode ? "username" : "email"}
               value={identifier}
               onChangeText={setIdentifier}
+              // The keyboard's Next goes on to the password, without closing the keyboard (10.16).
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordRef.current?.focus()}
             />
 
             <Text style={{ color: colors.textSecondary, fontSize: 14, marginBottom: 6 }}>
               {t("password")}
             </Text>
             <TextInput
+              ref={passwordRef}
+              returnKeyType="go"
               accessibilityLabel={t("password")}
               style={{ backgroundColor: colors.surface, color: colors.textPrimary, borderRadius: 14, borderCurve: "continuous", paddingHorizontal: 14, paddingVertical: 13, marginBottom: 22, fontSize: 16, borderWidth: 1, borderColor: colors.border }}
               placeholder="••••••••"

@@ -73,6 +73,7 @@ function EmailPasswordRecoveryScreen() {
               value={email}
               onChangeText={setEmail}
               onSubmitEditing={submit}
+              returnKeyType="send"
             />
 
             <TouchableOpacity

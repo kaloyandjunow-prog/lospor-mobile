@@ -1,0 +1,172 @@
+import { useMemo, useSyncExternalStore } from "react"
+import { Text, TextInput, TouchableOpacity, View } from "react-native"
+import { complicationDisplayLabel } from "@lospor/core/clinical-display"
+import { administrationRouteLabel, normalizeAdministrationRoute } from "@lospor/core/clinical-rule-vocabulary"
+import { canonicalComplicationLabel, complicationGroupsBeyond } from "@lospor/core/complications"
+import { displayClinicalCode } from "@/lib/clinical-display"
+import type { CalmAddAction } from "@/lib/intraop-calm"
+import { amountProposals, masterSearch, parseAmountQuery, settingProposals, type MasterEntry, type MasterHit, type Proposal } from "@/lib/intraop-master-search"
+import { quickPickCatalog, type QuickPick, type QuickPickCatalog } from "@/lib/intraop-quick-pick"
+import { usePreferences, type ClinicalStringKey } from "@/lib/preferences-context"
+import { useShade } from "@/theme/colors"
+
+/** The panel's own actions, found by their names and the words in keywords too. */
+const ACTIONS: ReadonlyArray<{ action: CalmAddAction | "shock"; label: ClinicalStringKey | "FGF"; color: string; keywords?: string[] }> = [
+  { action: "vital", label: "trRowVitals", color: "#22c55e" },
+  { action: "lab", label: "trRowLabs", color: "#14b8a6" },
+  { action: "gas", label: "FGF", color: "#818cf8", keywords: ["fresh gas flow", "свеж газ", "FiO2", "O2", "oxygen", "кислород"] },
+  { action: "jet", label: "jetRow", color: "#5eead4", keywords: ["jet", "джет"] },
+  { action: "shock", label: "defibTitle", color: "#f59e0b", keywords: ["defibrillation", "дефибрилация", "cardioversion", "кардиоверсия", "shock", "шок"] },
+]
+
+/** Everything the search finds, named as the sheets name it, in the reader's language. */
+export function masterEntries(catalog: QuickPickCatalog, language: string, tc: (key: ClinicalStringKey) => string, jetOn: boolean): MasterEntry[] {
+  const group = (name: string) => displayClinicalCode("optionGroup", name, language, { label: name })
+  const entries: MasterEntry[] = ACTIONS.filter(item => item.action !== "jet" || jetOn).map(item => {
+    const label = item.label === "FGF" ? "FGF" : tc(item.label)
+    return { kind: "action", name: label, label, group: "", color: item.color, action: item.action, keywords: item.keywords }
+  })
+  for (const cat of catalog.drugCats) for (const drug of cat.drugs) {
+    entries.push({ kind: "drug", name: drug.name, label: displayClinicalCode("option:INTRAOP_DRUG", drug.name, language, { label: drug.name }), group: `${tc("trRowDrug")} · ${group(cat.cat)}`, color: drug.color ?? cat.color })
+  }
+  for (const drug of catalog.searchOnlyDrugs) {
+    entries.push({ kind: "drug", name: drug.name, label: displayClinicalCode("option:INTRAOP_DRUG", drug.name, language, { label: drug.name }), group: tc("trRowDrug"), color: drug.color ?? "#3b82f6", searchOnly: true })
+  }
+  for (const drug of catalog.infusions) {
+    entries.push({ kind: "infusion", name: drug.name, label: displayClinicalCode("option:INTRAOP_INFUSION", drug.name, language, { label: drug.name }), group: tc("trRowInfusion"), color: drug.color ?? "#a855f7" })
+  }
+  for (const drug of catalog.searchOnlyInfusions) {
+    entries.push({ kind: "infusion", name: drug.name, label: displayClinicalCode("option:INTRAOP_INFUSION", drug.name, language, { label: drug.name }), group: tc("trRowInfusion"), color: drug.color ?? "#a855f7", searchOnly: true })
+  }
+  for (const fluid of catalog.fluids) {
+    entries.push({ kind: "fluid", name: fluid.name, label: displayClinicalCode("option:INTRAOP_FLUID", fluid.name, language, { label: fluid.name }), group: `${tc("trRowFluid")} · ${group(fluid.cat)}`, color: fluid.color ?? "#06b6d4" })
+  }
+  for (const agent of catalog.agents) {
+    entries.push({ kind: "agent", name: agent.name, label: displayClinicalCode("option:INHALATIONAL_AGENT", agent.name, language, { label: agent.name }), group: tc("trRowAgent"), color: agent.color ?? "#f59e0b" })
+  }
+  for (const cat of catalog.eventCats) {
+    const complication = !!cat.isComplication
+    for (const ev of cat.events) {
+      const name = complication ? canonicalComplicationLabel(ev.label) : ev.label
+      const label = complication ? complicationDisplayLabel(name, language)
+        : ev.code ? displayClinicalCode("option:INTRAOP_EVENT", ev.code, language, { label: ev.label, labelBg: ev.labelBg ?? undefined })
+          : displayClinicalCode("complication", ev.label, language, { label: ev.label })
+      entries.push({ kind: "event", name, label, group: group(cat.cat), color: cat.color, complication })
+    }
+    if (!complication) continue
+    for (const more of complicationGroupsBeyond(cat.events.map(ev => ev.label))) {
+      for (const name of more.items) {
+        entries.push({ kind: "event", name, label: complicationDisplayLabel(name, language), group: language === "bg" ? more.titleBg : more.title, color: "#ef4444", complication: true })
+      }
+    }
+  }
+  return entries
+}
+
+/** A result row: an item, or an item with the amount typed after it, ready for its sheet. */
+export type MasterRow = { hit: MasterHit; proposal?: Proposal }
+
+/** The entries a typed number makes ("nor 8"): for the best-matching medicines, fluids and agents, first. */
+export function proposalRows(query: string, entries: readonly MasterEntry[], catalog: QuickPickCatalog): MasterRow[] {
+  const parsed = parseAmountQuery(query)
+  if (!parsed) return []
+  const { amount, unitHint } = parsed
+  const hits = masterSearch(parsed.text, entries.filter(entry => entry.kind !== "event"
+    && (entry.kind !== "action" || entry.action === "gas" || entry.action === "jet" || entry.action === "shock")), 6)
+  return hits.flatMap(hit => {
+    if (hit.action === "gas" || hit.action === "jet" || hit.action === "shock") return settingProposals(hit.action, amount).map(proposal => ({ hit, proposal }))
+    if (hit.kind === "fluid") return !unitHint || /^(ml|мл)/.test(unitHint) ? [{ hit, proposal: { amount, unit: "mL", outOfRange: false } }] : []
+    if (hit.kind === "agent") return !unitHint || unitHint === "%" ? [{ hit, proposal: { amount, unit: "%", outOfRange: false } }] : []
+    if (hit.kind !== "drug" && hit.kind !== "infusion") return []
+    const drug = hit.kind === "drug"
+    const own = drug
+      ? (hit.searchOnly ? catalog.searchOnlyDrugs : catalog.drugCats.flatMap(cat => cat.drugs)).find(item => item.name === hit.name)
+      : (hit.searchOnly ? catalog.searchOnlyInfusions : catalog.infusions).find(item => item.name === hit.name)
+    const source = hit.searchOnly ? { unit: own?.unit } : {
+      unit: own?.unit,
+      routes: (drug ? catalog.drugRoutes : catalog.infusionRoutes)?.[hit.name],
+      profiles: (drug ? catalog.drugProfiles : catalog.infusionProfiles)?.[hit.name],
+      base: (drug ? catalog.drugBase : catalog.infusionBase)?.[hit.name],
+    }
+    return amountProposals(hit.kind, source, amount, unitHint).map(proposal => ({ hit, proposal }))
+  })
+}
+
+/** What the row panel hands to the sheet for a row. */
+export function quickPickOf({ hit, proposal }: MasterRow): QuickPick | null {
+  if (hit.kind === "action") {
+    const kind = hit.action === "gas" || hit.action === "jet" || hit.action === "shock" ? hit.action : null
+    return kind && proposal ? { kind, name: hit.name, amount: proposal.amount, unit: proposal.unit, field: proposal.field } : null
+  }
+  return {
+    kind: hit.kind, name: hit.name, searchOnly: hit.searchOnly, complication: hit.complication,
+    ...(proposal ? { amount: proposal.amount, unit: proposal.unit, route: proposal.route, concentration: proposal.concentration, entryUnit: proposal.entryUnit } : {}),
+  }
+}
+
+/**
+ * The search on top of the row panel (new layout): one box over everything the panel can chart. A result opens its own
+ * sheet at the row's time with the item chosen (an event or complication is charted at once); the panel shows only the
+ * results while something is typed.
+ */
+export function CalmMasterSearch({ query, onQueryChange, jetOn, onPick }: {
+  query: string
+  onQueryChange: (value: string) => void
+  jetOn: boolean
+  onPick: (row: MasterRow) => void
+}) {
+  const shade = useShade()
+  const { tc, language } = usePreferences()
+  const catalog = useSyncExternalStore(quickPickCatalog.subscribe, quickPickCatalog.get, quickPickCatalog.get)
+  const entries = useMemo(() => masterEntries(catalog, language, tc, jetOn), [catalog, language, tc, jetOn])
+  // A number typed after a name makes ready-made entries first; the plain results for the name follow.
+  const rows = useMemo<MasterRow[]>(() => {
+    const parsed = parseAmountQuery(query)
+    const proposals = proposalRows(query, entries, catalog)
+    // An entry outside the usual range goes below the others, still offered.
+    const ordered = [...proposals.filter(row => !row.proposal?.outOfRange), ...proposals.filter(row => row.proposal?.outOfRange)]
+    return [...ordered, ...masterSearch(parsed?.text ?? query, entries).map(hit => ({ hit }))].slice(0, 24)
+  }, [query, entries, catalog])
+  const route = (value?: string) => {
+    const code = value ? normalizeAdministrationRoute(value) : null
+    return code ? administrationRouteLabel(code, language === "bg" ? "bg" : "en") : value
+  }
+  return (
+    <View style={{ paddingHorizontal: 14, paddingTop: 4 }}>
+      <TextInput
+        testID="calm-master-search"
+        returnKeyType="search"
+        value={query}
+        onChangeText={onQueryChange}
+        placeholder={tc("calmSearch")}
+        placeholderTextColor={shade("#475569")}
+        autoCapitalize="none"
+        autoCorrect={false}
+        style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: shade("#2A343B"), backgroundColor: shade("#171D22"), color: shade("#f8fafc"), paddingHorizontal: 14, fontSize: 15 }}
+      />
+      {query.trim() ? (
+        <View testID="calm-master-results" style={{ marginTop: 8, borderWidth: 1, borderColor: shade("#262d3a"), borderRadius: 12, overflow: "hidden", backgroundColor: shade("#171c26") }}>
+          {rows.length === 0 ? <Text testID="calm-master-none" style={{ color: shade("#94a3b8"), padding: 14 }}>{tc("calmSearchNone")}</Text> : rows.map(({ hit, proposal }) => (
+            <TouchableOpacity
+              key={`${hit.kind}:${hit.complication ? "c" : ""}:${hit.searchOnly ? "s" : ""}:${hit.name}:${proposal ? `${proposal.amount}|${proposal.unit}|${proposal.concentration}|${proposal.route}` : ""}`}
+              testID={proposal ? `calm-master-dose-${hit.kind}-${hit.name}-${proposal.concentration ?? `${proposal.amount} ${proposal.unit}`}` : `calm-master-hit-${hit.kind}-${hit.name}`}
+              onPress={() => onPick({ hit, proposal })}
+              style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: shade("#262d3a") }}
+            >
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: shade(hit.color) }} />
+              <View style={{ flex: 1, paddingVertical: 6 }}>
+                <Text style={{ color: shade("#f8fafc"), fontSize: 15, fontWeight: "600" }}>
+                  {hit.label}{proposal ? <Text style={{ fontWeight: "800" }}>{`  ${proposal.concentration ?? `${proposal.amount} ${proposal.unit}`}`}</Text> : null}
+                </Text>
+                {proposal
+                  ? <Text style={{ color: shade("#94a3b8"), fontSize: 12 }}>{[hit.kind === "action" ? null : hit.kind === "drug" ? tc("trRowDrug") : hit.kind === "infusion" ? tc("trRowInfusion") : hit.kind === "fluid" ? tc("trRowFluid") : tc("trRowAgent"), route(proposal.route)].filter(Boolean).join(" · ")}</Text>
+                  : hit.group ? <Text style={{ color: shade("#94a3b8"), fontSize: 12 }}>{hit.group}</Text> : null}
+                {proposal?.outOfRange ? <Text testID="calm-master-out-of-range" style={{ color: shade("#fbbf24"), fontSize: 12, fontWeight: "700" }}>{tc("calmOutOfRange")}</Text> : null}
+              </View>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  )
+}

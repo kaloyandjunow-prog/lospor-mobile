@@ -1,4 +1,5 @@
 import { View, Text, TouchableOpacity } from "react-native"
+import { useAgentQuickPick } from "@/components/intraop/use-sheet-quick-pick"
 import { inhalationalFiLabel } from "@lospor/core/agent-labels"
 import { Sheet } from "@/components/intraop/Sheet"
 import { agentEntry, type AgentRuleProfile } from "@lospor/core/agent-entry"
@@ -37,6 +38,8 @@ export function AgentSheet({
   // quick values only where something is suggested.
   const entryFor = (name: string) => agentEntry(name, agentRule?.(name))
   const entry = agPick ? entryFor(agPick.name) : null
+  // Chosen in the row panel's search (new layout): picked as a tap below would.
+  useAgentQuickPick({ visible, agents, select: setAgPick, setPercent: setAgPercent, prefill: name => entryFor(name).prefill })
 
   return (
     <Sheet visible={visible} onClose={onClose} title={tc("sasInhaledAgent")}>

@@ -7,6 +7,7 @@ vi.mock("react-native-svg", () => ({ __esModule: true, default: () => null, Circ
 
 import { render } from "@/test/render"
 import { DefibrillationSheet } from "./DefibrillationSheet"
+import { quickPick } from "@/lib/intraop-quick-pick"
 
 const byId = (tree: ReturnType<typeof render>, id: string) => tree.root.findAll(node => node.props?.testID === id)[0]!
 const readout = (tree: ReturnType<typeof render>) => byId(tree, "defib-readout").props.children
@@ -52,5 +53,15 @@ describe("the Defibrillation sheet", () => {
     const low = sheet(5).tree
     act(() => { byId(low, "defib-step--10").props.onPress() })
     expect(readout(low)).toBe(1)
+  })
+})
+
+describe("an energy typed in the row panel's search", () => {
+  it("sets the energy; synchronisation is still asked", () => {
+    quickPick.set({ kind: "shock", name: "Shock", amount: 200, field: "energy" })
+    const { tree, onSave } = sheet(null)
+    expect(readout(tree)).toBe(200)
+    act(() => { byId(tree, "defib-save").props.onPress() })
+    expect(onSave).not.toHaveBeenCalled()
   })
 })

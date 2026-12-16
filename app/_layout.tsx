@@ -3,6 +3,8 @@ import { Slot, useRouter, useSegments } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 import { Platform, Text, TextInput, View } from "react-native"
 import { installFieldCentring } from "@/lib/centre-field"
+import { installEnterToNext } from "@/lib/enter-next"
+import { useKeyboardInset } from "@/lib/keyboard-inset"
 import { initClockZone } from "@/lib/clock-zone"
 import { useFonts } from "expo-font"
 import {
@@ -45,6 +47,7 @@ function applyDefaultFont() {
 function Guard() {
   const { state } = useAuth()
   const { localeReady, t } = usePreferences()
+  const keyboard = useKeyboardInset()
   const segments = useSegments()
   const router = useRouter()
   useQueuedSaveFlusher(state === "authenticated")
@@ -73,6 +76,12 @@ function Guard() {
     return installFieldCentring()
   }, [])
 
+  // 10.16: the keyboard's Enter goes on to the next field of the form (the PWA).
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return
+    return installEnterToNext()
+  }, [])
+
   useEffect(() => {
     if (state === "loading") return
     const inAuth = segments[0] === "(auth)"
@@ -88,7 +97,8 @@ function Guard() {
   // authenticated launch first reads the account preference.
   // The screens stay mounted under a cover (10.15.3): taking the Slot away while the account's language loaded at sign-in
   // made the router rebuild the whole app, and the opening animation played a second time.
-  return <><Slot />{localeReady ? null : <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.background }} />}</>
+  // In the PWA every screen stops at the top of the on-screen keyboard (10.16), so no field is left behind it.
+  return <><View style={{ flex: 1, paddingBottom: keyboard }}><Slot /></View>{localeReady ? null : <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.background }} />}</>
 }
 
 function LocalizedBootAnimation({ onComplete }: { onComplete: () => void }) {

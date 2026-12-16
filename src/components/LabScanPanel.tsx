@@ -18,7 +18,11 @@ function getImagePicker(): typeof ImagePickerModule | null {
 
 // Re-exported rather than redeclared: web holds the identical shape, and this
 // file and its web counterpart had been maintaining it separately.
-import { labSourceDiffers, type LabResult, type ScannedLabResult } from "@lospor/core/labs"
+import { type LabResult, type ScannedLabResult } from "@lospor/core/labs"
+import { labUnitOptions, scannedShown, scannedToResult, withScannedEntry } from "@lospor/core/lab-unit-conversion"
+import { LabUnitWheelField } from "@/components/LabUnitWheelField"
+import { LabTestPickerField } from "@/components/LabTestPickerField"
+import { getLabByName } from "@/lib/labs"
 export type { LabResult }
 
 type Props = {
@@ -51,7 +55,7 @@ type Props = {
 
 export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOptIn }: Props) {
   const shade = useShade()
-  const { tc } = usePreferences()
+  const { tc, language } = usePreferences()
   // Gated here rather than at the call site. Scanning sends a photograph of a
   // report -- patient name and EGN in its header -- to an external provider,
   // and on an appliance that is exactly what the Status external-AI switch
@@ -144,10 +148,15 @@ export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOpt
     setResults((current) => current.map((row, rowIdx) => rowIdx === idx ? { ...row, ...patch } : row))
   }
 
+  function replace(idx: number, next: ScannedLabResult & { selected: boolean }) {
+    setResults((current) => current.map((row, rowIdx) => rowIdx === idx ? next : row))
+  }
+
   function addSelected() {
     const selected = results
-      .filter((r) => r.selected && r.test.trim())
-      .map(({ selected: _selected, ...row }) => row)
+      // Only a test the library has can be saved; the picker is how a row gets one.
+      .filter((r) => r.selected && getLabByName(r.test) !== undefined)
+      .map(({ selected: _selected, ...row }) => scannedToResult(row))
       .filter((row) => !value.some((existing) => existing.test === row.test))
       // Read off a photograph by AI, not typed in -- tag it so the API stores
       // real per-item provenance instead of defaulting the case to "manual".
@@ -217,21 +226,30 @@ export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOpt
                   <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "900" }}>{row.selected ? tc("lspAdd") : tc("lspSkip")}</Text>
                   <Text style={{ color: row.selected ? colors.primary : colors.textMuted, fontSize: 12, fontWeight: "900" }}>{row.selected ? tc("lspSelected") : tc("lspSkipped")}</Text>
                 </Pressable>
-                <TextInput value={row.test} onChangeText={(text) => update(idx, { test: text })} style={{ color: colors.textPrimary, backgroundColor: colors.surface, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderColor: colors.border }} />
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  <TextInput value={row.value} onChangeText={(text) => update(idx, { value: text })} style={{ flex: 1, color: colors.textPrimary, backgroundColor: colors.surface, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderColor: colors.border }} />
-                  <TextInput value={row.unit} onChangeText={(text) => update(idx, { unit: text })} style={{ flex: 1, color: colors.textPrimary, backgroundColor: colors.surface, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderColor: colors.border }} />
-                </View>
-                {/* What the report printed, whenever the conversion changed it.
-                    The number above is an AI reading of a photograph multiplied by
-                    a conversion factor, and it looks entirely plausible whether or
-                    not either step was right -- so the original has to be beside it
-                    for the review to be a review. */}
-                {labSourceDiffers(row) ? (
-                  <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "700" }}>
-                    {tc("lspReportPrinted")} {row.sourceValue} {row.sourceUnit}
-                  </Text>
-                ) : null}
+                {/* The test is chosen from the library, never typed (10.16.0); the unit is checked again for it. */}
+                <LabTestPickerField test={row.test} language={language} searchLabel={tc("searchLabs")} notInListLabel={tc("labTestNotInList")} testID={`lab-scan-${idx}`}
+                  onChange={(test) => { const shown = scannedShown(row); const next = withScannedEntry({ ...row, test }, shown.value, shown.unit); replace(idx, { ...next, selected: next.confident !== false }) }} />
+                {/* The value as the report printed it, in the unit chosen on the
+                    wheel from ours only, so it can be checked against the paper;
+                    what it becomes in our unit is shown under it (10.16.0). */}
+                {(() => {
+                  const shown = scannedShown(row)
+                  return (
+                    <>
+                      <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+                        <TextInput value={shown.value} keyboardType="decimal-pad" onChangeText={(text) => replace(idx, withScannedEntry(row, text, shown.unit))} style={{ flex: 1, color: colors.textPrimary, backgroundColor: colors.surface, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderColor: colors.border }} />
+                        <LabUnitWheelField options={labUnitOptions(row.test)} unit={shown.unit} width={110}
+                          onChange={(unit) => { const next = withScannedEntry(row, shown.value, unit); replace(idx, { ...next, selected: next.confident !== false || row.selected }) }}
+                          chooseLabel={tc("labUnitChoose")} doneLabel={tc("labUnitDone")} testID={`lab-scan-${idx}`} />
+                      </View>
+                      {!shown.known ? (
+                        <Text style={{ color: colors.warning, fontSize: 12, fontWeight: "700" }}>{tc("labUnitUnrecognised")}</Text>
+                      ) : shown.converted ? (
+                        <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "700" }}>= {row.value} {row.unit}</Text>
+                      ) : null}
+                    </>
+                  )
+                })()}
               </View>
             ))}
           </ScrollView>

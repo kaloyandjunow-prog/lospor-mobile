@@ -166,7 +166,7 @@ function OperationList({ group, bg, selected, suggested, onPick }: {
 
   return (
     <View style={{ marginTop: 10, gap: 8 }}>
-      <TextInput
+      <TextInput returnKeyType="search"
         value={query}
         onChangeText={setQuery}
         placeholder={tc("procedureExactFilter")}

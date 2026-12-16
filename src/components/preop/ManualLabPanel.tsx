@@ -3,13 +3,17 @@ import { Pressable, Text, TextInput, View } from "react-native"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import { LAB_CATEGORIES, getLabOutOfRange, parseLabValue, searchLabs, type LabTest } from "@/lib/labs"
 import { usePreferences } from "@/lib/preferences-context"
+import { labEntryShown, labUnitOptions, withLabEntry } from "@lospor/core/lab-unit-conversion"
+import { LabUnitWheelField } from "@/components/LabUnitWheelField"
 import { colors } from "@/theme/colors"
 
 // `source` is per-item provenance ("manual" | "ai-scan" | "import") shared
 // with the web client and read by the API. This panel only ever adds rows a
 // clinician typed in by hand, but the type has to admit the field or it gets
 // stripped by the object literal in addTest below.
-type ManualLabValue = { test: string; value: string; unit: string; source?: "manual" | "ai-scan" | "import" }
+// A value typed in another of the test's units is stored in ours, with what was
+// typed kept as the reported value (10.16.0).
+type ManualLabValue = { test: string; value: string; unit: string; source?: "manual" | "ai-scan" | "import"; reportedValue?: string; reportedUnit?: string; unconverted?: true }
 
 export function ManualLabPanel({ value, onChange, labelManualLabEntry, labelHideManualLab, labelSearchLabs }: { value: ManualLabValue[]; onChange: (value: ManualLabValue[]) => void; labelManualLabEntry?: string; labelHideManualLab?: string; labelSearchLabs?: string }) {
   const { tc, language } = usePreferences()
@@ -24,8 +28,8 @@ export function ManualLabPanel({ value, onChange, labelManualLabEntry, labelHide
     setQuery("")
   }
 
-  function update(test: string, nextValue: string) {
-    onChange(value.map((row) => row.test === test ? { ...row, value: nextValue } : row))
+  function update(test: string, typed: string, unit: string) {
+    onChange(value.map((row) => row.test === test ? withLabEntry(row, typed, unit) : row))
   }
 
   return (
@@ -35,20 +39,25 @@ export function ManualLabPanel({ value, onChange, labelManualLabEntry, labelHide
           {value.map((row, idx) => {
             const testDef = searchLabs(row.test)[0]?.test
             // "5,8" as typed here is 5.8: parseFloat read 5 and lost a high potassium flag (10.9.0).
-            const numeric = parseLabValue(row.value)
+            const numeric = row.unconverted ? null : parseLabValue(row.value)
+            const shown = labEntryShown(row)
             const flag = testDef && numeric != null ? getLabOutOfRange(testDef, numeric) : null
             return (
               <View key={row.test} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderBottomWidth: idx < value.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
                 <Text style={{ flex: 1, color: colors.textSecondary, fontSize: 12, fontWeight: "900" }} numberOfLines={1}>{displayClinicalCode("labTest", row.test, language, { label: row.test })}</Text>
                 <TextInput
-                  value={row.value}
-                  onChangeText={(text) => update(row.test, text)}
+                  value={shown.value}
+                  onChangeText={(text) => update(row.test, text, shown.unit)}
                   keyboardType="decimal-pad"
                   placeholder="-"
                   placeholderTextColor={colors.textMuted}
                   style={{ width: 72, color: flag ? colors.warning : colors.textPrimary, backgroundColor: colors.background, borderWidth: 1, borderColor: flag ? colors.warning : colors.border, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 6, textAlign: "right", fontWeight: "900" }}
                 />
-                <Text style={{ width: 48, color: colors.textMuted, fontSize: 12 }}>{row.unit}</Text>
+                <View style={{ gap: 2 }}>
+                  <LabUnitWheelField options={labUnitOptions(row.test)} unit={shown.unit} onChange={(unit) => update(row.test, shown.value, unit)}
+                    chooseLabel={tc("labUnitChoose")} doneLabel={tc("labUnitDone")} testID={`manual-lab-${idx}`} />
+                  {shown.converted ? <Text style={{ color: colors.textMuted, fontSize: 12 }}>= {row.value} {row.unit}</Text> : null}
+                </View>
                 <Pressable onPress={() => onChange(value.filter((item) => item.test !== row.test))}>
                   <Text style={{ color: colors.danger, fontSize: 16, fontWeight: "900" }}>✕</Text>
                 </Pressable>
@@ -65,7 +74,7 @@ export function ManualLabPanel({ value, onChange, labelManualLabEntry, labelHide
 
       {expanded ? (
         <View>
-          <TextInput
+          <TextInput returnKeyType="search"
             value={query}
             onChangeText={setQuery}
             placeholder={labelSearchLabs ?? tc("searchLabs")}

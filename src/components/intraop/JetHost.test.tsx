@@ -27,6 +27,17 @@ describe("jet ventilation on the phone (10.2.0)", () => {
     expect(jetAt(log, at(25))).toMatchObject({ running: null, last: { rate: 300 } })
   })
 
+  // First of the rendering tests: a tree left mounted by an earlier one would take the pick.
+  it("takes a pressure or rate typed in the row panel's search", async () => {
+    const { quickPick } = await import("@/lib/intraop-quick-pick")
+    const save = vi.fn(async () => null)
+    quickPick.set({ kind: "jet", name: "Jet", amount: 3, field: "pressure" })
+    const tree = render(<JetHost log={[]} save={save as never} clockOf={() => ""} />)
+    act(() => jetSheet.open(at(0)))
+    act(() => { byId(tree, "jet-apply")!.props.onPress() })
+    expect(save).toHaveBeenCalledWith({ type: "jet_start", jetPressureBar: 3, jetRate: 150, fio2: 100 }, at(0))
+  })
+
   it("starts a run with the quick rate, and offers Stop on a running one", () => {
     const save = vi.fn(async () => null)
     const tree = render(<JetHost log={[]} save={save as never} clockOf={iso => iso.slice(11, 16)} />)

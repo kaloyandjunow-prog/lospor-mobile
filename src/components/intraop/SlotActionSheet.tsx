@@ -10,6 +10,7 @@ import { canonicalComplicationLabel, complicationGroupsBeyond } from "@lospor/co
 import { useShade } from "@/theme/shade"
 import { jetSheet } from "@/lib/jet-sheet"
 import { useSyncExternalStore } from "react"
+import { quickPick, usePendingQuickPick } from "@/lib/intraop-quick-pick"
 import type { LikelyEvent } from "@lospor/core/event-succession"
 import { EventList } from "./EventList"
 import { LegacyEventList } from "./LegacyEventList"
@@ -95,8 +96,14 @@ export function SlotActionSheet({
       isComplication: true, toggle: false, events: group.items.map(label => ({ label, color: shade("#ef4444") }) as ClinicalEventDef),
     }))]
   })
+  // Chosen in the row panel's search (new layout): charted at once, as a tap in this list would, without showing the list.
+  const waiting = visible && quickPick.waiting("event")
+  usePendingQuickPick("event", visible, pick => {
+    const color = eventCategories.find(cat => !!cat.isComplication === !!pick.complication && cat.events.some(ev => ev.label === pick.name))?.color
+    onSelectEvent({ label: pick.complication ? canonicalComplicationLabel(pick.name) : pick.name, color: color ?? shade("#6366f1") }, !!pick.complication)
+  })
   return (
-    <Sheet visible={visible} onClose={onClose} title={title} full>
+    <Sheet visible={visible && !waiting} onClose={onClose} title={title} full>
       {eventsScreen === "legacy" ? (
         <LegacyEventList groups={groups} search={eventSearch} onSearch={onEventSearchChange} onSelect={onSelectEvent} label={clinicalEventLabel}
           complicationExpanded={complicationExpanded} onToggleComplications={onToggleComplications} />

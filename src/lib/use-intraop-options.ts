@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import { usePublishQuickPickCatalog } from "@/lib/intraop-quick-pick"
 import { useOptionLibrary, type LibraryOption } from "@/lib/use-option-library"
 import {
   quickNumberMap, quickStringMap, routesMap, concentrationsMap, defaultConcentrationMap,
@@ -266,6 +267,11 @@ export function useIntraopOptions(
 
 
   const CLINICAL_EVENT_CATS = useMemo(() => groupClinicalEvents(eventLibOpts), [eventLibOpts])
+  // For the row panel's search (new layout), which charts from all of these.
+  usePublishQuickPickCatalog({ drugCats: DRUG_CATS, searchOnlyDrugs: SEARCH_ONLY_DRUGS, infusions: INF_DRUGS,
+    searchOnlyInfusions: SEARCH_ONLY_INFUSIONS, fluids: FLUID_LIST, agents: VOLATILE_AGENTS, eventCats: CLINICAL_EVENT_CATS,
+    drugRoutes: DRUG_ROUTES, drugProfiles: DRUG_ROUTE_PROFILES, drugBase: DRUG_BASE_PROFILES,
+    infusionRoutes: INFUSION_ROUTES, infusionProfiles: INFUSION_ROUTE_PROFILES, infusionBase: INFUSION_BASE_PROFILES })
   function clinicalEventColor(label: string): string {
     for (const cat of CLINICAL_EVENT_CATS) {
       const ev = cat.events.find(e => label === e.label || label.startsWith(e.label + " (") || label.startsWith(e.label))

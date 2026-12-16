@@ -65,7 +65,7 @@ export async function applyAccountDisplay(settings: AccountDisplay): Promise<voi
     tasks.push(SecureStore.setItemAsync(THEME_KEY, settings.theme).catch(() => {}))
   }
   if ((device.uiScale ?? 100) !== settings.uiScale) tasks.push(saveUiScale(settings.uiScale))
-  if ((device.intraopLayout ?? "classic") !== settings.intraopLayout) tasks.push(setIntraopLayout(settings.intraopLayout))
+  if ((device.intraopLayout ?? "calm") !== settings.intraopLayout) tasks.push(setIntraopLayout(settings.intraopLayout))
   if (device.caseReminders !== settings.caseReminders) {
     tasks.push(SecureStore.setItemAsync(REMINDERS_KEY, settings.caseReminders ? "on" : "off").catch(() => {}))
   }

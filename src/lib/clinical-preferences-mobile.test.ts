@@ -59,12 +59,13 @@ describe("mobile clinical preference synchronization", () => {
   })
 
   it("puts the account's theme, text size, intraop layout and reminders on this device (10.13.0)", async () => {
-    api.apiJson.mockResolvedValue({ preferences: { theme: "light", uiScale: 120, intraopLayout: "calm", caseReminders: true, vitalsReminderMinutes: 10 } })
+    api.apiJson.mockResolvedValue({ preferences: { theme: "light", uiScale: 120, intraopLayout: "classic", caseReminders: true, vitalsReminderMinutes: 10 } })
     const { syncMobileClinicalPreferences } = await import("./clinical-preferences-mobile")
     await syncMobileClinicalPreferences()
     expect(secureStore.values.get("lospor_theme")).toBe("light")
     expect(secureStore.values.get("lospor_ui_scale")).toBe("120")
-    expect(secureStore.values.get("lospor_intraop_layout")).toBe("calm")
+    // Classic, chosen on the account, is not this device's default (the newer layout, 10.16): it is written here.
+    expect(secureStore.values.get("lospor_intraop_layout")).toBe("classic")
     expect(secureStore.values.get("notif_case_reminders")).toBe("on")
     expect(secureStore.values.get("notif_vitals_interval_min")).toBe("10")
   })

@@ -15,6 +15,8 @@ import { ActionSheetHost } from "@/components/ActionSheetHost"
 import { Animated } from "react-native"
 import { CalmLaneNames } from "./CalmLanes"
 import { CalmRowPanel } from "./CalmRowPanel"
+import { quickPick, quickPickCatalog } from "@/lib/intraop-quick-pick"
+import { defibrillationSheet } from "@/lib/defibrillation-knob"
 import { CalmRunningDock } from "./CalmRunningDock"
 import { IntraopLaneView, type LaneRowData } from "./IntraopLaneView"
 
@@ -65,6 +67,73 @@ describe("the opened row of the new layout", () => {
   it("offers no add buttons on a watching screen", () => {
     const { tree } = panel({ onQuickAdd: undefined })
     expect(has(tree, "timetable-quick-add-vital")).toBe(false)
+    expect(has(tree, "calm-master-search")).toBe(false)
+  })
+
+  it("searches everything from one box; a result opens its own sheet at this row with the item chosen", () => {
+    quickPickCatalog.set({
+      drugCats: [{ cat: "Opioids", color: "#3b82f6", drugs: [{ name: "Fentanyl" }] }], searchOnlyDrugs: [],
+      infusions: [{ name: "Noradrenaline", color: "#a855f7" }], searchOnlyInfusions: [],
+      fluids: [{ name: "Ringer lactate", cat: "Crystalloids", color: "#06b6d4" }], agents: [{ name: "Sevo", color: "#f59e0b" }],
+      eventCats: [{ cat: "Airway", color: "#6366f1", events: [{ label: "Intubation" }] }, { cat: "Complications", color: "#ef4444", isComplication: true, events: [{ label: "Hypotension" }] }],
+    })
+    const { props, tree } = panel()
+    const type = (text: string) => act(() => { byId(tree, "calm-master-search")[0].props.onChangeText(text) })
+    type("nora")
+    // Only the results while something is typed.
+    expect(has(tree, "timetable-quick-add-vital")).toBe(false)
+    expect(has(tree, "calm-master-hit-infusion-Noradrenaline")).toBe(true)
+    press(tree, "calm-master-hit-infusion-Noradrenaline")
+    expect(props.onClose).toHaveBeenCalled()
+    expect(props.onQuickAdd).toHaveBeenCalledWith(12, "infusion")
+    expect(quickPick.take("infusion")).toEqual({ kind: "infusion", name: "Noradrenaline", searchOnly: undefined, complication: undefined })
+
+    type("hypot")
+    press(tree, "calm-master-hit-event-Hypotension")
+    expect(props.onQuickAdd).toHaveBeenLastCalledWith(12, "event")
+    expect(quickPick.take("event")).toMatchObject({ name: "Hypotension", complication: true })
+
+    // The panel's own actions are found by name and open as their buttons do, with nothing waiting.
+    type("trRowVitals")
+    press(tree, "calm-master-hit-action-trRowVitals")
+    expect(props.onQuickAdd).toHaveBeenLastCalledWith(12, "vital")
+    expect(quickPick.waiting("drug")).toBe(false)
+
+    type("zzzz")
+    expect(has(tree, "calm-master-none")).toBe(true)
+  })
+
+  it("turns a name and a number into ready-made entries: the bolus and the infusion, each in its own unit", () => {
+    quickPickCatalog.set({
+      drugCats: [{ cat: "Vasopressors", color: "#3b82f6", drugs: [{ name: "Noradrenaline", unit: "mcg" }] }], searchOnlyDrugs: [],
+      infusions: [{ name: "Noradrenaline", color: "#a855f7", unit: "mcg/kg/min" }], searchOnlyInfusions: [], fluids: [], agents: [], eventCats: [],
+      infusionRoutes: { Noradrenaline: ["IV"] }, infusionProfiles: { Noradrenaline: { IV: { unit: "mcg/kg/min", min: 0, max: 2 } } },
+    })
+    const { props, tree } = panel()
+    act(() => { byId(tree, "calm-master-search")[0].props.onChangeText("nor 8") })
+    expect(has(tree, "calm-master-dose-drug-Noradrenaline-8 mcg")).toBe(true)
+    expect(has(tree, "calm-master-dose-infusion-Noradrenaline-8 mcg/kg/min")).toBe(true)
+    expect(has(tree, "calm-master-dose-infusion-Noradrenaline-8 mL/hr")).toBe(true)
+    // 8 mcg/kg/min is far above the library's range: said on the entry, not refused.
+    expect(byId(tree, "calm-master-out-of-range")).toHaveLength(1)
+    press(tree, "calm-master-dose-infusion-Noradrenaline-8 mL/hr")
+    expect(props.onQuickAdd).toHaveBeenCalledWith(12, "infusion")
+    expect(quickPick.take("infusion")).toMatchObject({ name: "Noradrenaline", amount: 8, unit: "mL/hr", entryUnit: "mL/hr", route: "IV" })
+  })
+
+  it("sets FGF and a shock's energy from a number; a shock opens its sheet at this row", () => {
+    quickPickCatalog.set({ drugCats: [], searchOnlyDrugs: [], infusions: [], searchOnlyInfusions: [], fluids: [], agents: [], eventCats: [] })
+    const { props, tree } = panel()
+    const type = (text: string) => act(() => { byId(tree, "calm-master-search")[0].props.onChangeText(text) })
+    type("FGF 2")
+    press(tree, "calm-master-dose-action-FGF-2 L/min")
+    expect(props.onQuickAdd).toHaveBeenLastCalledWith(12, "gas")
+    expect(quickPick.take("gas")).toMatchObject({ amount: 2, field: "fgf" })
+    type("defibTitle 200")
+    press(tree, "calm-master-dose-action-defibTitle-200 J")
+    expect(defibrillationSheet.current()).toBe(new Date(START.getTime() + 12 * 5 * 60000).toISOString())
+    expect(quickPick.take("shock")).toMatchObject({ amount: 200, field: "energy" })
+    defibrillationSheet.close()
   })
 })
 

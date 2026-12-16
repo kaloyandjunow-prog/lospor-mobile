@@ -160,8 +160,11 @@ export async function signInAs(
   page: Page,
   request: APIRequestContext,
   email: string,
+  /** Leave the account's intraop layout as it is (a spec about the layout setting itself). */
+  options: { keepLayout?: boolean } = {},
 ): Promise<void> {
   const token = await tokenFor(request, email)
+  const layout = options.keepLayout ? {} : { intraopLayout: "classic" }
   const subject = tokenSubject(token)
 
   // The authenticated account locale is authoritative. Keep the established
@@ -172,7 +175,8 @@ export async function signInAs(
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    data: { preferences: { ui: { locale: "en" } } },
+    // The specs were written for the classic intraop layout; the newer one is the default since 10.16.
+    data: { preferences: { ui: { locale: "en" }, ...layout } },
   }).catch(() => null)
 
   const pwaBase = process.env.PWA_E2E_BASE_URL ?? "http://localhost:3001"
@@ -185,10 +189,12 @@ export async function signInAs(
     sameSite: "Lax",
   }])
   await page.addInitScript(
-    (localeKey => {
+    (([localeKey, classic]) => {
       if (localeKey) window.localStorage.setItem(localeKey, "en")
+      // Only on the first load: a spec that switches the layout keeps its own choice.
+      if (classic && !window.localStorage.getItem("lospor_ss_lospor_intraop_layout")) window.localStorage.setItem("lospor_ss_lospor_intraop_layout", "classic")
     }),
-    subject ? `${ACCOUNT_LOCALE_STORAGE_PREFIX}${subject}` : "",
+    [subject ? `${ACCOUNT_LOCALE_STORAGE_PREFIX}${subject}` : "", !options.keepLayout] as const,
   )
   await page.goto("/")
   await expect(

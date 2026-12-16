@@ -55,6 +55,7 @@ export function PairTabletForm({ t, onPaired }: { t: (key: TranslationKey) => st
         autoCorrect={false}
         maxLength={12}
         onSubmitEditing={() => { void submit() }}
+        returnKeyType="go"
       />
       {failed ? (
         <Text testID="quick-login-register-failed" accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: 13, marginTop: 8 }}>{t("quickLoginRegisterFailed")}</Text>

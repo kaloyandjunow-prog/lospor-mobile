@@ -6,6 +6,7 @@ vi.mock("expo-haptics", () => ({}))
 
 import { pressByText } from "@/test/render"
 import { AgentSheet } from "./AgentSheet"
+import { quickPick } from "@/lib/intraop-quick-pick"
 import { DoseSelector } from "./DoseSelector"
 import { renderWithPreferences } from "./fluid-sheet-test-fixtures"
 
@@ -133,5 +134,20 @@ describe("AgentSheet autofill on select", () => {
     ).toJSON())
     expect(render(["Sevoflurane"])).toContain("Change Sevoflurane")
     expect(render([])).toContain("Start Sevoflurane")
+  })
+})
+
+describe("an agent chosen in the row panel's search", () => {
+  it("is picked when the sheet opens, with its starting value", () => {
+    quickPick.set({ kind: "agent", name: "Sevoflurane" })
+    const setAgPick = vi.fn()
+    const setAgPercent = vi.fn()
+    renderWithPreferences(
+      <AgentSheet visible onClose={() => {}} agents={[{ name: "Sevoflurane", color: "#a855f7" }]} agPick={null}
+        setAgPick={setAgPick} activeAgent={null} onConfirm={() => {}} agPercent={null} setAgPercent={setAgPercent} />,
+    )
+    expect(setAgPick).toHaveBeenCalledWith({ name: "Sevoflurane", color: "#a855f7" })
+    expect(setAgPercent).toHaveBeenCalledWith(0)
+    expect(quickPick.waiting("agent")).toBe(false)
   })
 })

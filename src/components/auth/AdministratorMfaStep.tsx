@@ -226,6 +226,7 @@ export function AdministratorMfaStep({
         placeholder={entryKind === "authenticator" ? "000000" : "XXXX-XXXX-XXXX-XXXX"}
         placeholderTextColor={colors.textMuted}
         onSubmitEditing={() => { void submit() }}
+        returnKeyType="go"
         style={{ backgroundColor: colors.surface, color: colors.textPrimary, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13, fontSize: 18, borderWidth: 1, borderColor: colors.border, letterSpacing: 1 }}
       />
       <Text style={{ color: expired ? colors.danger : colors.textMuted, fontSize: 13 }}>

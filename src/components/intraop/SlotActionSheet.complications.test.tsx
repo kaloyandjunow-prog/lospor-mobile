@@ -19,6 +19,7 @@ const QUICK = [
 ]
 import { render } from "@/test/render"
 import { SlotActionSheet } from "./SlotActionSheet"
+import { quickPick } from "@/lib/intraop-quick-pick"
 
 /**
  * The slot sheet's events (10.2.0): one quiet list with the categories closed, complications named as the complications
@@ -167,5 +168,17 @@ describe("the Legacy event selector (Settings)", () => {
   it("shows no likely events", () => {
     const likely = [{ event: "Incision", from: "Positioned", probability: 0.9, gapMinutes: 5, minutesSince: 7 }]
     expect(sheet("", likely, vi.fn(), { eventsScreen: "legacy" }).byId("event-likely")).toBeUndefined()
+  })
+})
+
+describe("an event chosen in the row panel's search", () => {
+  it("is charted at once under the catalogue's name, as a tap in the list would", () => {
+    quickPick.set({ kind: "event", name: "Hypotension", complication: true })
+    const { onSelectEvent } = sheet()
+    expect(onSelectEvent).toHaveBeenCalledWith({ label: "Hypotension", color: "#ef4444" }, true)
+    expect(quickPick.waiting("event")).toBe(false)
+    quickPick.set({ kind: "event", name: "Incision" })
+    const second = sheet()
+    expect(second.onSelectEvent).toHaveBeenCalledWith({ label: "Incision", color: "#ef4444" }, false)
   })
 })

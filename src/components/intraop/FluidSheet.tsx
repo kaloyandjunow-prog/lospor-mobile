@@ -1,4 +1,5 @@
 import { View, Text, TouchableOpacity } from "react-native"
+import { useFluidQuickPick } from "@/components/intraop/use-sheet-quick-pick"
 import { Sheet } from "@/components/intraop/Sheet"
 import { DoseSelector } from "@/components/intraop/DoseSelector"
 import { displayClinicalCode } from "@/lib/clinical-display"
@@ -179,6 +180,8 @@ export function FluidSheet({
       ? suggestedMaintenanceRate(fluid, concentration, rule)
       : "")
   }
+  // Chosen in the row panel's search (new layout): picked here as a tap in this list would, with a typed volume.
+  useFluidQuickPick({ visible, fluids: fluidList, select: selectFluid, setVolume: setFlVol })
 
   function selectMode(mode: FluidEntryMode) {
     if (!prospectiveGuidanceEnabled) return

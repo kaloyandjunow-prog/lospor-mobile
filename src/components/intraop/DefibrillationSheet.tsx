@@ -1,4 +1,5 @@
 import { useRef, useState } from "react"
+import { usePendingQuickPick } from "@/lib/intraop-quick-pick"
 import { Pressable, Text, View } from "react-native"
 import { DEFIBRILLATION_MAX_J, DEFIBRILLATION_MIN_J, clampDefibrillationEnergy, isValidDefibrillationEnergy } from "@lospor/core/defibrillation"
 import type { EnergyKnobSkin } from "@lospor/core/clinical-preferences"
@@ -34,6 +35,8 @@ export function DefibrillationSheet({ visible, timeLabel, shockNumber, prefillJo
   const skin = skinProp ?? energyKnobSkin ?? "A"
   const [energy, setEnergy] = useState<number | null>(prefillJoules)
   const [synchronized, setSynchronized] = useState<boolean | null>(null)
+  // An energy typed in the row panel's search (new layout); synchronisation is still chosen here.
+  usePendingQuickPick("shock", visible, pick => { if (pick.amount != null) setEnergy(clampDefibrillationEnergy(pick.amount)) })
   const energyRef = useRef(energy)
   energyRef.current = energy
 

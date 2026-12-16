@@ -5,6 +5,7 @@ import { Sheet } from "./Sheet"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import { usePreferences } from "@/lib/preferences-context"
 import { useShade } from "@/theme/shade"
+import { usePendingQuickPick } from "@/lib/intraop-quick-pick"
 
 type CarrierGas = string | null
 
@@ -71,6 +72,8 @@ export function GasSettingsSheet({
   prospectiveGuidanceEnabled = true,
 }: Props) {
   const shade = useShade()
+  // A flow or FiO2 typed in the row panel's search (new layout), set as the controls below would.
+  usePendingQuickPick("gas", visible, pick => { if (pick.amount == null) return; if (pick.field === "fio2") onFio2Change(pick.amount); else onFgfChange(pick.amount) })
   const { language, tc } = usePreferences()
   // One set for web and phone (core): suggestions only for an adult with guidance on.
   const quick = gasQuickValues({ guidance: prospectiveGuidanceEnabled, paediatric: pediatricMode })

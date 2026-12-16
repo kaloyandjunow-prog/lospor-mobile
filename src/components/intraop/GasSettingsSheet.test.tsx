@@ -6,6 +6,7 @@ vi.mock("expo-haptics", () => ({}))
 
 import { GasSettingsSheet } from "./GasSettingsSheet"
 import { renderWithPreferences } from "./fluid-sheet-test-fixtures"
+import { quickPick } from "@/lib/intraop-quick-pick"
 
 function sheet(extra: Partial<Parameters<typeof GasSettingsSheet>[0]> = {}) {
   const onFgfChange = vi.fn()
@@ -48,5 +49,14 @@ describe("gas quick values (the same set as web, from core)", () => {
   it("leaves the oxygen buttons off while oxygen is alone, as the slider is", () => {
     const { find } = sheet({ carrierGas: null })
     expect(find("gas-fio2-quick-50")[0]!.props.disabled).toBe(true)
+  })
+})
+
+describe("a value typed in the row panel's search", () => {
+  it("sets the flow, or the FiO2, as the controls would", () => {
+    quickPick.set({ kind: "gas", name: "FGF", amount: 2, field: "fgf" })
+    expect(sheet().onFgfChange).toHaveBeenCalledWith(2)
+    quickPick.set({ kind: "gas", name: "FGF", amount: 50, field: "fio2" })
+    expect(sheet().onFio2Change).toHaveBeenCalledWith(50)
   })
 })

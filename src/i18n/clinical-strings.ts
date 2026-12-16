@@ -461,6 +461,11 @@ export const CLINICAL_STRINGS = {
     // Shown when the unit conversion changed what the paper said, so the
     // clinician can check the converted value against the report in their hand.
     lspReportPrinted:    "Report printed:",
+    // The unit wheel of a lab value (10.16.0): only the units the conversion table knows for the test.
+    labUnitChoose:       "Choose unit",
+    labUnitDone:         "Done",
+    labUnitUnrecognised: "Unit not recognised",
+    labTestNotInList:    "Not a test in the list",
     retryLabel:          "Retry",
 
     // Preop — widgets
@@ -1084,6 +1089,9 @@ export const CLINICAL_STRINGS = {
     calmLanes:           "Lanes",
     calmLanesTitle:      "Sideways view",
     calmClose:           "Close",
+    calmSearch:          "Search drugs, infusions, fluids, events…",
+    calmSearchNone:      "Nothing matches.",
+    calmOutOfRange:      "Outside the usual range",
     calmNow:             "Now",
     calmLanesEmpty:      "Nothing running or charted yet",
     vsClearField:        "Clear",
@@ -1960,6 +1968,10 @@ export const CLINICAL_STRINGS = {
     aiScanOffline: "Няма връзка със сървъра. Опитайте отново, когато сте онлайн.",
     lspNoLabResultsFound:"Не са намерени лабораторни резултати.",
     lspReportPrinted:    "В доклада пише:",
+    labUnitChoose:       "Избор на единица",
+    labUnitDone:         "Готово",
+    labUnitUnrecognised: "Неразпозната единица",
+    labTestNotInList:    "Изследването не е в списъка",
 
     // ── Импорт от болничната система — преглед преди запис ────────────────
     ehrTitle:            "От болничната система",
@@ -2617,6 +2629,9 @@ export const CLINICAL_STRINGS = {
     calmLanes:           "Ленти",
     calmLanesTitle:      "Хоризонтален изглед",
     calmClose:           "Затвори",
+    calmSearch:          "Търсене: медикаменти, инфузии, течности, събития…",
+    calmSearchNone:      "Няма съвпадения.",
+    calmOutOfRange:      "Извън обичайния обхват",
     calmNow:             "Сега",
     calmLanesEmpty:      "Още няма записани вливания и събития",
     vsClearField:        "Изчисти",
