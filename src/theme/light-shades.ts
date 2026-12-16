@@ -193,4 +193,9 @@ export const LIGHT_SHADES: Readonly<Record<string, string>> = {
   // 10.17.0 questionnaire scan: the camera's picture and the words over it stay as they are in both themes.
   "#050505": "#050505",
   "#fefefe": "#fefefe",
+  // 10.17.0 vitals grid of the sideways view: the cell fills, pale under dark text in light.
+  "#14532d": "#bbf7d0",
+  "#1e40af": "#bfdbfe",
+  "#92400e": "#fde68a",
+  "#991b1b": "#fecaca",
 }

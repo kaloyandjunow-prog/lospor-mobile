@@ -161,8 +161,11 @@ export function calmLaneBars(
   })
 }
 
-/** Five minutes in the sideways view, in pixels, when the case is longer than the screen. */
-export const CALM_LANE_COL_W = 20
+/**
+ * Five minutes in the sideways view, in pixels, when the case is longer than the screen: wide enough for a reading
+ * of the vitals grid ("36.6") in 12 px type (10.17.0; was 20).
+ */
+export const CALM_LANE_COL_W = 34
 
 /**
  * The sideways view scrolls with the finger. A case that fits is stretched across the screen and does not move;

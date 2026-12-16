@@ -70,6 +70,7 @@ export type IntraopTabContentBuilderProps = {
   tc: TechniqueProps["tc"]
   stopAgent: (name?: string, rowTs?: string | null) => void
   openRowQuickAdd: LogProps["onQuickAdd"]
+  vitalVisibility: LogProps["vitalVisibility"]
   jumpVerticalTimetableToNow: LogProps["onJumpToNow"]
   openEndCase: NonNullable<TimingProps["onEndCase"]>
   openChartView: LogProps["onViewChart"]
@@ -200,7 +201,7 @@ export function buildIntraopTabContentProps(props: IntraopTabContentBuilderProps
     timetable, eventRows, activeInfusions, activeFluids, activeAgents, activeGas, startRef,
     isWatching, verticalTimetableRef, undoLastEvent, setUndoEv, removalUndo, setExpandedRow, eventLabel,
     setInfActTgt, setInfActRate, setInfActOpen, setInfActTs, openFluidEnd, openGasSettings, tc, stopAgent,
-    openRowQuickAdd, jumpVerticalTimetableToNow, openEndCase, openChartView, preop,
+    openRowQuickAdd, vitalVisibility, jumpVerticalTimetableToNow, openEndCase, openChartView, preop,
     techPath, setTechPath,
     TECHNIQUE_TREE, techniques, setTechniques, saveTechniques, techniqueLabel, otherTechText,
     setOtherTechText, caseMonthYear, setCaseMonthYear, caseStartTime, setCaseStartTime,
@@ -271,6 +272,7 @@ export function buildIntraopTabContentProps(props: IntraopTabContentBuilderProps
           .then(ok => { if (ok) stopAgent(name, col != null ? timeAtCol(chartStart, col).toISOString() : null) })
       },
       onQuickAdd: openRowQuickAdd,
+      vitalVisibility,
       onJumpToNow: jumpVerticalTimetableToNow,
       onEndCase: openEndCase,
       onViewChart: openChartView,

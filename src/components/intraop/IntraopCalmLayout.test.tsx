@@ -173,10 +173,15 @@ describe("the sideways view", () => {
   const rowsUpTo = 14
   const chartRows = Array.from({ length: rowsUpTo }, (_, i) => i)
   const runningByCol = new Map<number, RunningItem[]>(chartRows.map(col => [col, col >= 2 ? [remi] : []]))
-  const rows = new Map<number, LaneRowData>(chartRows.map(col => [col, { vital: { systolic: 118, diastolic: 68 }, rowEvents: col === 12 ? [drug] : [], running: runningByCol.get(col) ?? [], summary }]))
-  const view = (onOpenRunning = vi.fn(), onOpenRow = vi.fn()) => render(
+  // Readings from 08:10, with 08:40 missed (column 8) and a BIS charted at 08:45.
+  const vitalOf = (col: number) => col < 2 || col === 8 ? undefined
+    : { systolic: col === 4 ? 82 : 118, diastolic: 68, heartRate: 70, spO2: 99, ...(col === 9 ? { bis: 45 } : {}) }
+  const rows = new Map<number, LaneRowData>(chartRows.map(col => [col, { vital: vitalOf(col), rowEvents: col === 12 ? [drug] : [], running: runningByCol.get(col) ?? [], summary }]))
+  const noMonitors = { showEtco2: false, showTemperature: false, showBis: false, showTofRatio: false, showCvp: false, showIbp: false }
+  const view = (onOpenRunning = vi.fn(), onOpenRow = vi.fn(), onEditVitals: ((col: number) => void) | null = vi.fn()) => render(
     <IntraopLaneView chartRows={chartRows} chartStart={START} currentCol={12} nowSlotPercent={40} rows={rows} runningByCol={runningByCol}
-      lanes={calmLanes(chartRows, runningByCol)} onOpenRunning={onOpenRunning} onOpenRow={onOpenRow} />,
+      lanes={calmLanes(chartRows, runningByCol)} onOpenRunning={onOpenRunning} onOpenRow={onOpenRow}
+      vitalVisibility={noMonitors} onEditVitals={onEditVitals ?? undefined} />,
   )
 
   it("is drawn only while open, and the cross closes it", () => {
@@ -201,6 +206,33 @@ describe("the sideways view", () => {
     press(tree, "lanes-mark-12")
     expect(onOpenRow).toHaveBeenCalledWith(12)
     expect(sidewaysView.isOpen()).toBe(false)
+  })
+
+  it("shows the vitals as a grid: a missed five minutes is a gap, and a column opens its vitals upright (10.17.0)", () => {
+    const onEditVitals = vi.fn()
+    const tree = view(vi.fn(), vi.fn(), onEditVitals)
+    act(() => sidewaysView.open())
+    // Missed at 08:40, before now; nothing is due before the first reading or in the five minutes running now.
+    expect(has(tree, "vitals-grid-gap-systolic-8")).toBe(true)
+    expect(has(tree, "vitals-grid-gap-systolic-1")).toBe(false)
+    expect(has(tree, "vitals-grid-gap-systolic-12")).toBe(false)
+    // A BIS charted without the monitor ticked still has its row, and only its own empty cells are gaps.
+    expect(has(tree, "vitals-grid-gap-bis-10")).toBe(true)
+    expect(has(tree, "vitals-grid-gap-bis-9")).toBe(false)
+    const text = JSON.stringify(tree.toJSON())
+    expect(text).toContain("82")
+    expect(text).toContain("BIS")
+    press(tree, "vitals-grid-col-8")
+    expect(onEditVitals).toHaveBeenCalledWith(8)
+    expect(sidewaysView.isOpen()).toBe(false)
+  })
+
+  it("lets a watching screen read the grid but not open it", () => {
+    const tree = view(vi.fn(), vi.fn(), null)
+    act(() => sidewaysView.open())
+    const column = tree.root.findAll(node => node.props?.testID === "vitals-grid-col-4")[0]
+    expect(column?.props.disabled).toBe(true)
+    act(() => sidewaysView.close())
   })
 })
 
