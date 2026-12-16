@@ -148,7 +148,7 @@ export function DrugPickerMenu({
         <TouchableOpacity onPress={onBackHome} style={{ marginBottom:14 }}>
           <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{tc("back")}</Text>
         </TouchableOpacity>
-        <TextInput
+        <TextInput returnKeyType="search"
           testID="drug-search-input"
           value={query}
           onChangeText={onQueryChange}

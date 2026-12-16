@@ -70,9 +70,15 @@ html = html.replace(
 // Installed full screen (manifest display "fullscreen"), Android keeps the camera's strip at the top empty and
 // black unless the page may draw under it (10.13.2). With viewport-fit=cover the app's own background fills it;
 // the header keeps its text below the camera with the safe-area inset (AppHeader).
-html = html.replace(/<meta name="viewport" content="([^"]*)"/, (tag, content) =>
-  content.includes("viewport-fit") ? tag : `<meta name="viewport" content="${content}, viewport-fit=cover"`)
-if (!html.includes("viewport-fit=cover")) {
+// interactive-widget=resizes-content (10.16): Android Chrome shrinks the page above the on-screen keyboard instead of
+// drawing the keyboard over it, so a form re-centres and a sheet's list ends above the keys (src/lib/keyboard-inset.ts).
+html = html.replace(/<meta name="viewport" content="([^"]*)"/, (tag, content) => {
+  let next = content
+  if (!next.includes("viewport-fit")) next += ", viewport-fit=cover"
+  if (!next.includes("interactive-widget")) next += ", interactive-widget=resizes-content"
+  return `<meta name="viewport" content="${next}"`
+})
+if (!html.includes("viewport-fit=cover") || !html.includes("interactive-widget=resizes-content")) {
   console.error("patch-pwa: dist/index.html has no viewport meta to extend")
   process.exit(1)
 }

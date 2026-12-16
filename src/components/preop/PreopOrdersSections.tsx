@@ -188,7 +188,7 @@ function ChoiceRow({ option, label, orders, onAdd, onRemove, specialtyKeys, lang
           ))}
           {open ? (
             <View>
-              <TextInput
+              <TextInput returnKeyType="search"
                 value={query}
                 onChangeText={setQuery}
                 autoFocus

@@ -120,7 +120,7 @@ export function InfusionPickerMenu({
         </TouchableOpacity>
         {/* The field and its results: the PWA places the whole box above the keyboard (centre-field.ts). */}
         <View {...({ dataSet: { searchField: "true" } } as object)}>
-        <TextInput
+        <TextInput returnKeyType="search"
           testID="infusion-search-input"
           value={query}
           onChangeText={onQueryChange}

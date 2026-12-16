@@ -174,7 +174,7 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
       ) : null}
 
       {eyebrow(tc("tchFind"))}
-      <TextInput testID="technique-search" value={query} onChangeText={setQuery} placeholder={tc("tchSearchHint")} placeholderTextColor={shade("#475569")}
+      <TextInput returnKeyType="search" testID="technique-search" value={query} onChangeText={setQuery} placeholder={tc("tchSearchHint")} placeholderTextColor={shade("#475569")}
         style={{ minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: shade("#2a3140"), backgroundColor: shade("#171c26"), color: shade("#f8fafc"), paddingHorizontal: 14, fontSize: 15 }} />
       {query.trim() ? (
         <View style={{ marginTop: 6, borderRadius: 12, borderWidth: 1, borderColor: shade("#2a3140"), overflow: "hidden" }}>

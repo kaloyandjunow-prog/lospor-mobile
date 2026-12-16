@@ -62,7 +62,7 @@ export function InstitutionPicker({
               <Text style={{ color: colors.textMuted, fontSize: 20 }}>×</Text>
             </TouchableOpacity>
           </View>
-          <TextInput
+          <TextInput returnKeyType="search"
             value={query}
             onChangeText={setQuery}
             placeholder={searchLabel}
@@ -175,7 +175,7 @@ export function FavouritePicker({
               <Text style={{ color: colors.textMuted, fontSize: 20 }}>✕</Text>
             </TouchableOpacity>
           </View>
-          <TextInput
+          <TextInput returnKeyType="search"
             value={query}
             onChangeText={setQuery}
             placeholder={t("searchPlaceholderShort")}

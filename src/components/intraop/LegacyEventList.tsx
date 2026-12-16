@@ -25,7 +25,7 @@ export function LegacyEventList({ groups, search, onSearch, onSelect, label, com
   const shown = groups.filter(group => !group.key.startsWith("complications:") || complicationExpanded)
   return (
     <>
-      <TextInput
+      <TextInput returnKeyType="search"
         style={{ backgroundColor:shade("#111820"), color:shade("#f8fafc"), borderRadius:10, paddingHorizontal:12, paddingVertical:9,
           fontSize:13, borderWidth:1, borderColor:shade("#1e2d40"), marginBottom:12 }}
         placeholder={tc("sasSearchEvents")}

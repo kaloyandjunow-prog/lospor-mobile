@@ -74,7 +74,7 @@ export function ManualLabPanel({ value, onChange, labelManualLabEntry, labelHide
 
       {expanded ? (
         <View>
-          <TextInput
+          <TextInput returnKeyType="search"
             value={query}
             onChangeText={setQuery}
             placeholder={labelSearchLabs ?? tc("searchLabs")}

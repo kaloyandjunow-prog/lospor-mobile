@@ -190,7 +190,7 @@ export default function AuditLogsScreen() {
               }}
             >
               <Text style={{ color: colors.textPrimary, fontSize: 18, fontWeight: "900", marginBottom: 12 }}>{t("auditActionFilter")}</Text>
-              <TextInput
+              <TextInput returnKeyType="search"
                 value={filterQuery}
                 onChangeText={setFilterQuery}
                 accessibilityLabel={t("searchAuditActions")}

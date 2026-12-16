@@ -32,7 +32,7 @@ export function LabTestPickerField({ test, onChange, language, searchLabel, notI
       </Pressable>
       {open ? (
         <View style={{ gap: 6 }}>
-          <TextInput testID={`${testID}-test-search`} value={query} onChangeText={setQuery} autoFocus placeholder={searchLabel} placeholderTextColor={colors.textMuted}
+          <TextInput returnKeyType="search" testID={`${testID}-test-search`} value={query} onChangeText={setQuery} autoFocus placeholder={searchLabel} placeholderTextColor={colors.textMuted}
             style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 10, color: colors.textPrimary, paddingHorizontal: 10, paddingVertical: 8 }} />
           {results.length > 0 ? (
             <View style={{ backgroundColor: colors.surface, borderRadius: 10, borderWidth: 1, borderColor: colors.border, overflow: "hidden" }}>

@@ -25,7 +25,9 @@ function scrollableAncestors(element: HTMLElement): { node: HTMLElement; behind:
   let behind = false
   for (let node = element.parentElement; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
     const style = getComputedStyle(node)
-    if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 1) found.push({ node, behind })
+    // A container that may scroll counts even while its content fits (10.16): a centred form, a login, has nothing to
+    // scroll, and room is then added below the field so it can still move up above the keyboard.
+    if (/(auto|scroll)/.test(style.overflowY)) found.push({ node, behind })
     if (style.position === "fixed") behind = true
   }
   return found
@@ -44,6 +46,14 @@ function searchGroupOf(element: HTMLElement): HTMLElement | null {
   return element.closest<HTMLElement>("[data-search-field]")
 }
 
+/**
+ * Any search field (its keyboard key is Search: `returnKeyType="search"`) not marked as a group goes to the top of what is
+ * visible (10.16), so the results that appear under it have the room down to the keyboard. Centred, only one showed.
+ */
+function isSearchInput(element: HTMLElement): boolean {
+  return element.getAttribute("enterkeyhint") === "search" || (element instanceof HTMLInputElement && element.type === "search")
+}
+
 /** The box and, when the results are drawn elsewhere on the page (a portal), the results too: top of the first to the bottom of the last. */
 function groupBox(group: HTMLElement): { top: number; height: number } {
   const rect = group.getBoundingClientRect()
@@ -57,30 +67,68 @@ const SEARCH_MARGIN = 8
 
 export function centreField(element: HTMLElement): void {
   if (!wantsCentring(element)) return
+  moveField(element)
+  uncover(element)
+  // A list shows its scroll-up arrow only after it has scrolled: looked at again once that has been drawn.
+  setTimeout(() => { if (document.activeElement === element) uncover(element) }, 150)
+}
+
+/**
+ * Something drawn over the field where it landed -- the arrow at the top of a list that can scroll up, a bar fixed over
+ * the list -- is stepped back from (10.16): the list moves down until the field is clear, at most twice.
+ */
+function uncover(element: HTMLElement) {
+  const container = scrollableAncestors(element).find(entry => !entry.behind)?.node
+  if (!container || typeof document.elementFromPoint !== "function") return
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const rect = element.getBoundingClientRect()
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + 2)
+    if (!hit || hit === element || element.contains(hit) || hit.contains(element)) return
+    const cover = hit.getBoundingClientRect()
+    if (cover.bottom <= rect.top || cover.top > rect.top + 2) return
+    const before = container.scrollTop
+    container.scrollTop -= Math.ceil(cover.bottom - rect.top + SEARCH_MARGIN)
+    if (container.scrollTop === before) return
+  }
+}
+
+function moveField(element: HTMLElement): void {
   const viewport = window.visualViewport
-  const visibleTop = viewport?.offsetTop ?? 0
-  const visibleHeight = viewport?.height ?? window.innerHeight
-  const middle = visibleTop + visibleHeight / 2
+  const screenTop = viewport?.offsetTop ?? 0
+  const screenHeight = viewport?.height ?? window.innerHeight
   const group = searchGroupOf(element)
-  const away = () => {
+  // What can be seen: the part of the screen above the keyboard, cut to the container that scrolls (10.16). In a sheet that
+  // is the list under its title: aiming at the top of the screen pushed a search field up under the title, out of sight.
+  const band = (container?: HTMLElement) => {
+    let top = screenTop
+    let bottom = screenTop + screenHeight
+    if (container) {
+      const rect = container.getBoundingClientRect()
+      if (rect.height > 0) { top = Math.max(top, rect.top); bottom = Math.min(bottom, rect.bottom) }
+    }
+    return bottom - top > 80 ? { top, height: bottom - top } : { top: screenTop, height: screenHeight }
+  }
+  const away = (container?: HTMLElement) => {
+    const { top, height } = band(container)
     if (group) {
       const box = groupBox(group)
-      const wanted = visibleTop + Math.max(SEARCH_MARGIN, (visibleHeight - box.height) / 2)
+      const wanted = top + Math.max(SEARCH_MARGIN, (height - box.height) / 2)
       return box.top - wanted
     }
     const rect = element.getBoundingClientRect()
-    return rect.top + rect.height / 2 - middle
+    if (isSearchInput(element)) return rect.top - (top + SEARCH_MARGIN)
+    return rect.top + rect.height / 2 - (top + height / 2)
   }
   const parents = scrollableAncestors(element).filter(entry => !entry.behind)
   for (const { node } of parents) {
-    const delta = away()
+    const delta = away(node)
     if (Math.abs(delta) <= 24) return
     node.scrollTop += delta
   }
   // The content ends before the field can reach the middle (a field near the bottom): room is added below it while it has the focus.
   const last = parents[0]?.node
-  if (last && away() > 24) {
-    const missing = Math.ceil(away())
+  if (last && away(last) > 24) {
+    const missing = Math.ceil(away(last))
     let spacer = spacers.get(last)
     if (!spacer) { spacer = document.createElement("div"); spacer.setAttribute("aria-hidden", "true"); spacer.style.height = "0px"; last.appendChild(spacer); spacers.set(last, spacer) }
     // Never more than the screen's height: moving through fields near the end, and the keyboard resizing the view, would

@@ -87,7 +87,7 @@ export default function HandoverScreen() {
               {tc("handoverNote")}
             </Text>
           </View>
-          <TextInput
+          <TextInput returnKeyType="search"
             style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, borderCurve: "continuous", paddingHorizontal: 14, paddingVertical: 12, color: colors.textPrimary, fontSize: 15 }}
             placeholderTextColor={colors.textMuted}
             placeholder={tc("handoverSearch")}

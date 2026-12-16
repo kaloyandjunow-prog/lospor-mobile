@@ -56,7 +56,7 @@ export function EventList({ groups, search, onSearch, onSelect, label, likely, o
 
   return (
     <View testID="event-list">
-      <TextInput testID="event-search" value={search} onChangeText={onSearch} placeholder={tc("sasSearchEvents")} placeholderTextColor={shade("#475569")} autoCapitalize="none" autoCorrect={false}
+      <TextInput returnKeyType="search" testID="event-search" value={search} onChangeText={onSearch} placeholder={tc("sasSearchEvents")} placeholderTextColor={shade("#475569")} autoCapitalize="none" autoCorrect={false}
         style={{ minHeight: 50, borderRadius: 14, borderWidth: 1, borderColor: shade("#262d3a"), backgroundColor: shade("#171c26"), color: shade("#f8fafc"), paddingHorizontal: 14, fontSize: 15 }} />
 
       {q ? (
