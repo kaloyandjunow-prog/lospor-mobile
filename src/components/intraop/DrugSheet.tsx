@@ -6,7 +6,7 @@ import { usePreferences } from "@/lib/preferences-context"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import { DoseSelector } from "@/components/intraop/DoseSelector"
 import type { ScenarioGroup } from "@lospor/core"
-
+import { useDrugQuickPick } from "@/components/intraop/use-sheet-quick-pick"
 
 import type { PediatricAgeInput } from "@lospor/core/pediatric"
 import type { PediatricDoseProfile } from "@lospor/core/pediatric-dose"
@@ -202,7 +202,6 @@ export function DrugSheet({
     setDrugFormulation?.(selection.formulation)
   }
 
-
   const activeRoute = drugPick
     ? structuredPediatricSurface?.route
       ?? canonicalRoute(drugRoute ?? routes[drugPick.name]?.[0])
@@ -326,6 +325,7 @@ export function DrugSheet({
     })
   }
 
+  useDrugQuickPick({ visible, searchOnly: searchOnlyDrugs, selectSearchOnly, selectCanonical, picked: drugPick?.name, route: activeRoute, unit: activeUnit, changeRoute, setDose: setDrugDose, setConcentration: setDrugConcentration }) // the row panel's search
   function selectCanonical(canonical: string) {
     const found = byName.get(canonical)
     if (!found) return

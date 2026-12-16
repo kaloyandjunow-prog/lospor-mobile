@@ -20,6 +20,7 @@ import {
 import type { InfusionRuleSelection } from "@/lib/use-infusion-entry"
 import type { SearchOnlyMedicationOption } from "@/lib/hidden-clinical-options"
 import { InfusionPickerMenu, type InfusionPickerMode } from "@/components/intraop/InfusionPickerMenu"
+import { useInfusionQuickPick } from "@/components/intraop/use-sheet-quick-pick"
 import { activeInfusionSurface, filterInfusionPickerResults, pediatricInfusionProfile, type ActiveInfProfile, type InfProfile, type InfusionOption, type Range } from "@/components/intraop/infusion-sheet-helpers"
 import { useInfusionRateFields } from "@/components/intraop/use-infusion-rate-fields"
 import { infusionConfirmProblem, infusionEntryWeightKg, type InfusionRecord } from "@lospor/core/infusion-entry"
@@ -110,12 +111,7 @@ export function InfusionSheet({
 
   function availabilityFor(name: string): PediatricInfusionAvailability | undefined {
     if (!pediatricMode) return undefined
-    return availabilityByName.get(name) ?? resolvePediatricInfusionAvailability({
-      itemKey: name,
-      age: patientAge,
-      weightKg: patientWeightKg,
-      profiles: pediatricInfusionProfiles,
-    })
+    return availabilityByName.get(name) ?? resolvePediatricInfusionAvailability({ itemKey: name, age: patientAge, weightKg: patientWeightKg, profiles: pediatricInfusionProfiles })
   }
 
   function pediatricSurfaceFor(name: string, route?: string): PediatricInfusionSelectionResolution | undefined {
@@ -198,7 +194,8 @@ export function InfusionSheet({
     customConcentration: infCustomConcentration, setConcentration: setInfConcentration, color: infDrug?.color, syringeLabel: tc("infusionSyringe") })
   const rateWeightKg = pediatricMode ? patientWeightKg : infusionEntryWeightKg({
     basis: infDrug ? infusionCalculationBasis(infDrug.name, weightBasis) : null, idealWeightKg: patientIdealWeightKg, actualWeightKg: patientWeightKg })
-  const fields = useInfusionRateFields({ resetKey: `${infDrug?.name}|${activeRoute}`, name: infDrug?.name, unit: activeUnit, ...activeRange, quickValues: activeQuickValues,
+  const quickEntryUnit = useInfusionQuickPick({ visible, searchOnly: searchOnlyInfusions, infusions: infDrugs, selectSearchOnly, selectInfusion, picked: infDrug?.name, route: activeRoute, unit: activeUnit, changeRoute, setRate: setInfRate, setConcentration: setInfConcentration }) // the row panel's search
+  const fields = useInfusionRateFields({ initialEntryUnit: quickEntryUnit, resetKey: `${infDrug?.name}|${activeRoute}`, name: infDrug?.name, unit: activeUnit, ...activeRange, quickValues: activeQuickValues,
     doseLimit: activeProfile?.doseLimit, concentration: infConcentration, weightKg: rateWeightKg, rate: infRate, setRate: setInfRate })
   // Why Start is off, said above it rather than refused in silence.
   const blocked = infusionConfirmProblem({ rate: infRate, strengthMissing: !!activeProfile?.concentrationUnit && !infConcentration, formulationMissing: !!activeProfile?.formulationOptions?.length && !infFormulation })

@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import { Platform, Pressable, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from "react-native"
 import { AppModal as Modal } from "@/components/AppModal"
 import type { IntraopLabDraw } from "@lospor/core/labs"
@@ -9,6 +9,9 @@ import { formatDateHHMM, timeAtCol } from "@/lib/intraop-projection"
 import { calmAddActions, type CalmAddAction, type CalmPhase } from "@/lib/intraop-calm"
 import type { LogEvent } from "@/lib/intraop-log-event"
 import type { RowSummary, RunningItem } from "@/lib/intraop-running"
+import { quickPick } from "@/lib/intraop-quick-pick"
+import { defibrillationSheet } from "@/lib/defibrillation-knob"
+import { CalmMasterSearch, quickPickOf, type MasterRow } from "./CalmMasterSearch"
 import { LabDrawDetail } from "./LabDrawCell"
 import { RowStopped } from "./TimetableRowParts"
 import { TimetableRowEntries, isRowEntry } from "./TimetableRowEntries"
@@ -57,6 +60,9 @@ export function CalmRowPanel({
   const { tc } = usePreferences()
   const jetOn = useSyncExternalStore(jetSheet.subscribe, jetSheet.enabled, jetSheet.enabled)
   const [more, setMore] = useState(false)
+  const [query, setQuery] = useState("")
+  // A pick left by a panel closed before its sheet took it is not carried to another row.
+  useEffect(() => { quickPick.clear() }, [])
   const { width: screenWidth } = useWindowDimensions()
   const panelWidth = Math.min(screenWidth, 430)
   const panelLeft = Platform.OS === "web" && panelWidth < screenWidth ? (screenWidth - panelWidth) / 2 : 0
@@ -67,6 +73,18 @@ export function CalmRowPanel({
   const then = <A extends unknown[]>(run: ((...args: A) => void) | undefined) => run ? (...args: A) => { onClose(); run(...args) } : undefined
   const restNames = rest.map(action => action === "gas" ? "FGF" : tc(ADD_LABEL[action])).join(", ")
   const reading = summary.criticalParts.length > 0 ? summary.criticalParts.join("  ") : summary.normalParts.join("  ")
+
+  // A search result opens its own sheet at this row, with the item chosen there (see intraop-quick-pick).
+  const pickHit = (row: MasterRow) => {
+    if (!onQuickAdd) return
+    onClose()
+    const pick = quickPickOf(row)
+    if (pick) quickPick.set(pick)
+    const action = pick?.kind ?? row.hit.action
+    // A shock has no add button: its sheet opens at the row's time, as from the event sheet.
+    if (action === "shock") defibrillationSheet.open(start.toISOString())
+    else if (action) onQuickAdd(col, action)
+  }
 
   const addButton = (action: CalmAddAction) => (
     <TouchableOpacity
@@ -108,6 +126,8 @@ export function CalmRowPanel({
           </TouchableOpacity>
         </View>
         <ScrollView contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
+          {onQuickAdd ? <CalmMasterSearch query={query} onQueryChange={setQuery} jetOn={jetOn} onPick={pickHit} /> : null}
+          {query.trim() ? null : <>
           <TimetableRowEntries entries={rowEvents.filter(isRowEntry)} labelOf={labelOf} col={col} onOpenEvent={then(onOpenEvent)} />
           <LabDrawDetail draws={labDraws ?? []} onOpen={then(onOpenLabs)} />
 
@@ -153,6 +173,7 @@ export function CalmRowPanel({
               </TouchableOpacity>
             </View>
           ) : null}
+          </>}
         </ScrollView>
       </View>
     </Modal>
