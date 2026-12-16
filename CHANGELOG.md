@@ -10,6 +10,8 @@ Needs Core with the lab unit options.
   the units the conversion table knows for the test, ours first. A value typed in another unit is stored in ours, with
   "= 89 g/L" shown beside what was typed; a scanned unit nobody recognised shows in amber until one is chosen, and the
   row is ticked once it converts. A test with one unit keeps a fixed label.
+- **The test of a scanned row is chosen from the list, never typed.** Tapping the name opens a search of the library;
+  a name the library does not have shows in amber and cannot be added until a test is chosen.
 
 ## [10.15.3] - 2026-12-13
 

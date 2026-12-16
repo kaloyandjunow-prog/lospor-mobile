@@ -21,6 +21,8 @@ function getImagePicker(): typeof ImagePickerModule | null {
 import { type LabResult, type ScannedLabResult } from "@lospor/core/labs"
 import { labUnitOptions, scannedShown, scannedToResult, withScannedEntry } from "@lospor/core/lab-unit-conversion"
 import { LabUnitWheelField } from "@/components/LabUnitWheelField"
+import { LabTestPickerField } from "@/components/LabTestPickerField"
+import { getLabByName } from "@/lib/labs"
 export type { LabResult }
 
 type Props = {
@@ -53,7 +55,7 @@ type Props = {
 
 export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOptIn }: Props) {
   const shade = useShade()
-  const { tc } = usePreferences()
+  const { tc, language } = usePreferences()
   // Gated here rather than at the call site. Scanning sends a photograph of a
   // report -- patient name and EGN in its header -- to an external provider,
   // and on an appliance that is exactly what the Status external-AI switch
@@ -152,7 +154,8 @@ export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOpt
 
   function addSelected() {
     const selected = results
-      .filter((r) => r.selected && r.test.trim())
+      // Only a test the library has can be saved; the picker is how a row gets one.
+      .filter((r) => r.selected && getLabByName(r.test) !== undefined)
       .map(({ selected: _selected, ...row }) => scannedToResult(row))
       .filter((row) => !value.some((existing) => existing.test === row.test))
       // Read off a photograph by AI, not typed in -- tag it so the API stores
@@ -223,7 +226,9 @@ export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOpt
                   <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "900" }}>{row.selected ? tc("lspAdd") : tc("lspSkip")}</Text>
                   <Text style={{ color: row.selected ? colors.primary : colors.textMuted, fontSize: 12, fontWeight: "900" }}>{row.selected ? tc("lspSelected") : tc("lspSkipped")}</Text>
                 </Pressable>
-                <TextInput value={row.test} onChangeText={(text) => update(idx, { test: text })} style={{ color: colors.textPrimary, backgroundColor: colors.surface, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderColor: colors.border }} />
+                {/* The test is chosen from the library, never typed (10.16.0); the unit is checked again for it. */}
+                <LabTestPickerField test={row.test} language={language} searchLabel={tc("searchLabs")} notInListLabel={tc("labTestNotInList")} testID={`lab-scan-${idx}`}
+                  onChange={(test) => { const shown = scannedShown(row); const next = withScannedEntry({ ...row, test }, shown.value, shown.unit); replace(idx, { ...next, selected: next.confident !== false }) }} />
                 {/* The value as the report printed it, in the unit chosen on the
                     wheel from ours only, so it can be checked against the paper;
                     what it becomes in our unit is shown under it (10.16.0). */}

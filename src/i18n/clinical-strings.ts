@@ -465,6 +465,7 @@ export const CLINICAL_STRINGS = {
     labUnitChoose:       "Choose unit",
     labUnitDone:         "Done",
     labUnitUnrecognised: "Unit not recognised",
+    labTestNotInList:    "Not a test in the list",
     retryLabel:          "Retry",
 
     // Preop — widgets
@@ -1967,6 +1968,7 @@ export const CLINICAL_STRINGS = {
     labUnitChoose:       "Избор на единица",
     labUnitDone:         "Готово",
     labUnitUnrecognised: "Неразпозната единица",
+    labTestNotInList:    "Изследването не е в списъка",
 
     // ── Импорт от болничната система — преглед преди запис ────────────────
     ehrTitle:            "От болничната система",
