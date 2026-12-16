@@ -1,8 +1,20 @@
 # Changelog - LOSPOR Mobile
 
-## [Unreleased]
+## [10.16.0] - 2026-12-16
 
-Needs Core with the lab unit options.
+Released with Core 10.16.0, Web 10.16.0 and API 10.16.0.
+
+### Added
+
+- **One search on top of a row's panel in the intraop chart** (newer layout). It finds medications, infusions, fluids,
+  inhalational agents, events, every complication, and FGF, jet and shock; Bulgarian letters find Latin names ("нор",
+  "фент").
+- **A number after a name gives ready-made entries**: "nor 8" offers 8 mcg, 8 mcg/kg/min and 8 mL/hr; "лидо 2%" a 2 %
+  infiltration; "RL 500", "sevo 2", "fgf 2", "кисл 50" (FiO2), "jet 2" (bar) or "jet 150" (/min), "шок 200" (J). Only the
+  units, routes and strengths the library gives that medicine are offered, within the ranges the sheets accept; one
+  outside the usual range is marked and listed last. A tap opens that item's own sheet at the row's time with the value
+  filled in; its Add button still confirms. An event or complication is charted at once, as from the event list.
+- **The keyboard's Enter moves on to the next field**; on the last field it closes the keyboard.
 
 ### Changed
 
@@ -12,6 +24,20 @@ Needs Core with the lab unit options.
   row is ticked once it converts. A test with one unit keeps a fixed label.
 - **The test of a scanned row is chosen from the list, never typed.** Tapping the name opens a search of the library;
   a name the library does not have shows in amber and cannot be added until a test is chosen.
+- **The newer intraop layout is the default** on a device that has not chosen one; the classic layout stays in
+  Settings → Appearance.
+
+### Fixed
+
+- **The field being typed in stays above the on-screen keyboard**, and so do the search results under it, on Android
+  and iPhone. Moving to the next field no longer makes the screen jump.
+
+### Dependencies
+
+- Expo 58.1.3 (expo-dev-client 58.0.23, expo-file-system 58.0.18), typescript-eslint 8.76.
+- glob held at 14.0.9 and semver at 6.3.2 and 7.8.6 (build tools only). expo-router stays at 58.0.35: Expo suggests
+  58.1.0, a minor step left for its own release. css-what inside react-native-svg (moderate, no fix without a major
+  change) stays.
 
 ## [10.15.3] - 2026-12-13
 
