@@ -26,6 +26,7 @@ import { useBackLayer } from "@/lib/back-layers"
 import { CalmRunningDock } from "./CalmRunningDock"
 import { usePhoneTurn } from "@/lib/phone-turn"
 import { IntraopCalmTimetable } from "./IntraopCalmTimetable"
+import type { VitalsGridVisibility } from "@/lib/vitals-grid"
 
 type Props = {
   screenWidth: number
@@ -79,6 +80,8 @@ type Props = {
   onOpenRunning?: (item: RunningItem, col: number) => void
   onOpenEvent?: (event: LogEvent) => void
   onOpenStopped?: (id: string, col: number, title?: string) => void
+  /** The case's monitors: the rows of the sideways view's vitals grid. */
+  vitalVisibility: VitalsGridVisibility
 }
 
 const NO_SAVE_STATE = { queuedEventIds: [], sendingEventId: null, refused: [], queuedSections: [], dismissRefused: () => {} }
@@ -128,6 +131,7 @@ export function IntraopTimetableTab({
   onOpenRunning,
   onOpenEvent,
   onOpenStopped,
+  vitalVisibility,
 }: Props) {
   // Running agents, infusions and fluids by the names the reader chose (Settings → UI).
   const { language, bulgarianNames } = usePreferences()
@@ -327,7 +331,7 @@ export function IntraopTimetableTab({
           onSetExpandedRow={onSetExpandedRow} log={log} eventText={eventText} stoppedForExpanded={stoppedForExpanded}
           gasRunning={!!activeGas} isWatching={isWatching} onQuickAdd={onQuickAdd}
           onOpenRunning={isWatching ? undefined : onOpenRunning} onOpenEvent={isWatching ? undefined : onOpenEvent}
-          onOpenStopped={isWatching ? undefined : onOpenStopped} onOpenLabs={onOpenLabs}
+          onOpenStopped={isWatching ? undefined : onOpenStopped} onOpenLabs={onOpenLabs} vitalVisibility={vitalVisibility}
         />
       ) : (
       <FlatList

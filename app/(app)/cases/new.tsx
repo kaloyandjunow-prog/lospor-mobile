@@ -44,7 +44,7 @@ import { isPreopSectionOn } from "@lospor/core/preop-orders"
 import { sideSwipeExitMs, sideSwipeFade, sideSwipeFollow, sideSwipeGate, sideSwipeStep } from "@/lib/side-swipe"
 import { convertedMeasurement } from "@/lib/use-converted-measurement"
 import { LabScanPanel } from "@/components/LabScanPanel"
-import { PreopAiSection } from "@/components/preop/PreopAiSection"
+import { PreopAiSection, QuestionnaireScan } from "@/components/preop/PreopAiSection"
 import { useBackLayer } from "@/lib/back-layers"
 import {
   capabilityMessageKey,
@@ -942,7 +942,7 @@ export default function NewCaseScreen() {
               </Field>
               {questionList("demographics")}
             </SectionCard>
-
+            <QuestionnaireScan enabled={sectionConfig.patientQuestionnaire === true} pediatric={pediatricMode} form={{ getValues, setValue } as never} tc={tc} language={language} />
             <PreopAiSection control={control} visible={showSection("ai")} onLayout={(y) => { sectionY.current.ai = y }} pediatric={pediatricMode} clinicalAi={clinicalAi}
               advisor={{ analysing: aiLoading, text: aiText, error: aiError, onRun: runAdvisor }} tc={tc} />
 

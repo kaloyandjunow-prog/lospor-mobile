@@ -10,6 +10,7 @@ import { formatDateHHMM, timeAtCol } from "@/lib/intraop-projection"
 import { calmFolds, calmPhaseAt, calmRowHeights, calmRowOffsets, CALM_FOLD_HEIGHT, type CalmLane } from "@/lib/intraop-calm"
 import type { LogEvent } from "@/lib/intraop-log-event"
 import type { RunningItem } from "@/lib/intraop-running"
+import type { VitalsGridVisibility } from "@/lib/vitals-grid"
 import { useShade } from "@/theme/colors"
 import { CalmLaneNames, CalmSpread, CalmStrips } from "./CalmLanes"
 import { CalmRowPanel } from "./CalmRowPanel"
@@ -44,6 +45,8 @@ type Props = {
   onOpenEvent?: (event: LogEvent) => void
   onOpenStopped?: (id: string, col: number, title?: string) => void
   onOpenLabs?: (takenAt: string) => void
+  /** The case's monitors, for the vitals grid of the sideways view. */
+  vitalVisibility: VitalsGridVisibility
 }
 
 /**
@@ -55,8 +58,9 @@ export function IntraopCalmTimetable(props: Props) {
   const {
     screenWidth, chartRows, rowHeight, chartStart, currentCol, nowSlotPercent, rows, runningByCol, lanes, labDrawsByCol,
     listRef, onScroll, scrollEventThrottle, expandedRow, onSetExpandedRow, log, eventText, stoppedForExpanded, gasRunning,
-    isWatching, onQuickAdd, onOpenRunning, onOpenEvent, onOpenStopped, onOpenLabs,
+    isWatching, onQuickAdd, onOpenRunning, onOpenEvent, onOpenStopped, onOpenLabs, vitalVisibility,
   } = props
+  const editVitals = useCallback((col: number) => onQuickAdd(col, "vital"), [onQuickAdd])
   // Leaving the timetable (another tab, another screen) leaves the sideways view too.
   useEffect(() => () => sidewaysView.close(), [])
   const [unfolded, setUnfolded] = useState<ReadonlySet<number>>(() => new Set())
@@ -156,6 +160,8 @@ export function IntraopCalmTimetable(props: Props) {
         lanes={lanes}
         onOpenRunning={onOpenRunning}
         onOpenRow={onSetExpandedRow}
+        vitalVisibility={vitalVisibility}
+        onEditVitals={isWatching ? undefined : editVitals}
       />
     </>
   )

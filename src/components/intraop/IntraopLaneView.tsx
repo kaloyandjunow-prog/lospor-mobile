@@ -9,7 +9,9 @@ import { sidewaysView, useSidewaysViewOpen } from "@/lib/sideways-view"
 import type { LogEvent } from "@/lib/intraop-log-event"
 import type { RowSummary, RunningItem } from "@/lib/intraop-running"
 import type { VitalsEntry } from "@/components/IntraopTimetable"
+import { vitalsGridDueRange, vitalsGridSigns, type VitalsGridVisibility } from "@/lib/vitals-grid"
 import { SidewaysFrame, useSidewaysSize } from "./SidewaysFrame"
+import { VitalsGrid, VitalsGridLabels } from "./VitalsGrid"
 
 export type LaneRowData = { vital: VitalsEntry | undefined; rowEvents: LogEvent[]; running: RunningItem[]; summary: RowSummary }
 
@@ -25,17 +27,25 @@ type Props = {
   onOpenRunning?: (item: RunningItem, col: number) => void
   /** A column's entries: back upright, with that row opened. */
   onOpenRow: (col: number) => void
+  /** Which monitors the case has on, for the rows of the vitals grid. */
+  vitalVisibility: VitalsGridVisibility
+  /** A column's vitals: back upright, with them open to edit; absent on a watching screen. */
+  onEditVitals?: (col: number) => void
 }
 
 const LABEL_W = 112
 const TOP_BAR = 48
 const AXIS = 22
-const VITALS = 40
+/** A vitals grid row: tall enough to read at a glance, short enough to leave the lanes room. */
+const GRID_ROW_MAX = 22
+const GRID_ROW_MIN = 14
+/** A lane keeps room for its dose in 12 px type; up to four lanes are kept that room before the grid shrinks. */
+const LANE_MIN = 24
 const MARKS = 26
 
 /**
  * The sideways view of the new layout (10.13.0): every continuous item as a bar over time, the now line through all
- * of them, the systolic pressure and the entries above. Drawn across the screen's long side, so it is read with the
+ * of them, the vitals as a grid of five-minute cells (10.17.0) and the entries above. Drawn across the screen's long side, so it is read with the
  * phone turned; the app itself stays upright. Dragging along it scrolls the time (handled here, not by the browser,
  * whose scrolling does not follow a turned drawing); "Now" brings now back. A bar opens its menu at the column
  * tapped; a mark opens that row upright. Nothing is added here: entry stays on the upright screen.
@@ -58,7 +68,7 @@ function LaneViewBackdrop() {
   return <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: shade("#090B0D") }} />
 }
 
-function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows, runningByCol, lanes, onOpenRunning, onOpenRow }: Props) {
+function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows, runningByCol, lanes, onOpenRunning, onOpenRow, vitalVisibility, onEditVitals }: Props) {
   const shade = useShade()
   const { tc } = usePreferences()
   const size = useSidewaysSize() ?? { width: 844, height: 390, turned: false, along: 1 as const }
@@ -69,8 +79,14 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
   const x = (col: number) => (col - first) * colW
   const contentW = Math.max(viewW, chartRows.length * colW)
   const bars = useMemo(() => calmLaneBars(chartRows, runningByCol, lanes).filter(bar => bar.segments.length > 0), [chartRows, lanes, runningByCol])
-  const lanesHeight = size.height - TOP_BAR - AXIS - VITALS - MARKS - 8
-  const laneH = bars.length > 0 ? Math.max(18, Math.min(36, Math.floor(lanesHeight / bars.length))) : 0
+  const vitalAt = useMemo(() => (col: number) => rows.get(col)?.vital, [rows])
+  const signs = useMemo(() => vitalsGridSigns(vitalVisibility, Array.from(rows.values(), row => row.vital)), [rows, vitalVisibility])
+  const due = useMemo(() => vitalsGridDueRange(chartRows, vitalAt, currentCol), [chartRows, currentCol, vitalAt])
+  const gridRoom = size.height - TOP_BAR - AXIS - MARKS - 8 - Math.min(bars.length, 4) * LANE_MIN
+  const gridRowH = Math.max(GRID_ROW_MIN, Math.min(GRID_ROW_MAX, Math.floor(gridRoom / signs.length)))
+  const gridH = gridRowH * signs.length
+  const lanesHeight = size.height - TOP_BAR - AXIS - gridH - MARKS - 8
+  const laneH = bars.length > 0 ? Math.max(LANE_MIN, Math.min(36, Math.floor(lanesHeight / bars.length))) : 0
   const latest = useMemo(() => {
     for (let col = anchor; col >= first; col--) { const vital = rows.get(col)?.vital; if (vital?.systolic != null || vital?.heartRate != null) return { vital, critical: rows.get(col)?.summary.hasCritical } }
     return null
@@ -130,6 +146,7 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
     onOpenRunning?.(item, col)
   }
   const openRow = (col: number) => { sidewaysView.close(); onOpenRow(col) }
+  const editVitals = onEditVitals ? (col: number) => { sidewaysView.close(); onEditVitals(col) } : undefined
   const nowX = currentCol >= first ? x(currentCol) + (nowSlotPercent / 100) * colW : null
 
   return (
@@ -153,7 +170,7 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
       <View style={{ flex: 1, flexDirection: "row" }}>
         {/* Names stay put while the time moves. */}
         <View style={{ width: LABEL_W, paddingTop: AXIS }}>
-          <Text style={{ height: VITALS, paddingLeft: 14, paddingTop: 2, color: shade("#64748b"), fontSize: 12, fontWeight: "700" }}>{tc("trRowVitals")}</Text>
+          <VitalsGridLabels signs={signs} rowH={gridRowH} />
           <View style={{ height: MARKS }} />
           {bars.map(({ lane }) => (
             <View key={lane.id} style={{ height: laneH, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 14, paddingRight: 6, borderBottomWidth: 1, borderBottomColor: shade("#141c26") }}>
@@ -173,17 +190,8 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
                 </Text>
               ))}
             </View>
-            {/* Systolic pressure per five minutes; red where the row is out of range. */}
-            <View style={{ height: VITALS }}>
-              {chartRows.map(col => {
-                const data = rows.get(col)
-                const systolic = data?.vital?.systolic
-                if (systolic == null) return null
-                const height = Math.max(3, Math.min(VITALS - 6, ((systolic - 50) / 130) * (VITALS - 6)))
-                return <View key={col} style={{ position: "absolute", bottom: 2, left: x(col) + 2, width: Math.max(2, colW - 4), height, borderTopLeftRadius: 3, borderTopRightRadius: 3,
-                  backgroundColor: data?.summary.hasCritical ? shade("#ef4444") : shade("#22c55e88") }} />
-              })}
-            </View>
+            {/* Every sign per five minutes; a tap opens that column's vitals to edit. */}
+            <VitalsGrid signs={signs} chartRows={chartRows} vitalAt={vitalAt} due={due} x={x} colW={colW} rowH={gridRowH} onEdit={editVitals} />
             {/* Entries per five minutes: a tap opens that row upright. */}
             <View style={{ height: MARKS }}>
               {chartRows.map(col => {

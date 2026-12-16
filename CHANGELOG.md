@@ -1,5 +1,33 @@
 # Changelog - LOSPOR Mobile
 
+## [10.17.0] - 2026-12-17
+
+Released with Core 10.17.0, Web 10.17.0 and API 10.17.0.
+
+### Added
+
+- **Scan the patient questionnaire** into the preoperative form (PWA). Where the hospital turned the questionnaire on,
+  "Scan the patient questionnaire" sits just before the AI section. The back camera reads the QR code on the patient's
+  phone; nothing leaves the tablet. Every answer is written at once: the switches, the profile's questions, allergens,
+  coded illnesses and medications as written, added to what is there and none twice. Height and weight are taken only
+  where the form has none. The patient's age, sex, height and weight are shown to check it is the right patient, and a
+  child's questionnaire is refused on an adult's case and the other way round. The installed app does not offer it.
+- **The sideways intraop view shows the vital signs as a grid** of five-minute cells: systolic, diastolic, mean, heart
+  rate and SpO2, and every monitor that is on or has values (EtCO2, temperature, BIS, TOF, CVP, invasive pressure).
+  Each cell is coloured by range; an empty cell where a reading was due stands out, and a tap on a column opens the
+  vitals entry at that time.
+
+### Changed
+
+- **A congenital heart defect (Q20–Q26) is suggested as an ASA II reason** (Core rules 2026.12.1).
+
+### Dependencies
+
+- Expo 58.1.4 (expo-notifications 58.1.12, babel-preset-expo 58.0.31, react-native-worklets 0.13.3), jsqr 1.4.0 (new,
+  Apache-2.0, for the questionnaire scan), Vite 8.4.4 in the test tools (GHSA-p4f5-76q4-ffq7, development only).
+- expo-router stays at 58.0.35 (Expo suggests 58.1.1, a minor step left for its own release). css-what inside
+  react-native-svg (moderate, no fix without a major change) stays.
+
 ## [10.16.0] - 2026-12-16
 
 Released with Core 10.16.0, Web 10.16.0 and API 10.16.0.

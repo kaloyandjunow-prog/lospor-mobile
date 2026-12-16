@@ -108,6 +108,7 @@ describe("the timetable tab", () => {
           isWatching={false} listRef={{ current: null }} onUndo={noop} onDismissUndo={noop} onSetExpandedRow={noop}
           eventText={() => ""} buildSummary={() => ({ criticalParts: [], normalParts: [], eventParts: [], drugParts: [], hasCritical: false, hasUnsynced: false }) as never}
           onManageInfusion={noop} onEndFluid={noop} onEditGas={noop} onStopAgent={noop} onQuickAdd={noop} onJumpToNow={noop} onEndCase={noop}
+          vitalVisibility={{ showEtco2: false, showTemperature: false, showBis: false, showTofRatio: false, showCvp: false, showIbp: false }}
         />,
       )
       return seen.get(row1555)
