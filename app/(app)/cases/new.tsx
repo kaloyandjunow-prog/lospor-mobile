@@ -44,8 +44,7 @@ import { isPreopSectionOn } from "@lospor/core/preop-orders"
 import { sideSwipeExitMs, sideSwipeFade, sideSwipeFollow, sideSwipeGate, sideSwipeStep } from "@/lib/side-swipe"
 import { convertedMeasurement } from "@/lib/use-converted-measurement"
 import { LabScanPanel } from "@/components/LabScanPanel"
-import { PreopAiSection } from "@/components/preop/PreopAiSection"
-import { QuestionnaireScan } from "@/components/preop/QuestionnaireScan"
+import { PreopAiSection, QuestionnaireScan } from "@/components/preop/PreopAiSection"
 import { useBackLayer } from "@/lib/back-layers"
 import {
   capabilityMessageKey,

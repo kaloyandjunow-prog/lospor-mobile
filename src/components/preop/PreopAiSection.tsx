@@ -7,6 +7,9 @@ import type { ClinicalStringKey } from "@/lib/preferences-context"
 import type { PreopFormInput } from "@/lib/preop-form-schema"
 import { colors } from "@/theme/colors"
 
+/** The patient questionnaire's scan sits just before this section (10.17.0). */
+export { QuestionnaireScan } from "@/components/preop/QuestionnaireScan"
+
 /**
  * AI assistance: the case's consent and the adult advisor, its own preop
  * section right after the patient (10.4.1). It was inside the risk scores.
