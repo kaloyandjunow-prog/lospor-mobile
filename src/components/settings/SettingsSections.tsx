@@ -31,7 +31,7 @@ export function AppearanceSettings() {
         <SettingsRow label={t("language")} subtitle={language === "bg" ? t("bulgarian") : t("english")}
           onPress={() => setLanguage(language === "bg" ? "en" : "bg")} />
         <UiScaleRow />
-        {/* 10.13.0: how this device draws the intraop timetable; the classic layout stays, and is the default. */}
+        {/* 10.13.0: how this device draws the intraop timetable; the classic layout stays; the newer one is the default (10.16). */}
         <SettingsRow label={t("intraopLayout")} subtitle={intraopLayout === "calm" ? t("intraopLayoutCalm") : t("intraopLayoutClassic")}
           onPress={() => { void setAccountIntraopLayout(intraopLayout === "calm" ? "classic" : "calm") }} />
         {/* The preop and postop layouts sit with the intraop one and the web-only case sidebar (were under Smart functions). */}

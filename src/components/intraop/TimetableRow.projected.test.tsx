@@ -90,6 +90,9 @@ describe("the timetable tab", () => {
       FlatList: ({ data, renderItem }: { data: number[]; renderItem: (info: { item: number; index: number }) => React.ReactNode }) =>
         <>{data.map((item, index) => <React.Fragment key={item}>{renderItem({ item, index })}</React.Fragment>)}</>,
     }))
+    // The classic layout draws its rows with TimetableRow; the newer one (the default since 10.16) does not.
+    const layout = await import("@/lib/intraop-layout")
+    vi.doMock("@/lib/intraop-layout", () => ({ ...layout, useIntraopLayout: () => "classic" }))
     vi.doMock("./TimetableRow", () => ({
       TimetableRow: (props: { col: number; running: RunningItem[] }) => { seen.set(props.col, props.running); return null },
     }))

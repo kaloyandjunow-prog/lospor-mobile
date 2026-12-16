@@ -26,7 +26,7 @@ test.afterEach(async ({ request }) => {
 
 test("a theme and intraop layout saved on another device show in the phone app, and a change here reaches the account", async ({ page, request }) => {
   await savePreferences(request, { theme: "light", intraopLayout: "calm" })
-  await signInAs(page, request, ACCOUNTS.memberA)
+  await signInAs(page, request, ACCOUNTS.memberA, { keepLayout: true })
 
   await page.getByTestId("app-header-settings").click()
   await page.getByText("Appearance", { exact: true }).click()

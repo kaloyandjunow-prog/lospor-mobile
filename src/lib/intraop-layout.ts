@@ -15,7 +15,8 @@ export type IntraopLayout = "classic" | "calm"
 
 export const INTRAOP_LAYOUT_KEY = "lospor_intraop_layout"
 
-let current: IntraopLayout = "classic"
+// 10.16: the newer layout is the default; a device that chose classic keeps it.
+let current: IntraopLayout = "calm"
 let loaded = false
 const listeners = new Set<() => void>()
 
@@ -24,10 +25,10 @@ function emit() {
 }
 
 export function parseIntraopLayout(value: string | null | undefined): IntraopLayout {
-  return value === "calm" ? "calm" : "classic"
+  return value === "classic" ? "classic" : "calm"
 }
 
-/** Reads the stored choice once; anything unreadable is the classic layout. */
+/** Reads the stored choice once; anything unreadable is the newer layout. */
 export async function loadIntraopLayout(): Promise<IntraopLayout> {
   if (loaded) return current
   try {
@@ -35,7 +36,7 @@ export async function loadIntraopLayout(): Promise<IntraopLayout> {
     // A choice made while the read was on its way wins over what was stored.
     if (!loaded) current = stored
   } catch {
-    // The classic layout, as on a new device.
+    // The newer layout, as on a new device.
   }
   loaded = true
   emit()
@@ -63,7 +64,7 @@ export function useIntraopLayout(): IntraopLayout {
 
 /** Tests only: back to a device that never chose. */
 export function resetIntraopLayoutForTests() {
-  current = "classic"
+  current = "calm"
   loaded = false
   listeners.clear()
 }
