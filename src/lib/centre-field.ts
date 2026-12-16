@@ -64,13 +64,17 @@ function groupBox(group: HTMLElement): { top: number; height: number } {
 }
 
 const SEARCH_MARGIN = 8
+/** Long enough for a browser's smooth scroll to end. */
+const GLIDE_MS = 600
 
-export function centreField(element: HTMLElement): void {
+export function centreField(element: HTMLElement, options: { glide?: boolean } = {}): void {
   if (!wantsCentring(element)) return
-  moveField(element)
-  uncover(element)
-  // A list shows its scroll-up arrow only after it has scrolled: looked at again once that has been drawn.
-  setTimeout(() => { if (document.activeElement === element) uncover(element) }, 150)
+  const glide = options.glide === true
+  moveField(element, glide)
+  if (!glide) uncover(element)
+  // A list shows its scroll-up arrow only after it has scrolled: looked at again once that has been drawn, or once the
+  // glide has ended -- stepping in halfway would make the list jerk.
+  setTimeout(() => { if (document.activeElement === element) uncover(element) }, glide ? GLIDE_MS : 150)
 }
 
 /**
@@ -92,7 +96,7 @@ function uncover(element: HTMLElement) {
   }
 }
 
-function moveField(element: HTMLElement): void {
+function moveField(element: HTMLElement, glide: boolean): void {
   const viewport = window.visualViewport
   const screenTop = viewport?.offsetTop ?? 0
   const screenHeight = viewport?.height ?? window.innerHeight
@@ -120,6 +124,27 @@ function moveField(element: HTMLElement): void {
     return rect.top + rect.height / 2 - (top + height / 2)
   }
   const parents = scrollableAncestors(element).filter(entry => !entry.behind)
+  // A plain field already well inside what is visible stays where it is (10.16): moving through a form with Next, the
+  // list jumped on every field. Only one near an edge, or out of sight, is brought to the middle.
+  if (!group && !isSearchInput(element)) {
+    const { top, height } = band(parents[0]?.node)
+    const rect = element.getBoundingClientRect()
+    if (rect.top >= top + height * 0.2 && rect.top + rect.height <= top + height * 0.8) return
+  }
+  // From one field to the next with the keyboard already open, the list glides to the new row instead of jumping (10.16),
+  // when it can take the whole move by itself.
+  const nearest = parents[0]?.node
+  if (glide && nearest && typeof Element.prototype.scrollTo === "function") {
+    const delta = away(nearest)
+    const target = nearest.scrollTop + delta
+    if (Math.abs(delta) > 24 && target >= 0 && target <= nearest.scrollHeight - nearest.clientHeight) {
+      // The browser's own scrollTo: react-native-web puts a scrollTo({ x, y }) of its own on a ScrollView's node, which
+      // read no y here and scrolled the list to the top.
+      const scrollTo = Element.prototype.scrollTo as (this: Element, options: ScrollToOptions) => void
+      scrollTo.call(nearest, { top: target, behavior: "smooth" })
+      return
+    }
+  }
   for (const { node } of parents) {
     const delta = away(node)
     if (Math.abs(delta) <= 24) return
@@ -152,7 +177,9 @@ export function installFieldCentring(): () => void {
   const onFocusIn = (event: FocusEvent) => {
     const target = event.target as Element | null
     if (!isTextField(target)) return
-    centreField(target)
+    // Coming from another field, the keyboard stays open: the move glides.
+    const glide = isTextField(event.relatedTarget as Element | null)
+    centreField(target, { glide })
     // The results arrive after the typing: when the box with the field grows or shrinks, it is placed again.
     stopWatching()
     const group = searchGroupOf(target)
@@ -162,7 +189,7 @@ export function installFieldCentring(): () => void {
       watching.observe(group)
     }
     if (pending) clearTimeout(pending)
-    pending = setTimeout(() => { if (document.activeElement === target) centreField(target) }, 350)
+    pending = setTimeout(() => { if (document.activeElement === target) centreField(target) }, glide ? GLIDE_MS : 350)
   }
   const onResize = () => {
     const active = document.activeElement

@@ -34,6 +34,29 @@ describe("Enter goes on to the next field (10.16)", () => {
     expect(document.activeElement).not.toBe(sys)
   })
 
+  it("labels every field of the form when one gets the focus, so the key never changes on a field already focused", () => {
+    const a = field(document.body)
+    const b = field(document.body)
+    a.focus()
+    expect(b.getAttribute("enterkeyhint")).toBe("done")
+    let changed = 0
+    new MutationObserver(records => { changed += records.length }).observe(b, { attributes: true })
+    enter(a)
+    expect(document.activeElement).toBe(b)
+    return Promise.resolve().then(() => expect(changed).toBe(0))
+  })
+
+  it("focuses the next field without the browser's own scroll, which made the list move twice", () => {
+    const a = field(document.body)
+    const b = field(document.body)
+    const seen: (FocusOptions | undefined)[] = []
+    const focus = b.focus.bind(b)
+    b.focus = (options?: FocusOptions) => { seen.push(options); focus(options) }
+    a.focus()
+    enter(a)
+    expect(seen).toEqual([{ preventScroll: true }])
+  })
+
   it("moves on even when the field's own handler stops the key, as react-native-web's does", () => {
     const a = field(document.body)
     const b = field(document.body)
