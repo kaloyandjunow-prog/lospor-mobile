@@ -24,6 +24,7 @@
     "expo-sharing": "~58.0.24",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
+    "jsqr": "1.4.0",
     "nativewind": "^4.2.7",
     "react": "19.3.0",
     "react-dom": "19.3.0",

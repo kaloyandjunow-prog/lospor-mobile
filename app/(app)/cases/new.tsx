@@ -45,6 +45,7 @@ import { sideSwipeExitMs, sideSwipeFade, sideSwipeFollow, sideSwipeGate, sideSwi
 import { convertedMeasurement } from "@/lib/use-converted-measurement"
 import { LabScanPanel } from "@/components/LabScanPanel"
 import { PreopAiSection } from "@/components/preop/PreopAiSection"
+import { QuestionnaireScan } from "@/components/preop/QuestionnaireScan"
 import { useBackLayer } from "@/lib/back-layers"
 import {
   capabilityMessageKey,
@@ -942,7 +943,7 @@ export default function NewCaseScreen() {
               </Field>
               {questionList("demographics")}
             </SectionCard>
-
+            <QuestionnaireScan enabled={sectionConfig.patientQuestionnaire === true} pediatric={pediatricMode} form={{ getValues, setValue } as never} tc={tc} language={language} />
             <PreopAiSection control={control} visible={showSection("ai")} onLayout={(y) => { sectionY.current.ai = y }} pediatric={pediatricMode} clinicalAi={clinicalAi}
               advisor={{ analysing: aiLoading, text: aiText, error: aiError, onRun: runAdvisor }} tc={tc} />
 
