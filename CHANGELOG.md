@@ -1,5 +1,22 @@
 # Changelog - LOSPOR Mobile
 
+## [10.17.1] - 2026-12-19
+
+Released with Web 10.17.1. Core and API stay 10.17.0.
+
+### Fixed
+
+- **Choosing a technique for an airway charted without one now saves it.** With no anaesthesia start recorded, the
+  intraoperative prompt "Which exact sedation or general technique applies?" (and every prompt like it, such as a
+  block's side) needs its clinical time confirmed. Choosing the technique did nothing and said nothing. The choice is
+  now held and "Confirm the time and save" appears under it, with the time it will be saved at.
+
+### Dependencies
+
+- expo-router 58.1.1 (Expo's expected version), react-native-svg 15.16.2, react-hook-form 7.94.0, Playwright 1.66.1.
+- `npm audit --omit=dev`: three moderate findings (css-what via react-native-svg); the only offered fix is a
+  downgrade of react-native-svg to 10, so they stay. No high or critical.
+
 ## [10.17.0] - 2026-12-17
 
 Released with Core 10.17.0, Web 10.17.0 and API 10.17.0.
