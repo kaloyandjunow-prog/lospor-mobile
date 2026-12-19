@@ -32,6 +32,8 @@ export function ContextLinkSheet({ entry, attention, sheets, onClose }: {
   const [technique, setTechnique] = useState<string | null>(null)
   const [replaceArrivalTube, setReplaceArrivalTube] = useState<boolean | null>(null)
   const [timeConfirmed, setTimeConfirmed] = useState(() => link?.startedAt != null)
+  // An answer held back until its time is confirmed (no anaesthesia start yet).
+  const [awaitingTime, setAwaitingTime] = useState<ContextLinkAnswer | null>(null)
   const [time, setTime] = useState(() => {
     const instant = new Date(link?.suggestedAt ?? sheets.nowIso())
     // Shown in the zone it is saved in: the case's, then the hospital's, then the device's. A case without its own
@@ -52,7 +54,10 @@ export function ContextLinkSheet({ entry, attention, sheets, onClose }: {
       || answer.type === "induction"
     // Keep the sheet visible when the answer cannot be charted safely.  The
     // previous behaviour closed it even though Core returned no operations.
-    if (requiresClinicalTime && (!at || (link.startedAt == null && !timeConfirmed))) return
+    // Without an anaesthesia start the time must be confirmed: the answer is held and the confirmation asked for
+    // right there, instead of the tap doing nothing (10.17.1).
+    if (requiresClinicalTime && !at) return
+    if (requiresClinicalTime && link.startedAt == null && !timeConfirmed) { setAwaitingTime(answer); return }
     void attention.applyOps(contextLinkAnswerOps(link, answer, sheets.nowIso()))
     onClose()
   }
@@ -137,6 +142,10 @@ export function ContextLinkSheet({ entry, attention, sheets, onClose }: {
         <View style={{ flexDirection: "row", gap: 7 }}><TouchableOpacity style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => chooseAirwayReplacement(true)}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{tc("contextYes")}</Text></TouchableOpacity><TouchableOpacity style={button} onPress={() => chooseAirwayReplacement(false)}><Text style={{ color: shade("#e2e8f0"), fontWeight: "800" }}>{tc("contextNo")}</Text></TouchableOpacity></View>
       </>}
       {step === "airway-device" && <><Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", letterSpacing: 1, marginBottom: 7 }}>{tc("contextChooseAirway")}</Text><View style={{ gap: 7 }}>{link.airwayChoices.map(choice => <TouchableOpacity key={choice.value} style={{ ...button, borderColor: shade("#818cf888") }} onPress={() => commit({ type: "induction", code: technique!, airwayDevice: choice.value, at: at ?? undefined, timeConfirmed, ...(replaceArrivalTube === true ? { replaceArrivalTube: true } : {}) })}><Text style={{ color: shade("#c7d2fe"), fontWeight: "700" }}>{label(choice)}</Text></TouchableOpacity>)}</View></>}
+      {awaitingTime && at ? <View testID="context-link-confirm-time" style={{ marginTop: 12, borderRadius: 10, borderWidth: 1, borderColor: shade("#f59e0b88"), backgroundColor: shade("#3b2f12"), padding: 10, gap: 8 }}>
+        <Text style={{ color: shade("#fde68a"), fontSize: 14 }}>{tc("contextConfirmTimePrompt")} {time}</Text>
+        <TouchableOpacity testID="context-link-confirm-time-save" style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => { void attention.applyOps(contextLinkAnswerOps(link, { ...awaitingTime, timeConfirmed: true } as ContextLinkAnswer, sheets.nowIso())); onClose() }}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{tc("contextConfirmTimeAndSave")}</Text></TouchableOpacity>
+      </View> : null}
       <View style={{ marginTop: 12 }}><Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", letterSpacing: 1 }}>{tc("contextTime")}</Text><TimeWheelField testID="context-link-time" value={time} placeholder={tc("sgTimePlaceholder")} labels={wheelLabels} onCommit={value => { setTime(value); setTimeConfirmed(true) }} /></View>
     </Sheet>
   )
