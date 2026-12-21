@@ -23,7 +23,7 @@ import { CELL_MENU_COPY } from "@/lib/intraop-cell-menu-copy"
 import { EndCorrectionReasons } from "@/components/intraop/EndCorrectionReasons"
 import { usePreferences } from "@/lib/preferences-context"
 import type { ClinicalStringKey } from "@/lib/preferences-context"
-import { startInstantForEntry, type IntraopTimingOverrides } from "@/lib/intraop-timing"
+import { startAtDayProps, startInstantForEntry, type IntraopTimingOverrides } from "@/lib/intraop-timing"
 import type { EndCasePreset } from "@/lib/use-end-case-time"
 import { useShade } from "@/theme/shade"
 import { useIntraopHeaderScroll } from "../IntraopHeaderCollapse"
@@ -81,6 +81,7 @@ export function TimingTab({
     if (card === which) { closeCard(); return }
     setWheel(clockTimeFromHhmm(initial) ?? { hour: 0, minute: 0 })
     setAskedForEnd(false)
+    if (which === "start") setStartDayKey(null)
     setCard(which)
   }
   // Dates in the case's zone. Left at "Today", a typed start keeps the old
@@ -88,8 +89,11 @@ export function TimingTab({
   // that date. The end follows the start, the next day when its clock time
   // is earlier, until the end's own stepper moves it.
   const zone = clinicalTimeZone(caseTimezone)
-  const todayKey = (zone && localDateKey(serverNow(), zone)) ?? serverNow().toISOString().slice(0, 10)
-  const [startDayKey, setStartDayKey] = useState(todayKey)
+  const dayNow = () => (zone && localDateKey(serverNow(), zone)) ?? serverNow().toISOString().slice(0, 10)
+  const todayKey = dayNow()
+  // Null until stepped: a tab left open over midnight must not keep the day it was opened on.
+  const [startDayKey, setStartDayKey] = useState<string | null>(null)
+  const startDay = startAtDayProps(startDayKey, todayKey, setStartDayKey)
   const startKey = startRef.current && zone ? localDateKey(startRef.current, zone) : null
   const endKey = endedAtRef?.current && zone ? localDateKey(endedAtRef.current, zone) : null
   const formatDay = (key: string) => formatDateKeyShort(key, language === "bg" ? "bg" : "en") ?? key
@@ -127,7 +131,8 @@ export function TimingTab({
     setPendingEnd(null)
   }
   // Now on the server clock, in the case zone (10.9.0).
-  const nowHHMM = (zone ? localTimeOf(serverNow(), zone) : null) ?? `${String(serverNow().getHours()).padStart(2,"0")}:${String(serverNow().getMinutes()).padStart(2,"0")}`
+  // Read when pressed: the tab may have been drawn long before, even on the day before.
+  const clockNow = () => (zone ? localTimeOf(serverNow(), zone) : null) ?? `${String(serverNow().getHours()).padStart(2,"0")}:${String(serverNow().getMinutes()).padStart(2,"0")}`
 
   // The start: now, or the wheel's time on the chosen date. A case started 12 hours back or more is being charted
   // afterwards, so the end card opens at once and asks; closing it leaves the case running.
@@ -142,23 +147,25 @@ export function TimingTab({
     }
   }
   const startNow = () => {
-    setStartDayKey(todayKey)
-    applyStart({ startTime: nowHHMM }, null, nowHHMM)
+    setStartDayKey(null)
+    const hhmm = clockNow()
+    applyStart({ startTime: hhmm }, null, hhmm)
   }
   const startAt = () => {
     const hhmm = formatClockTime(wheel)
     const instant = zone ? startInstantForEntry(serverNow(), hhmm, startDayKey, zone) : null
-    applyStart({ startTime: hhmm, startDayKey }, instant, hhmm)
+    applyStart(startDayKey ? { startTime: hhmm, startDayKey } : { startTime: hhmm }, instant, hhmm)
   }
 
   // The end: now, or the wheel's time. A running case ends through the End case sheet.
   const endNow = () => {
     closeCard()
     if (running && onEndCase) { onEndCase(null); return }
-    const offset = startKey ? Math.max(0, daysBetweenDateKeys(startKey, todayKey) ?? 0) : 0
-    setCaseEndTime(nowHHMM)
+    const offset = startKey ? Math.max(0, daysBetweenDateKeys(startKey, dayNow()) ?? 0) : 0
+    const hhmm = clockNow()
+    setCaseEndTime(hhmm)
     if ((offset > 0) !== caseEndNextDay) setCaseEndNextDay(() => offset > 0)
-    saveEnd({ endTime: nowHHMM, endDayOffset: offset })
+    saveEnd({ endTime: hhmm, endDayOffset: offset })
   }
   // The day an end typed in the card falls on: a saved end keeps its day, a first end follows the start (the next day
   // when its clock time is earlier). The card's length and Confirm both use it, so what is shown is what is saved.
@@ -237,12 +244,12 @@ export function TimingTab({
             </Text>
             <Text style={{ color: colors.onAccent, opacity: 0.7, fontSize: 12, fontWeight: "600" }}>{tc("timingLocked")}</Text>
           </View>
-        ) : pill(tc("timingStartCase"), "start", false, () => openCard("start", nowHHMM), "intraop-start-case")}
+        ) : pill(tc("timingStartCase"), "start", false, () => openCard("start", clockNow()), "intraop-start-case")}
         {!startLocked && card === "start" ? cardBox("start", "intraop-start-popover", <>
           {button(tc("timingStartNow"), shade("#3b82f6"), startNow, "intraop-start-now")}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <Text style={{ color: shade("#94a3b8"), fontSize: 13, fontWeight: "700" }}>{tc("timingStartAt")}</Text>
-            <DayStepper value={startDayKey} onChange={setStartDayKey} todayKey={todayKey} min={shiftDateKey(todayKey, -14)} max={todayKey}
+            <DayStepper value={startDay.dayKey} onChange={startDay.onDayChange} todayKey={todayKey} min={shiftDateKey(todayKey, -14)} max={todayKey}
               language={language} label={tc("timingStartDate")} testID="intraop-start-day" />
           </View>
           <TimeWheel hour={wheel.hour} minute={wheel.minute} onChange={setWheel} labels={wheelLabels} />
@@ -275,7 +282,7 @@ export function TimingTab({
           {caseEndTime
             ? pill(`${tc("timingEndCase")} · ${caseEndTime}`, "end", true, () => openCard("end", caseEndTime), "intraop-end-time")
             // A case is started before it is ended: an end saved first hid Start case and left no way to set it.
-            : startRef.current ? pill(tc("timingEndCase"), "end", false, () => openCard("end", nowHHMM), "intraop-end-case") : null}
+            : startRef.current ? pill(tc("timingEndCase"), "end", false, () => openCard("end", clockNow()), "intraop-end-case") : null}
         </View>
         {card === "end" ? cardBox("end", "intraop-end-popover", <>
           {!caseEndTime ? button(tc("timingEndNow"), shade("#ef4444"), endNow, "intraop-end-now") : null}

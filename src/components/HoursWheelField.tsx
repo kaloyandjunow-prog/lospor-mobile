@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Pressable, Text, TouchableOpacity, View } from "react-native"
 import { AppModal as Modal } from "@/components/AppModal"
 import { WheelColumn } from "@/components/TimeWheel"
-import { colors } from "@/theme/colors"
+import { colors, useShade } from "@/theme/colors"
 
 // Whole and half hours, 0 to 24: the wheel (10.9.2, as the web's since 10.9.0) instead of a number box.
 const HOUR_STEPS = Array.from({ length: 49 }, (_, i) => i / 2)
@@ -29,6 +29,7 @@ export function HoursWheelField({ value, minimum, unit, setLabel, clearLabel, on
   onChange: (hours: number | null) => void
   testID: string
 }) {
+  const shade = useShade()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(onWheel(value ?? minimum))
   const close = () => setOpen(false)
@@ -44,7 +45,7 @@ export function HoursWheelField({ value, minimum, unit, setLabel, clearLabel, on
       </TouchableOpacity>
       {open ? (
         <Modal transparent animationType="fade" visible onRequestClose={close}>
-          <Pressable style={{ flex: 1, backgroundColor: "#00000088", justifyContent: "flex-end" }} onPress={close}>
+          <Pressable style={{ flex: 1, backgroundColor: shade("#000000") + "88", justifyContent: "flex-end" }} onPress={close}>
             <Pressable style={{ backgroundColor: colors.surfaceRaised, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32 }} onPress={() => {}}>
               <View style={{ alignItems: "center" }}>
                 <WheelColumn values={HOUR_STEPS} value={draft} onChange={setDraft} format={hoursText} label={unit} testID={`${testID}-wheel`} />

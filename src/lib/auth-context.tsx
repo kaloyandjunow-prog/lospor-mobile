@@ -20,6 +20,7 @@ import type {
   LoginResult,
 } from "./administrator-mfa"
 import type { LoginCredential } from "./login-identifier"
+import { clearTabletActivity } from "./tablet-activity"
 
 type AuthState = "loading" | "unauthenticated" | "authenticated"
 
@@ -104,6 +105,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (result.kind === "authenticated") {
         const accountId = await getAuthenticatedAccountId()
         if (!accountId) throw new Error("Could not establish the signed-in account")
+        await clearTabletActivity()
         setClinicalSyncOwner(accountId)
         setLocalCaseStoreOwner(accountId)
         setAccountId(accountId)
@@ -126,6 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await quickLoginRequest(userId, pin)
       const accountId = await getAuthenticatedAccountId()
       if (!accountId) throw new Error("Could not establish the signed-in account")
+      await clearTabletActivity()
       setClinicalSyncOwner(accountId)
       setLocalCaseStoreOwner(accountId)
       setAccountId(accountId)
@@ -148,6 +151,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function finishAdministratorMfaLogin() {
     const accountId = await getAuthenticatedAccountId()
     if (!accountId) throw new Error("Could not establish the signed-in account")
+    await clearTabletActivity()
     setClinicalSyncOwner(accountId)
     setLocalCaseStoreOwner(accountId)
     setAccountId(accountId)

@@ -942,7 +942,7 @@ export default function NewCaseScreen() {
               </Field>
               {questionList("demographics")}
             </SectionCard>
-            <QuestionnaireScan enabled={sectionConfig.patientQuestionnaire === true} pediatric={pediatricMode} form={{ getValues, setValue } as never} tc={tc} language={language} />
+            <QuestionnaireScan enabled={sectionConfig.patientQuestionnaire === true} pediatric={pediatricMode} form={{ getValues, setValue } as never} tc={tc} language={language} questions={preopProfile.profile?.questions} />
             <PreopAiSection control={control} visible={showSection("ai")} onLayout={(y) => { sectionY.current.ai = y }} pediatric={pediatricMode} clinicalAi={clinicalAi}
               advisor={{ analysing: aiLoading, text: aiText, error: aiError, onRun: runAdvisor }} tc={tc} />
 

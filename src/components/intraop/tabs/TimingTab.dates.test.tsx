@@ -57,6 +57,17 @@ describe("the date beside the start and end of surgery on the PWA", () => {
     expect(has(tree, "intraop-start-popover")).toBe(false)
   })
 
+  it("a tab left open over midnight starts on the new day, not the day it was opened", () => {
+    vi.setSystemTime(new Date("2026-10-16T20:50:00Z")) // 23:50 in Sofia
+    const { tree, saveTiming } = tab({})
+    vi.setSystemTime(new Date("2026-10-16T21:10:00Z")) // 00:10, 17 Oct
+    press(tree, "intraop-start-case")
+    expect(textOf(tree, "intraop-start-day")).toContain("Today")
+    press(tree, "intraop-start-confirm")
+    // No day: the server clock's today, as Start now and the web do.
+    expect(saveTiming).toHaveBeenLastCalledWith({ startTime: "00:10" })
+  })
+
   it("Start now starts at now and closes the card", () => {
     const { tree, saveTiming } = tab({})
     press(tree, "intraop-start-case")

@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Pressable, Text, TouchableOpacity, View } from "react-native"
 import { AppModal as Modal } from "@/components/AppModal"
 import { WheelColumn } from "@/components/TimeWheel"
-import { colors } from "@/theme/colors"
+import { colors, useShade } from "@/theme/colors"
 
 /**
  * The unit of a lab value (10.16.0): a fixed label where the test has one unit,
@@ -20,6 +20,7 @@ export function LabUnitWheelField({ options, unit, onChange, chooseLabel, doneLa
   testID: string
   width?: number
 }) {
+  const shade = useShade()
   const [open, setOpen] = useState(false)
   const current = options.indexOf(unit)
   const [draft, setDraft] = useState(Math.max(0, current))
@@ -37,7 +38,7 @@ export function LabUnitWheelField({ options, unit, onChange, chooseLabel, doneLa
       </TouchableOpacity>
       {open ? (
         <Modal transparent animationType="fade" visible onRequestClose={close}>
-          <Pressable style={{ flex: 1, backgroundColor: "#00000088", justifyContent: "flex-end" }} onPress={close}>
+          <Pressable style={{ flex: 1, backgroundColor: shade("#000000") + "88", justifyContent: "flex-end" }} onPress={close}>
             <Pressable style={{ backgroundColor: colors.surfaceRaised, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32 }} onPress={() => {}}>
               <View style={{ alignItems: "center" }}>
                 <WheelColumn values={options.map((_, i) => i)} value={draft} onChange={setDraft} format={(i) => options[i]} label={chooseLabel} testID={`${testID}-unit-wheel`} />
