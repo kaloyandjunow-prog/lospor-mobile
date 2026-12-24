@@ -74,7 +74,7 @@ export function centreField(element: HTMLElement, options: { glide?: boolean } =
   if (!glide) uncover(element)
   // A list shows its scroll-up arrow only after it has scrolled: looked at again once that has been drawn, or once the
   // glide has ended -- stepping in halfway would make the list jerk.
-  setTimeout(() => { if (document.activeElement === element) uncover(element) }, glide ? GLIDE_MS : 150)
+  setTimeout(() => { if (isFocused(element)) uncover(element) }, glide ? GLIDE_MS : 150)
 }
 
 /**
@@ -169,6 +169,11 @@ function moveField(element: HTMLElement, glide: boolean): void {
   if (!insideFixed && Math.abs(delta) > 24) window.scrollBy({ top: delta })
 }
 
+/** Still the field being typed in? Asked from timers, which may fire after the page itself has gone. */
+function isFocused(element: Element): boolean {
+  return typeof document !== "undefined" && document.activeElement === element
+}
+
 /** Starts listening: on focus, and again when the keyboard has opened. Returns the stop function. */
 export function installFieldCentring(): () => void {
   let pending: ReturnType<typeof setTimeout> | null = null
@@ -189,13 +194,13 @@ export function installFieldCentring(): () => void {
       watching.observe(group)
     }
     if (pending) clearTimeout(pending)
-    pending = setTimeout(() => { if (document.activeElement === target) centreField(target) }, glide ? GLIDE_MS : 350)
+    pending = setTimeout(() => { if (isFocused(target)) centreField(target) }, glide ? GLIDE_MS : 350)
   }
   const onResize = () => {
     const active = document.activeElement
     if (isTextField(active)) centreField(active)
   }
-  const onFocusOut = () => { setTimeout(() => { if (!isTextField(document.activeElement)) { releasePadding(); stopWatching() } }, 0) }
+  const onFocusOut = () => { setTimeout(() => { if (typeof document !== "undefined" && !isTextField(document.activeElement)) { releasePadding(); stopWatching() } }, 0) }
   document.addEventListener("focusin", onFocusIn)
   document.addEventListener("focusout", onFocusOut)
   window.visualViewport?.addEventListener("resize", onResize)
