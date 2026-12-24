@@ -1,3 +1,4 @@
+import { doseEntryNotice } from "@lospor/core/dose-entry"
 import { Text, TouchableOpacity, View } from "react-native"
 import type { PremDrug } from "@/lib/intraop-types"
 import type { PediatricPremedDrug } from "@/lib/pediatric-premedication-library"
@@ -63,6 +64,10 @@ export function PremedicationLibrarySheet({
     !prospectiveGuidanceEnabled
     || (!!pediatricAnnotation && pediatricAnnotation.kind !== "calculated")
   )
+  // Compared only with a range that is this patient's: a child the rules gave no dose has none.
+  const doseNotice = drug && prospectiveGuidanceEnabled && (!pediatricAnnotation || pediatricAnnotation.kind === "calculated")
+    ? doseEntryNotice({ dose, unit: drug.unit, min: drug.min, max: drug.max, locale: language })?.text
+    : undefined
   const phaseLabel = tc(phase === "evening" ? "premedEvening" : "premedMorning")
 
   function pediatricStatus(annotation: PediatricPremedDrug["pediatric"]): string | null {
@@ -135,6 +140,7 @@ export function PremedicationLibrarySheet({
               hint={prospectiveGuidanceEnabled ? drug.hint : undefined}
               value={dose}
               onValueChange={onDoseChange}
+              freeTyping notice={doseNotice}
               min={drug.min}
               max={drug.max}
               step={drug.step}

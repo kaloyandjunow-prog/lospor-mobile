@@ -230,7 +230,7 @@ export default function IntraopLiveScreen() {
   } = useDrugEntry(
     saveTagged, setEntryTs, DRUG_CATS, INF_DRUGS, setInfDrug, setInfRate, setInfOpen, DRUG_CODES,
     pediatricMode ? {} : INFUSION_QUICK_RATES,
-    pediatricMode ? {} : DRUG_DOSE_CALCS, allergyCheck,
+    allergyCheck,
   )
 
   // Fluid sheet + end options

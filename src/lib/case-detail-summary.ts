@@ -143,7 +143,7 @@ export function calcDrugTotals(log: KeyEvent[]): { name: string; unit: string; t
         colIdx: event.col ?? index,
         name: event.name!,
         dose: String(event.dose),
-        unit: event.unit ?? "mg",
+        unit: event.unit ?? "",
       })),
   })
 }

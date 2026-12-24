@@ -56,6 +56,19 @@ describe("manual medication event provenance", () => {
     }))
   })
 
+  it("records the dose in the box as it is, not rounded to the rule's step", () => {
+    const save = vi.fn(async () => savedEvent)
+    let entry: ReturnType<typeof useDrugEntry> | undefined
+    function Harness() {
+      entry = useDrugEntry(save, () => {}, [], [], () => {}, () => {}, () => {})
+      return null
+    }
+    render(<Harness />)
+    act(() => entry?.applyDrugSelection({ pick: { name: "Fentanyl", unit: "mcg" }, dose: "12", rule: { key: "r", version: "1", sourceIds: [], roundTo: 5 } }))
+    act(() => entry?.confirmDrug())
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ dose: "12", unit: "mcg" }))
+  })
+
   it("records hidden infusion provenance on both the start event and active item", () => {
     const save = vi.fn(async () => ({ ...savedEvent, type: "infusion_start" } as LogEvent))
     const setActiveInfusions = vi.fn()

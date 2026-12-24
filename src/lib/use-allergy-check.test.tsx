@@ -90,7 +90,7 @@ describe("the bolus sheet with the check in front of it", () => {
     const save = vi.fn(async () => null)
     let entry!: ReturnType<typeof useDrugEntry>
     function Harness() {
-      entry = useDrugEntry(save as never, () => {}, [], [], () => {}, () => {}, () => {}, {}, {}, {}, async () => ({ give: false }))
+      entry = useDrugEntry(save as never, () => {}, [], [], () => {}, () => {}, () => {}, {}, {}, async () => ({ give: false }))
       return null
     }
     render(<Harness />)

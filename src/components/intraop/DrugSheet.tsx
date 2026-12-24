@@ -35,6 +35,7 @@ import { fallbackRange, pediatricSliderLimits, type DoseCalc, type DoseSurface, 
 import { createDrugDraftBuilders } from "@/components/intraop/drug-sheet-drafts"
 import { customStrengthLabel } from "@lospor/core/strength-entry"
 import { doseConfirmProblem } from "@lospor/core/infusion-entry"
+import { DOSE_UNITS, doseEntryNotice, UNRANGED_DOSE_MAX } from "@lospor/core/dose-entry"
 
 type DrugOption = DrugPickerOption
 type DrugCat = DrugPickerCategory
@@ -209,14 +210,14 @@ export function DrugSheet({
   const activeProfile = !searchOnlySelection && !pediatricMode && drugPick
     && prospectiveGuidanceEnabled ? profileForRoute(drugPick.name, activeRoute)
     : undefined
-  const activeUnit = canonicalUnit(
-    searchOnlySelection?.unit
-      ?? structuredPediatricSurface?.unit
-      ?? selectedPediatricProfile?.doseUnit
-      ?? activeProfile?.unit
-      ?? drugPick?.unit
-      ?? "mg",
-  )
+  const givenUnit = searchOnlySelection?.unit
+    || structuredPediatricSurface?.unit
+    || selectedPediatricProfile?.doseUnit
+    || activeProfile?.unit
+    || (drugPick ? byName.get(drugPick.name)?.unit ?? (searchOnlySelection ? "" : drugPick.unit) : "")
+  // Neither the rules nor the library give this drug a unit: the clinician picks it, nothing is assumed.
+  const unitChoice = !!drugPick && !givenUnit
+  const activeUnit = canonicalUnit(givenUnit || drugPick?.unit || "")
   const activeQuickValues = !prospectiveGuidanceEnabled || searchOnlySelection
     ? undefined
     : pediatricMode
@@ -266,6 +267,9 @@ export function DrugSheet({
       : activeProfile
         ? { min: activeProfile.min, max: activeProfile.max, step: activeProfile.step }
         : drugPick ? (ranges[drugPick.name] ?? fallbackRange(activeUnit)) : fallbackRange("mg")
+  // The unit's general range is not this drug's: no warning is made from it.
+  const rangeKnown = pediatricMode || !!activeProfile || !!(drugPick && ranges[drugPick.name])
+  const doseNotice = doseEntryNotice({ dose: drugDose, unit: activeUnit, min: activeRange.min, max: rangeKnown ? activeRange.max : UNRANGED_DOSE_MAX, locale: language })?.text
   function selectDrug(drug: DrugOption) {
     setSearchOnlySelection(null)
     const firstRoute = canonicalRoutes(drug.name)[0]
@@ -385,10 +389,11 @@ export function DrugSheet({
   // credited, but a hand-entered dose can still be confirmed. Disabling confirm
   // instead left a live dose field above a button that could never enable.
   // Why Add is off, said above it (core doseConfirmProblem), never refused in silence.
-  const blocked = doseConfirmProblem({ dose: drugDose, strengthMissing: !!activeConcentrations?.length && !drugConcentration, formulationMissing: !!activeFormulations?.length && !drugFormulation })
+  const blocked = doseConfirmProblem({ dose: drugDose, unitMissing: !activeUnit, strengthMissing: !!activeConcentrations?.length && !drugConcentration, formulationMissing: !!activeFormulations?.length && !drugFormulation })
   const confirmDisabled = !!blocked || (!searchOnlySelection && pediatricMode && !structuredPediatricSurface && pediatricProfilesForDrug.length > 1 && !selectedPediatricProfile)
   const footer = drugPick ? (<View>
-    {blocked ? <Text testID="dose-confirm-blocked" accessibilityRole="alert" style={{ color: shade("#f87171"), fontSize: 12, fontWeight: "600", marginBottom: 8 }}>{tc(blocked === "dose" ? "doseNeedsDose" : blocked === "strength" ? "infusionNeedsStrength" : "infusionNeedsFormulation")}</Text> : null}
+    {doseNotice ? <Text testID="dose-range-notice" accessibilityRole="alert" style={{ color: shade("#fbbf24"), fontSize: 13, lineHeight: 18, fontWeight: "700", marginBottom: 8 }}>{doseNotice}</Text> : null}
+    {blocked ? <Text testID="dose-confirm-blocked" accessibilityRole="alert" style={{ color: shade("#f87171"), fontSize: 12, fontWeight: "600", marginBottom: 8 }}>{tc(blocked === "dose" ? "doseNeedsDose" : blocked === "unit" ? "doseNeedsUnit" : blocked === "strength" ? "infusionNeedsStrength" : "infusionNeedsFormulation")}</Text> : null}
     <FeedbackPressable testID="drug-sheet-confirm" accessibilityState={{ disabled: confirmDisabled }} onPress={onConfirm} disabled={confirmDisabled}
       style={{ backgroundColor: confirmDisabled ? shade("#1e2d40") : drugCat?.color ?? shade("#3b82f6"), borderRadius: 14, padding: 18, alignItems: "center" }}>
       <Text style={{ color: shade("#fff"), fontSize: 16, fontWeight: "700" }}>
@@ -444,6 +449,9 @@ export function DrugSheet({
                 || (!structuredPediatricSurface && !selectedPediatricProfile)
               ))}
               value={drugDose} onValueChange={setDrugDose}
+              freeTyping
+              units={unitChoice ? [...DOSE_UNITS] : undefined} unit={activeUnit}
+              onUnitChange={unit => setDrugPick({ ...drugPick, unit })}
               {...activeRange}
               valuePlaceholder={`${tc("dsCustomUnit")} ${activeUnit}`}
               unitSuffix={activeUnit}

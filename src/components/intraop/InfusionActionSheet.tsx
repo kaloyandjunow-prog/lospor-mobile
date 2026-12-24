@@ -91,8 +91,13 @@ export function InfusionActionSheet({
     customConcentration: custom, setConcentration: setNewConcentration, color: shade("#3b82f6"), syringeLabel: tc("infusionSyringe") })
   const weightKg = pediatricMode ? patientWeightKg : infusionEntryWeightKg({
     basis: target ? infusionCalculationBasis(target.name, weightBasis) : null, idealWeightKg: patientIdealWeightKg, actualWeightKg: patientWeightKg })
+  // A child is compared with the child's own rule, never with the adult range the slider falls back to.
+  const noticeRange = !prospectiveGuidanceEnabled || !target ? null
+    : pediatricMode
+      ? pediatricSurface && { min: pediatricSurface.min, max: pediatricSurface.max, step: pediatricSurface.step, unit: pediatricSurface.unit }
+      : prof || ranges[target.name] ? { ...range, unit: ruleUnit } : null
   const fields = useInfusionRateFields({ resetKey: target?.infId ?? "", name: target?.name, unit: ruleUnit, initialEntryUnit: target?.unit, ...range, quickValues,
-    doseLimit: volumeRule?.doseLimit, concentration, weightKg, rate: newRate, setRate: setNewRate })
+    doseLimit: volumeRule?.doseLimit, concentration, weightKg, rate: newRate, setRate: setNewRate, noticeRange })
   const at = plannedAt ? ` ${formatMessage(tc("plannedAtTime"), { time: plannedAt })}` : ""
   // A TCI infusion changes its target, in its model's range, and may record the pump's total on the stop (2026-10-18).
   const tci = tciTargetSurface(target?.tciModel)

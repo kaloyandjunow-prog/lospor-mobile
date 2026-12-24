@@ -1,5 +1,6 @@
 import { eventSearchScore } from "@lospor/core/event-synonyms"
 import { DEFIBRILLATION_MAX_J, DEFIBRILLATION_MIN_J } from "@lospor/core/defibrillation"
+import { maxTypedDose } from "@lospor/core/dose-entry"
 import { FIO2, FRESH_GAS_FLOW, JET_VENTILATION } from "@lospor/core/gas-ranges"
 import type { CalmAddAction } from "@/lib/intraop-calm"
 import type { QuickPickKind, SettingField } from "@/lib/intraop-quick-pick"
@@ -74,6 +75,35 @@ export function parseAmountQuery(query: string): { text: string; amount: number;
   return Number.isFinite(amount) && amount > 0 ? { text: match[1].trim(), amount, unitHint: match[3]?.toLowerCase() ?? null } : null
 }
 
+/** The units a number is typed with, in both alphabets; the beginning of one is a unit still being typed. */
+const TYPED_UNITS = ["mg", "mcg", "ug", "µg", "μg", "ng", "g", "ml", "l", "iu", "u", "units", "mmol", "meq", "bar", "j", "%", "мг", "мкг", "нг", "г", "мл", "л", "ме", "ед", "единици", "ммол", "бар", "дж"]
+const typedUnit = (text: string) => { const head = text.toLowerCase().split("/")[0]; return TYPED_UNITS.some(unit => unit.startsWith(head)) }
+
+/**
+ * A name found, followed by something that is meant as a number and is not one ("fent -5", "fent 1e5", "fent 10o"): the
+ * name, to show it with "numbers only" and no amount. Never read as the digits in it. Null when nothing is wrong, and for
+ * a name that has digits of its own (D5W).
+ */
+export function mistypedAmount(query: string, entries: readonly MasterEntry[]): string | null {
+  const finds = (text: string) => masterSearch(text, entries, 1).length > 0
+  const parts = /^(\D*?\p{L}\D*?)\s*([-+.,]*\d.*)$/u.exec(query.trim())
+  if (!parts || finds(query)) return null
+  const [, name, number] = parts
+  const parsed = parseAmountQuery(query)
+  // A name with digits of its own, then a proper amount ("vit b12 5").
+  if (parsed && parsed.text !== name && !/[-+.,]$/.test(parsed.text) && finds(parsed.text)) return null
+  const proper = /^\d+(?:[.,]\d*)?(\s*)([^\d\s.,+-]*)$/u.exec(number)
+  if (proper && (proper[1] || typedUnit(proper[2]))) return null
+  return finds(name) ? name : null
+}
+
+/** The unit in which this amount is more than a box takes, when that is why the medicine offers none; else null. */
+export function overLimitUnit(source: ProposalSource, amount: number): string | null {
+  const units = [...(source.routes ?? Object.keys(source.profiles ?? {})).map(route => source.profiles?.[route]?.unit), source.base?.unit, source.unit]
+  const unit = units.find(value => !!value) ?? ""
+  return amount > maxTypedDose(unit) ? unit : null
+}
+
 export type ProposalProfile = { unit: string; min: number; max: number; concentrationOptions?: readonly string[] }
 
 /** One medicine's ways of being given, as the sheets offer them: each route with its rules, in the library's order. */
@@ -118,7 +148,7 @@ export function amountProposals(kind: "drug" | "infusion", source: ProposalSourc
   for (const way of ways) {
     const range = way.profile
     const outOfRange = !!range && range.max > 0 && (amount < range.min || amount > range.max)
-    if (!wantsPercent && !units.has(norm(way.unit))) {
+    if (!wantsPercent && !units.has(norm(way.unit)) && amount <= maxTypedDose(way.unit)) {
       units.add(norm(way.unit))
       out.push({ amount, unit: way.unit, route: way.route, outOfRange })
     }
@@ -128,7 +158,7 @@ export function amountProposals(kind: "drug" | "infusion", source: ProposalSourc
     }
   }
   // The pump rate on the first route, unless that route is already charted in mL/hr (an epidural, say).
-  if (kind === "infusion" && !wantsPercent && ways[0] && norm(ways[0].unit) !== norm(PUMP)) {
+  if (kind === "infusion" && amount <= maxTypedDose(PUMP) && !wantsPercent && ways[0] && norm(ways[0].unit) !== norm(PUMP)) {
     out.push({ amount, unit: PUMP, route: ways[0]?.route, entryUnit: PUMP, outOfRange: false })
   }
   if (!unitHint || wantsPercent) return out

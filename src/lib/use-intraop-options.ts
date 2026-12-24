@@ -113,7 +113,7 @@ export function useIntraopOptions(
     patientAge,
     patientWeightKg,
     activePreset,
-    fallbackUnit: "mg",
+    fallbackUnit: "",
     fallbackColor: option => MOBILE_DRUG_CAT_COLOR[option.group ?? "Other"] ?? shade("#64748b"),
   }), [activePreset, adultDoseProfiles, drugColors, drugLibOpts, patientAge, patientWeightKg, pediatricDrugProfiles, shade])
   const SEARCH_ONLY_INFUSIONS = useMemo(() => hiddenInfusionSearchOptions({

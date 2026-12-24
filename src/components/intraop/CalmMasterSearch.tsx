@@ -1,11 +1,12 @@
 import { useMemo, useSyncExternalStore } from "react"
 import { Text, TextInput, TouchableOpacity, View } from "react-native"
 import { complicationDisplayLabel } from "@lospor/core/clinical-display"
+import { doseEntryRefusal } from "@lospor/core/dose-entry"
 import { administrationRouteLabel, normalizeAdministrationRoute } from "@lospor/core/clinical-rule-vocabulary"
 import { canonicalComplicationLabel, complicationGroupsBeyond } from "@lospor/core/complications"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import type { CalmAddAction } from "@/lib/intraop-calm"
-import { amountProposals, masterSearch, parseAmountQuery, settingProposals, type MasterEntry, type MasterHit, type Proposal } from "@/lib/intraop-master-search"
+import { amountProposals, masterSearch, mistypedAmount, overLimitUnit, parseAmountQuery, settingProposals, type MasterEntry, type MasterHit, type Proposal, type ProposalSource } from "@/lib/intraop-master-search"
 import { quickPickCatalog, type QuickPick, type QuickPickCatalog } from "@/lib/intraop-quick-pick"
 import { usePreferences, type ClinicalStringKey } from "@/lib/preferences-context"
 import { useShade } from "@/theme/colors"
@@ -66,6 +67,21 @@ export function masterEntries(catalog: QuickPickCatalog, language: string, tc: (
 /** A result row: an item, or an item with the amount typed after it, ready for its sheet. */
 export type MasterRow = { hit: MasterHit; proposal?: Proposal }
 
+/** What the library gives a found medicine or fluid: its unit, routes and rules. */
+function sourceOf(hit: MasterHit, catalog: QuickPickCatalog): ProposalSource {
+  if (hit.kind === "fluid") return { unit: "mL" }
+  const drug = hit.kind === "drug"
+  const own = drug
+    ? (hit.searchOnly ? catalog.searchOnlyDrugs : catalog.drugCats.flatMap(cat => cat.drugs)).find(item => item.name === hit.name)
+    : (hit.searchOnly ? catalog.searchOnlyInfusions : catalog.infusions).find(item => item.name === hit.name)
+  return hit.searchOnly ? { unit: own?.unit } : {
+    unit: own?.unit,
+    routes: (drug ? catalog.drugRoutes : catalog.infusionRoutes)?.[hit.name],
+    profiles: (drug ? catalog.drugProfiles : catalog.infusionProfiles)?.[hit.name],
+    base: (drug ? catalog.drugBase : catalog.infusionBase)?.[hit.name],
+  }
+}
+
 /** The entries a typed number makes ("nor 8"): for the best-matching medicines, fluids and agents, first. */
 export function proposalRows(query: string, entries: readonly MasterEntry[], catalog: QuickPickCatalog): MasterRow[] {
   const parsed = parseAmountQuery(query)
@@ -75,20 +91,11 @@ export function proposalRows(query: string, entries: readonly MasterEntry[], cat
     && (entry.kind !== "action" || entry.action === "gas" || entry.action === "jet" || entry.action === "shock")), 6)
   return hits.flatMap(hit => {
     if (hit.action === "gas" || hit.action === "jet" || hit.action === "shock") return settingProposals(hit.action, amount).map(proposal => ({ hit, proposal }))
+    if (hit.kind === "fluid" && overLimitUnit(sourceOf(hit, catalog), amount) != null) return []
     if (hit.kind === "fluid") return !unitHint || /^(ml|мл)/.test(unitHint) ? [{ hit, proposal: { amount, unit: "mL", outOfRange: false } }] : []
     if (hit.kind === "agent") return !unitHint || unitHint === "%" ? [{ hit, proposal: { amount, unit: "%", outOfRange: false } }] : []
     if (hit.kind !== "drug" && hit.kind !== "infusion") return []
-    const drug = hit.kind === "drug"
-    const own = drug
-      ? (hit.searchOnly ? catalog.searchOnlyDrugs : catalog.drugCats.flatMap(cat => cat.drugs)).find(item => item.name === hit.name)
-      : (hit.searchOnly ? catalog.searchOnlyInfusions : catalog.infusions).find(item => item.name === hit.name)
-    const source = hit.searchOnly ? { unit: own?.unit } : {
-      unit: own?.unit,
-      routes: (drug ? catalog.drugRoutes : catalog.infusionRoutes)?.[hit.name],
-      profiles: (drug ? catalog.drugProfiles : catalog.infusionProfiles)?.[hit.name],
-      base: (drug ? catalog.drugBase : catalog.infusionBase)?.[hit.name],
-    }
-    return amountProposals(hit.kind, source, amount, unitHint).map(proposal => ({ hit, proposal }))
+    return amountProposals(hit.kind, sourceOf(hit, catalog), amount, unitHint).map(proposal => ({ hit, proposal }))
   })
 }
 
@@ -120,13 +127,22 @@ export function CalmMasterSearch({ query, onQueryChange, jetOn, onPick }: {
   const catalog = useSyncExternalStore(quickPickCatalog.subscribe, quickPickCatalog.get, quickPickCatalog.get)
   const entries = useMemo(() => masterEntries(catalog, language, tc, jetOn), [catalog, language, tc, jetOn])
   // A number typed after a name makes ready-made entries first; the plain results for the name follow.
-  const rows = useMemo<MasterRow[]>(() => {
+  const { rows, mistyped } = useMemo<{ rows: Array<MasterRow & { refusal?: string }>; mistyped: boolean }>(() => {
+    // A slip of the finger in the number: the name is found, and no amount is guessed from the digits.
+    const name = mistypedAmount(query, entries)
+    if (name) return { rows: masterSearch(name, entries).map(hit => ({ hit })), mistyped: true }
     const parsed = parseAmountQuery(query)
     const proposals = proposalRows(query, entries, catalog)
     // An entry outside the usual range goes below the others, still offered.
     const ordered = [...proposals.filter(row => !row.proposal?.outOfRange), ...proposals.filter(row => row.proposal?.outOfRange)]
-    return [...ordered, ...masterSearch(parsed?.text ?? query, entries).map(hit => ({ hit }))].slice(0, 24)
-  }, [query, entries, catalog])
+    // More than a box takes: the item stays, and says why no amount comes with it.
+    const refusalOf = (hit: MasterHit) => {
+      if (!parsed || (hit.kind !== "drug" && hit.kind !== "infusion" && hit.kind !== "fluid") || proposals.some(row => row.hit.kind === hit.kind && row.hit.name === hit.name)) return undefined
+      const unit = overLimitUnit(sourceOf(hit, catalog), parsed.amount)
+      return unit == null ? undefined : doseEntryRefusal({ text: String(parsed.amount), unit, locale: language })?.text
+    }
+    return { rows: [...ordered, ...masterSearch(parsed?.text ?? query, entries).map(hit => ({ hit, refusal: refusalOf(hit) }))].slice(0, 24), mistyped: false }
+  }, [query, entries, catalog, language])
   const route = (value?: string) => {
     const code = value ? normalizeAdministrationRoute(value) : null
     return code ? administrationRouteLabel(code, language === "bg" ? "bg" : "en") : value
@@ -146,7 +162,8 @@ export function CalmMasterSearch({ query, onQueryChange, jetOn, onPick }: {
       />
       {query.trim() ? (
         <View testID="calm-master-results" style={{ marginTop: 8, borderWidth: 1, borderColor: shade("#262d3a"), borderRadius: 12, overflow: "hidden", backgroundColor: shade("#171c26") }}>
-          {rows.length === 0 ? <Text testID="calm-master-none" style={{ color: shade("#94a3b8"), padding: 14 }}>{tc("calmSearchNone")}</Text> : rows.map(({ hit, proposal }) => (
+          {mistyped ? <Text testID="calm-master-numbers-only" accessibilityRole="alert" style={{ color: shade("#fbbf24"), fontSize: 13, fontWeight: "700", paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }}>{doseEntryRefusal({ text: "-", locale: language })?.text}</Text> : null}
+          {rows.length === 0 ? <Text testID="calm-master-none" style={{ color: shade("#94a3b8"), padding: 14 }}>{tc("calmSearchNone")}</Text> : rows.map(({ hit, proposal, refusal }) => (
             <TouchableOpacity
               key={`${hit.kind}:${hit.complication ? "c" : ""}:${hit.searchOnly ? "s" : ""}:${hit.name}:${proposal ? `${proposal.amount}|${proposal.unit}|${proposal.concentration}|${proposal.route}` : ""}`}
               testID={proposal ? `calm-master-dose-${hit.kind}-${hit.name}-${proposal.concentration ?? `${proposal.amount} ${proposal.unit}`}` : `calm-master-hit-${hit.kind}-${hit.name}`}
@@ -162,6 +179,7 @@ export function CalmMasterSearch({ query, onQueryChange, jetOn, onPick }: {
                   ? <Text style={{ color: shade("#94a3b8"), fontSize: 12 }}>{[hit.kind === "action" ? null : hit.kind === "drug" ? tc("trRowDrug") : hit.kind === "infusion" ? tc("trRowInfusion") : hit.kind === "fluid" ? tc("trRowFluid") : tc("trRowAgent"), route(proposal.route)].filter(Boolean).join(" · ")}</Text>
                   : hit.group ? <Text style={{ color: shade("#94a3b8"), fontSize: 12 }}>{hit.group}</Text> : null}
                 {proposal?.outOfRange ? <Text testID="calm-master-out-of-range" style={{ color: shade("#fbbf24"), fontSize: 12, fontWeight: "700" }}>{tc("calmOutOfRange")}</Text> : null}
+                {refusal ? <Text testID="calm-master-refused" style={{ color: shade("#fbbf24"), fontSize: 12, fontWeight: "700" }}>{refusal}</Text> : null}
               </View>
             </TouchableOpacity>
           ))}

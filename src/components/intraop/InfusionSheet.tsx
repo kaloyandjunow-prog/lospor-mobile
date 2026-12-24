@@ -196,7 +196,8 @@ export function InfusionSheet({
     basis: infDrug ? infusionCalculationBasis(infDrug.name, weightBasis) : null, idealWeightKg: patientIdealWeightKg, actualWeightKg: patientWeightKg })
   const quickEntryUnit = useInfusionQuickPick({ visible, searchOnly: searchOnlyInfusions, infusions: infDrugs, selectSearchOnly, selectInfusion, picked: infDrug?.name, route: activeRoute, unit: activeUnit, changeRoute, setRate: setInfRate, setConcentration: setInfConcentration }) // the row panel's search
   const fields = useInfusionRateFields({ initialEntryUnit: quickEntryUnit, resetKey: `${infDrug?.name}|${activeRoute}`, name: infDrug?.name, unit: activeUnit, ...activeRange, quickValues: activeQuickValues,
-    doseLimit: activeProfile?.doseLimit, concentration: infConcentration, weightKg: rateWeightKg, rate: infRate, setRate: setInfRate })
+    doseLimit: activeProfile?.doseLimit, concentration: infConcentration, weightKg: rateWeightKg, rate: infRate, setRate: setInfRate,
+    noticeRange: prospectiveGuidanceEnabled && !searchOnlySelection && infDrug && (activeProfile || (!pediatricMode && ranges[infDrug.name])) ? { ...activeRange, unit: activeUnit } : null })
   // Why Start is off, said above it rather than refused in silence.
   const blocked = infusionConfirmProblem({ rate: infRate, strengthMissing: !!activeProfile?.concentrationUnit && !infConcentration, formulationMissing: !!activeProfile?.formulationOptions?.length && !infFormulation })
   const blockedReason = blocked ? tc(blocked === "rate" ? "infusionNeedsRate" : blocked === "strength" ? "infusionNeedsStrength" : "infusionNeedsFormulation") : undefined
@@ -322,6 +323,7 @@ export function InfusionSheet({
                 color={infDrug.color}
                 value={infRate}
                 onValueChange={setInfRate}
+                freeTyping
                 {...activeRange}
                 valuePlaceholder={tc("dsOrTypeCustom")}
                 manualEntryOnly

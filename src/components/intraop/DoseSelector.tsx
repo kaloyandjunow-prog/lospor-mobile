@@ -53,6 +53,10 @@ export type DoseSelectorProps = {
   precision?: number
   valuePlaceholder?: string
   manualEntryOnly?: boolean
+  /** A drug dose: what is typed is kept exactly, outside the range too (core dose-entry). */
+  freeTyping?: boolean
+  /** The warning for a dose outside the range; it never holds the entry back. */
+  notice?: string | null
 
   units?: string[]
   unit?: string
@@ -93,7 +97,7 @@ export function DoseSelector({
   color = "#8b5cf6", hint, extraHint,
   quickValues, quickValue,
   operationalVolumePresets,
-  value, onValueChange, min, max, manualMax, step = 1, sliderStep, precision: precisionProp, valuePlaceholder = "Value", manualEntryOnly = false,
+  value, onValueChange, min, max, manualMax, step = 1, sliderStep, precision: precisionProp, valuePlaceholder = "Value", manualEntryOnly = false, freeTyping = false, notice,
   units, unit, onUnitChange, unitSuffix,
   routes, route, onRouteChange,
   concentrationOptions, concentrationLabel, customConcentrationContent, concentration, concentrationUnit, concentrationName, onConcentrationChange,
@@ -349,6 +353,7 @@ export function DoseSelector({
             precision={precision}
             unit={unitSuffix} placeholder={valuePlaceholder}
             hideTrack
+            freeTyping={freeTyping}
           />
           </View>
         ) : (
@@ -357,8 +362,10 @@ export function DoseSelector({
             onChange={v => onValueChange(v != null ? String(v) : "")}
             min={min} max={max} manualMax={manualMax} step={step} sliderStep={sliderStep} precision={precision}
             unit={unitSuffix} placeholder={valuePlaceholder}
+            freeTyping={freeTyping}
           />
         )}
+        {notice ? <Text testID="dose-range-notice" accessibilityRole="alert" style={{ color: shade("#fbbf24"), fontSize: 13, lineHeight: 18, fontWeight: "700", marginTop: 8 }}>{notice}</Text> : null}
       </View>
 
       {units && units.length > 1 && (
