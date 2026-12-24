@@ -1,3 +1,4 @@
+import { catalogueNameMatches } from "@lospor/core/bulgarian-search"
 import type { DoseLimit } from "@lospor/core/catalog"
 import type { PediatricInfusionSelectionResolution } from "@lospor/core/clinical-rules"
 import type { SearchOnlyMedicationOption } from "@/lib/hidden-clinical-options"
@@ -68,16 +69,13 @@ export function filterInfusionPickerResults({
   searchOnlyInfusions: readonly SearchOnlyMedicationOption[]
   displayName: (name: string) => string
 }): InfusionPickerResult[] {
-  const normalizedQuery = query.trim().toLowerCase()
-  return normalizedQuery
+  return query.trim()
     ? [
         ...visibleInfusions
-          .filter(drug => [drug.name, displayName(drug.name)]
-            .some(value => value.toLowerCase().includes(normalizedQuery)))
+          .filter(drug => catalogueNameMatches(query, drug.name, [displayName(drug.name)]))
           .map(drug => ({ ...drug, searchOnly: null as SearchOnlyMedicationOption | null })),
         ...searchOnlyInfusions
-          .filter(drug => [drug.name, displayName(drug.name)]
-            .some(value => value.toLowerCase().includes(normalizedQuery)))
+          .filter(drug => catalogueNameMatches(query, drug.name, [displayName(drug.name)]))
           .map(drug => ({ ...drug, searchOnly: drug })),
       ]
     : visibleInfusions.map(drug => ({ ...drug, searchOnly: null as SearchOnlyMedicationOption | null }))

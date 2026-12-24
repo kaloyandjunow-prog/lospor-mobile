@@ -1,3 +1,4 @@
+import { catalogueNameBg, soundScore } from "@lospor/core/bulgarian-search"
 import { eventSearchScore } from "@lospor/core/event-synonyms"
 import { DEFIBRILLATION_MAX_J, DEFIBRILLATION_MIN_J } from "@lospor/core/defibrillation"
 import { maxTypedDose } from "@lospor/core/dose-entry"
@@ -43,6 +44,9 @@ export function latinQueries(query: string): string[] {
 
 const KIND_ORDER: Record<MasterEntry["kind"], number> = { action: 0, drug: 1, infusion: 2, fluid: 3, agent: 4, event: 5, gas: 0, jet: 0, shock: 0 }
 
+// How a match by sound ranks beside eventSearchScore's: a name's start, a word's start, inside a word, none.
+const SOUND_SCORE = [1, 2, 3, null] as const
+
 export function masterSearch(query: string, entries: readonly MasterEntry[], limit = 20): MasterHit[] {
   if (!query.trim()) return []
   const queries = [query, ...latinQueries(query)]
@@ -51,7 +55,13 @@ export function masterSearch(query: string, entries: readonly MasterEntry[], lim
   for (const entry of entries) {
     const key = `${entry.kind}:${entry.complication ? "c" : ""}:${entry.name}`
     if (seen.has(key)) continue
-    const scores = queries.map(text => eventSearchScore(text, entry.name, [entry.label, ...(entry.keywords ?? [])])).filter((value): value is number => value != null)
+    // A medicine is found by its Bulgarian name too, whichever language names are shown in (10.18.0).
+    const medicine = entry.kind === "drug" || entry.kind === "infusion" || entry.kind === "fluid" || entry.kind === "agent"
+    const bg = medicine ? catalogueNameBg(entry.name) : undefined
+    const scores = [
+      ...queries.map(text => eventSearchScore(text, entry.name, [entry.label, ...(bg ? [bg] : []), ...(entry.keywords ?? [])])),
+      medicine ? SOUND_SCORE[soundScore(query, entry.name) ?? 3] : null,
+    ].filter((value): value is number => value != null)
     if (scores.length === 0) continue
     const score = Math.min(...scores)
     seen.add(key)

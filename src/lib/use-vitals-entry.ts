@@ -21,6 +21,7 @@ import {
   kPaToMmHg,
   mmHgToKPa,
 } from "@lospor/core/units"
+import { vitalEntryIsComplete } from "@lospor/core/intraop-vitals"
 import { cvpToCanonical, cvpToDisplay } from "@lospor/core/monitoring-values"
 import { usePreferences } from "@/lib/preferences-context"
 import { serverNow } from "@/lib/server-clock"
@@ -139,9 +140,7 @@ export function useVitalsEntry(
         entryTs ?? serverNow().toISOString(),
       )
       const newLog = edited.log
-      logRef.current = newLog
-      setLog(newLog)
-      if (startRef.current) setTimetable(eventsToTimetable(newLog, roundDown5Min(startRef.current), serverNow()))
+      // syncLog alone writes the log: it compares the edit with the ref, so writing the ref here first left nothing to send.
       // Optimistic close, same pattern as confirmInfusion/confirmFluid/confirmAgent —
       // don't block the sheet on the network round-trip.
       setEditingVitalId(null)
@@ -208,9 +207,10 @@ export function useVitalsEntry(
     }
   }
 
-  function setAndAdvance(value: string, setter: (v: string) => void, next?: RefObject<TextInputInstance | null>, maxLen = 3) {
+  function setAndAdvance(value: string, setter: (v: string) => void, next?: RefObject<TextInputInstance | null>, sign: Parameters<typeof vitalEntryIsComplete>[0] = "systolic") {
     setter(value)
-    if (value.length >= maxLen) next?.current?.focus()
+    // Not after two digits when a third can follow: "11" is the start of a diastolic of 110.
+    if (vitalEntryIsComplete(sign, value, etco2Unit)) next?.current?.focus()
   }
 
   return {

@@ -17,6 +17,7 @@ import {
   type PediatricFluidProfileRule,
 } from "@lospor/core/clinical-rules"
 import { resolveDrugSelectionSurface } from "@lospor/core/drug-selection"
+import { fluidStartVolume } from "@lospor/core/intraop-fluids"
 import { canonicalizeDoseProfile } from "@lospor/core/clinical-rule-vocabulary"
 import type { PediatricAgeInput } from "@lospor/core/pediatric"
 import type { DoseProfile } from "@lospor/core/catalog"
@@ -27,12 +28,14 @@ type FluidOption = { name: string; cat: string; color: string; profile?: DosePro
 function suggestedBagVolume(
   profile: DoseProfile,
   surface: ReturnType<typeof resolveDrugSelectionSurface>,
+  patient: { fluid: FluidOption; concentration?: string; pediatricMode: boolean; weightKg?: number },
 ): number | undefined {
-  const canonical = canonicalizeDoseProfile(profile)
-  return canonical.routeModes?.[surface.route]?.suggestedVolume
-    ?? canonical.suggestedVolumeByRoute?.[surface.route]
-    ?? canonical.suggestedVolume
-    ?? surface.quickValues[0]
+  // Core's rule, the same as the web's: by weight for a child, never an adult bag.
+  return fluidStartVolume({
+    name: patient.fluid.name, category: patient.fluid.cat, concentration: patient.concentration ?? (surface.concentration || undefined),
+    profile: canonicalizeDoseProfile(profile) as Parameters<typeof fluidStartVolume>[0]["profile"], route: surface.route, quickValues: surface.quickValues,
+    clinicalMode: patient.pediatricMode ? "PEDIATRIC" : "ADULT", weightKg: patient.weightKg,
+  }) ?? undefined
 }
 
 export function FluidSheet({
@@ -154,8 +157,8 @@ export function FluidSheet({
       ? resolveDrugSelectionSurface({ profile:authoredProfile })
       : null
     const preset = surface && authoredProfile
-      ? suggestedBagVolume(authoredProfile, surface)
-      : (quickVolumes[fluid.name] ?? [250, 500, 1000])[0]
+      ? suggestedBagVolume(authoredProfile, surface, { fluid, pediatricMode, weightKg: patientWeightKg })
+      : pediatricMode ? undefined : (quickVolumes[fluid.name] ?? [250, 500, 1000])[0]
     setFlVol(preset == null ? "" : String(preset))
     const concentration = surface
       ? surface.concentration || undefined
@@ -203,7 +206,7 @@ export function FluidSheet({
     if (!flFluid || !selectedAuthoredProfile) return
     const surface = resolveDrugSelectionSurface({ profile:selectedAuthoredProfile, route })
     setFlRoute?.(surface.route)
-    const suggestedVolume = suggestedBagVolume(selectedAuthoredProfile, surface)
+    const suggestedVolume = suggestedBagVolume(selectedAuthoredProfile, surface, { fluid: flFluid, pediatricMode, weightKg: patientWeightKg })
     setFlVol(suggestedVolume == null ? "" : String(suggestedVolume))
     const concentration = surface.concentration || undefined
     setFlConcentration?.(concentration)
@@ -221,6 +224,12 @@ export function FluidSheet({
       ? selectedSurface?.concentration || undefined
       : flFluid ? defaultConcentrations[flFluid.name] : undefined)
     setFlConcentration?.(resolved)
+    // Strong saline is not given at the volume of 0.9%: a volume that came from the child's weight follows the strength.
+    if (flFluid && pediatricMode && selectedAuthoredProfile && selectedSurface) {
+      const of = (strength: string | undefined) => suggestedBagVolume(selectedAuthoredProfile, selectedSurface, { fluid: flFluid, concentration: strength, pediatricMode, weightKg: patientWeightKg })
+      const from = of(flConcentration), to = of(resolved)
+      if (from !== to && flVol === (from == null ? "" : String(from))) setFlVol(to == null ? "" : String(to))
+    }
     if (flFluid && flEntryMode === "RATE") {
       // Concentration can change whether this is a maintenance-compatible
       // product (notably 0.9% versus 3%/20% saline).

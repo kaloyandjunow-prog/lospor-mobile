@@ -207,7 +207,8 @@ describe("pediatric intraoperative safety", () => {
     )
 
     pressByText(tree, "Ringer")
-    expect(setFlVol).toHaveBeenLastCalledWith("250")
+    // No adult bag to start from: this fluid has no volume by weight, so the box is empty (10.18.0).
+    expect(setFlVol).toHaveBeenLastCalledWith("")
     expect(setFlEntryMode).toHaveBeenLastCalledWith("RATE")
     expect(setFlRate).toHaveBeenLastCalledWith("70")
     expect(setFlConcentration).toHaveBeenLastCalledWith("Standard")

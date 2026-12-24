@@ -1,3 +1,4 @@
+import { mallampatiRequired } from "@lospor/core/clinical-validation"
 import { NilByMouthSection } from "@/components/preop/NilByMouthSection"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Animated, Easing, KeyboardAvoidingView, PanResponder, Platform, Text, TouchableOpacity, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native"
@@ -242,6 +243,8 @@ export default function NewCaseScreen() {
     comorbidities, currentMedications, labResults, sex, smoking, bmi, ageYears, highRiskSurgery,
     apfelPONVHistory, apfelPostopOpioids, rcriInputs, stopbangInputs,
   })
+  // Not asked of a child under 5 (Core).
+  const mallampatiNeeded = mallampatiRequired({ clinicalMode: pediatricMode ? "PEDIATRIC" : "ADULT", ageValue, ageUnit })
   const RCRI_HINT = tc("suggestionReviewHint")
   const asaSuggestion = suggestASAFromTags(comorbidities ?? [], pediatricMode ? null : bmi) // no BMI rule for children, as on web and the server
   const ibwResolution = useMemo(() => resolveIdealBodyWeight({
@@ -614,6 +617,8 @@ export default function NewCaseScreen() {
         runSectionEnterAnim(1)
         return
       }
+      // Already there: fading out would never fade back in, as nothing changes to bring it back (10.18.0).
+      if (section === activeSectionRef.current) { scrollRef.current?.scrollTo({ y: 0, animated: true }); return }
       Animated.parallel([
         Animated.timing(slideAnim,   { toValue: -dir * screenWidth * 0.25, duration: 160, useNativeDriver: true, easing: Easing.out(Easing.quad) }),
         Animated.timing(sectionFade, { toValue: 0, duration: 160, useNativeDriver: true, easing: Easing.in(Easing.quad) }),
@@ -1051,7 +1056,7 @@ export default function NewCaseScreen() {
               <Controller control={control} name="airwayUnobtainable" render={({ field }) => <ClinicalSwitchRow label={field.value ? tc("airwayUnableToObtain") : tc("unableToObtain")} value={!!field.value} onValueChange={field.onChange} activeColor={colors.warning} />} />
               {!airwayUnobtainable ? (
                 <>
-                  <Field label={tc("mallampatiLabel")} required error={localizedPreopValidationMessage(errors.mallampati?.message, tc)}>
+                  <Field label={tc("mallampatiLabel")} required={mallampatiNeeded} error={localizedPreopValidationMessage(errors.mallampati?.message, tc)}>
                     <Controller control={control} name="mallampati" render={({ field }) => <SegmentedSelect value={field.value} onChange={field.onChange} options={mallampatiOptions.map(o => ({ value: o.value, label: o.value }))} />} />
                   </Field>
                   <Field label={tc("mouthOpeningLabel")}>
@@ -1118,7 +1123,7 @@ export default function NewCaseScreen() {
                 )} />
               </Field>
               {!pediatricMode ? (<>
-                <AdultScoreBadges rcriScore={rcriScore} apfelScore={apfelScore} stopBangScore={stopBangScore} available={preopProfile.scoreAvailable} language={language} tc={tc} />{questionList("risk_scores")}<GuptaRiskCard profile={preopProfile.profile} values={preopProfile.values} onAnswer={preopProfile.answerQuestion} tc={tc} language={language} />
+                <AdultScoreBadges rcriScore={rcriScore} apfelScore={apfelScore} stopBangScore={stopBangScore} answers={{ RCRI: rcriInputs, APFEL: [smoking, apfelPONVHistory, apfelPostopOpioids], STOPBANG: stopbangInputs }} available={preopProfile.scoreAvailable} language={language} tc={tc} />{questionList("risk_scores")}<GuptaRiskCard profile={preopProfile.profile} values={preopProfile.values} onAnswer={preopProfile.answerQuestion} tc={tc} language={language} />
               </>) : (
                 <PediatricRiskAndCalculators control={control} setValue={setValue} tc={tc} language={language} isShown={preopProfile.shownField} />
               )}

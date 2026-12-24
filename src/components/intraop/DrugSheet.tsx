@@ -1,3 +1,6 @@
+import { catalogueNameMatches } from "@lospor/core/bulgarian-search"
+import type { ContextWarning } from "@lospor/core/drug-context-warnings"
+import { ContextWarnings } from "@/components/ContextWarnings"
 import { useEffect, useMemo, useState } from "react"
 import { Text, TouchableOpacity, View } from "react-native"
 import { Sheet } from "@/components/intraop/Sheet"
@@ -46,7 +49,7 @@ export function DrugSheet({
   drugCustomConcentration, setDrugCustomConcentration, drugFormulation, setDrugFormulation,
   drugRule, applyDrugSelection,
   ranges = {}, baseProfiles = {}, routeProfiles = {},
-  doseCalcs, patientWeightKg, patientHeightCm, patientSex, techniques, pediatricMode = false,
+  doseCalcs, patientWeightKg, patientHeightCm, patientSex, techniques, contextWarnings, pediatricMode = false,
   pediatricDrugProfiles = [], pediatricDoseProfiles = [], patientAge,
   pediatricRulesSource, pediatricRulesCachedAt, pediatricRulesLoading, pediatricRulesError,
   prospectiveGuidanceEnabled = true,
@@ -88,6 +91,8 @@ export function DrugSheet({
   patientSex?: string
   /** The case techniques; a unilateral spinal pre-sets the intrathecal dose to hyperbaric. */
   techniques?: readonly string[]
+  /** What the drug and route chosen warn about in this patient (Core drug-context-warnings). */
+  contextWarnings?: (drug: { name: string; route?: string }) => ContextWarning[]
   pediatricMode?: boolean
   pediatricDrugProfiles?: readonly PediatricDrugProfileRule[]
   pediatricDoseProfiles?: readonly PediatricDoseProfile[]
@@ -370,12 +375,10 @@ export function DrugSheet({
   const filtered: DrugPickerSearchResult[] = normalizedQuery
     ? [
         ...allDrugs
-          .filter(drug => [drug.name, drugLabel(drug.name)]
-            .some(value => value.toLowerCase().includes(normalizedQuery)))
+          .filter(drug => catalogueNameMatches(normalizedQuery, drug.name, [drugLabel(drug.name)]))
           .map(drug => ({ ...drug, searchOnly: null as SearchOnlyMedicationOption | null })),
         ...searchOnlyDrugs
-          .filter(drug => [drug.name, drugLabel(drug.name)]
-            .some(value => value.toLowerCase().includes(normalizedQuery)))
+          .filter(drug => catalogueNameMatches(normalizedQuery, drug.name, [drugLabel(drug.name)]))
           .map(drug => ({ ...drug, searchOnly: drug })),
       ]
     : []
@@ -392,6 +395,7 @@ export function DrugSheet({
   const blocked = doseConfirmProblem({ dose: drugDose, unitMissing: !activeUnit, strengthMissing: !!activeConcentrations?.length && !drugConcentration, formulationMissing: !!activeFormulations?.length && !drugFormulation })
   const confirmDisabled = !!blocked || (!searchOnlySelection && pediatricMode && !structuredPediatricSurface && pediatricProfilesForDrug.length > 1 && !selectedPediatricProfile)
   const footer = drugPick ? (<View>
+    {contextWarnings ? <ContextWarnings warnings={contextWarnings({ name: drugPick.name, route: drugRoute })} /> : null}
     {notEntered ? <Text testID="dose-not-entered" accessibilityRole="alert" style={{ color: shade("#fbbf24"), fontSize: 13, lineHeight: 18, fontWeight: "700", marginBottom: 8 }}>{notEntered}</Text> : null}
     {doseNotice ? <Text testID="dose-range-notice" accessibilityRole="alert" style={{ color: shade("#fbbf24"), fontSize: 13, lineHeight: 18, fontWeight: "700", marginBottom: 8 }}>{doseNotice}</Text> : null}
     {blocked ? <Text testID="dose-confirm-blocked" accessibilityRole="alert" style={{ color: shade("#f87171"), fontSize: 12, fontWeight: "600", marginBottom: 8 }}>{tc(blocked === "dose" ? "doseNeedsDose" : blocked === "unit" ? "doseNeedsUnit" : blocked === "strength" ? "infusionNeedsStrength" : "infusionNeedsFormulation")}</Text> : null}

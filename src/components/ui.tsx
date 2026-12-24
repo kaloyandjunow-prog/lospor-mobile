@@ -365,7 +365,8 @@ export function ClinicalSwitchRow({
 }) {
   const shade = useShade()
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: value ? activeColor : colors.border, borderRadius: 14, borderCurve: "continuous", paddingHorizontal: 14, paddingVertical: 10 }}>
+    // The whole row answers a tap, not only the small switch (10.18.0); a screen reader still finds one control, the switch.
+    <TouchableOpacity activeOpacity={0.8} accessible={false} onPress={() => onValueChange(!value)} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: value ? activeColor : colors.border, borderRadius: 14, borderCurve: "continuous", paddingHorizontal: 14, paddingVertical: 10 }}>
       <BooleanSwitch
         value={value}
         onValueChange={onValueChange}
@@ -373,7 +374,7 @@ export function ClinicalSwitchRow({
         ios_backgroundColor={colors.borderStrong}
         thumbColor={shade("#fff")}
       />
-      <Text style={{ color: value ? activeColor : colors.textSecondary, fontSize: 14, fontWeight: "800" }}>{label}</Text>
-    </View>
+      <Text style={{ color: value ? activeColor : colors.textSecondary, fontSize: 14, fontWeight: "800", flexShrink: 1 }}>{label}</Text>
+    </TouchableOpacity>
   )
 }

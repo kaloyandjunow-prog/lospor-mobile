@@ -1,4 +1,5 @@
 import { intraopCascadeDeleteIds } from "@lospor/core/intraop-commands"
+import { autoFilledCopiesOf } from "@lospor/core/intraop-vitals"
 import type { LogEvent } from "@/lib/intraop-log-event"
 
 /**
@@ -8,6 +9,8 @@ import type { LogEvent } from "@/lib/intraop-log-event"
 export function removalOf(log: readonly LogEvent[], event: LogEvent): { kept: LogEvent[]; removed: LogEvent[] } {
   const ids = new Set(intraopCascadeDeleteIds(log as LogEvent[], event.id))
   ids.add(event.id)
+  // The readings copied from this one go with it, and come back with it.
+  if (event.type === "vital") for (const copy of autoFilledCopiesOf(log as LogEvent[], event)) ids.add(copy.id)
   return {
     kept: log.filter(item => !ids.has(item.id)),
     removed: log.filter(item => ids.has(item.id)),

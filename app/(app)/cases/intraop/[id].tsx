@@ -387,7 +387,7 @@ export default function IntraopLiveScreen() {
   const onAirwayInterventionSelected = () => { if (awNotApplicable) setAwNotApplicable(() => false) }
   const clinicalModeTyped = clinicalMode as "ADULT" | "PEDIATRIC"
   const { saveAirwayEntries, onNoAirwayInterventionSelected, airwaySmart, smartCase, smartClock, airwayLabel } = usePhoneAirwaySmart({
-    airwayScreen, isWatching, airwayExchange, setAwNotApplicable, log, syncLog, removeEvent, chartAirwayEvent, preop, clinicalMode: clinicalModeTyped,
+    airwayScreen, isWatching, airwayExchange, setAwNotApplicable, log, syncLog, deleteEvent, chartAirwayEvent, preop, clinicalMode: clinicalModeTyped,
     techniques, startRef, AIRWAY_DEVICES, AIRWAY_TOOLS, clockOf: attention?.clockOf,
   })
 
@@ -407,7 +407,7 @@ export default function IntraopLiveScreen() {
   })
   const techniqueSmart = usePhoneTechniqueSmart({
     techniqueScreen, isWatching, caseLoaded, log, techniques, setTechniques, techniqueSides, setTechniqueSides, saveTechniques,
-    TECHNIQUE_TREE, techniqueLabel, plannedTechniques: preop?.plannedTechniques, fieldSaving, fieldSaveError,
+    TECHNIQUE_TREE, techniqueLabel, plannedTechniques: preop?.plannedTechniques, preop, fieldSaving, fieldSaveError,
   })
 
   // The events likely to come next (10.2.0), in the event selector: only ones not charted yet. What is likely is Core's (event-succession).
@@ -480,7 +480,7 @@ export default function IntraopLiveScreen() {
     log, timeZone: caseTimezone,
     save,
     syncLog,
-    removeEvent: deleteEvent, // a clinician's delete offers Undo (9.14.2)
+    removeEvent: ev => deleteEvent(ev), // a clinician's delete offers Undo (9.14.2)
     eventLabel,
     cancelLabel: tc("cancelLabel"),
     instantOf: attention.instantOf, instantNear: attention.instantNear, chartStart, openVitals, openDrug, openInfusion, openFluid, openAgent, openGasSettings, openLabs, setSlotTs, slotTs, setSlotOpen,

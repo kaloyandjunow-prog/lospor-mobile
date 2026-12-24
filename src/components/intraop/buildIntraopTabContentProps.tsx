@@ -1,3 +1,5 @@
+import { techniqueContextWarnings } from "@lospor/core/drug-context-warnings"
+import { ContextWarnings } from "@/components/ContextWarnings"
 import { fluidsTabTotals } from "./fluids-tab-totals"
 import { jetSheet } from "@/lib/jet-sheet"
 import type { ComponentProps, MutableRefObject } from "react"
@@ -250,6 +252,7 @@ export function buildIntraopTabContentProps(props: IntraopTabContentBuilderProps
       activeAgents,
       activeGas,
       started: !!startRef.current, projectRunning: !caseEnded, tciPatient: tciPatientFromPreop(preop),
+      patient: preop,
       runTotals: { ibw: caseIbw, tbw: caseTbw, bodySurfaceAreaM2: caseBsa, weightBasis: infusionWeightBasis },
       isWatching,
       listRef: verticalTimetableRef,
@@ -298,6 +301,7 @@ export function buildIntraopTabContentProps(props: IntraopTabContentBuilderProps
       setOtherTechText,
       tc,
       smart: techniqueSmart,
+      warnings: <ContextWarnings warnings={techniqueContextWarnings(techniques, preop)} />,
     } }
 
     case "timing": return { tab, content: {

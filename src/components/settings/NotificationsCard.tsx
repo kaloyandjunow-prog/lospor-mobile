@@ -70,6 +70,7 @@ export function NotificationsCard() {
       <Card>
         <SettingsRow
           label={t("caseReminders")}
+          onPress={() => void setRemindersOn(!remindersOn)}
           subtitle={
             (Platform.OS === "web"
               ? `${t("remindVitalsActiveCasePwa")}. ${t("pwaReminderLimitation")}`

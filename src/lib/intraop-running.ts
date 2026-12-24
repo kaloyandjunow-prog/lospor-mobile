@@ -166,14 +166,17 @@ export function buildRowSummary(
   rowEvents: LogEvent[],
   labelOf: (event: LogEvent) => string,
   language?: string,
+  /** The patient's age, for what is red; and the word shown before a reading that was copied, not measured (10.18.0). */
+  { ageDays, copiedTag }: { ageDays?: number | null; copiedTag?: string } = {},
 ): RowSummary {
-  const summary = buildCoreRowSummary(vital, rowEvents, labelOf, language)
+  const summary = buildCoreRowSummary(vital, rowEvents, labelOf, language, ageDays)
   const bpPrefix = `${vitalAbbreviations(language).bp} `
+  const copied = copiedTag && vital?.autoFilled ? [copiedTag] : []
+  const normal = summary.normalParts.map(part => part.startsWith(bpPrefix) ? part.slice(bpPrefix.length) : part)
   return {
-    criticalParts: summary.criticalParts,
-    normalParts: summary.normalParts.map(part =>
-      part.startsWith(bpPrefix) ? part.slice(bpPrefix.length) : part,
-    ),
+    // The tag leads the first line of the reading, whichever that is.
+    criticalParts: summary.criticalParts.length > 0 ? [...copied, ...summary.criticalParts] : [],
+    normalParts: summary.criticalParts.length === 0 && normal.length > 0 ? [...copied, ...normal] : normal,
     // Core's line names the first four drugs and events; a complication or a shock in the same five minutes is as
     // much part of it, so they are named too (and nothing is hidden behind a fifth).
     drugParts: rowEvents.filter(event => SUMMARY_EVENT_TYPES.has(event.type)).slice(0, 6).map(labelOf),

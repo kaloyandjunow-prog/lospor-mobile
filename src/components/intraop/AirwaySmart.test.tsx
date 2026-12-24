@@ -172,3 +172,15 @@ describe("the Airway tab setting on the phone", () => {
     expect(setAirwayScreen).toHaveBeenCalledWith("legacy")
   })
 })
+
+describe("tube depth on the phone (10.18.0)", () => {
+  it("is saved when picked, and not otherwise", () => {
+    for (const depth of [23, undefined]) {
+      const { tree, onChange } = setup()
+      act(() => { byId(tree, "airway-smart-card-ORAL_ETT")!.props.onPress() })
+      if (depth) act(() => { byId(tree, `airway-smart-depth-${depth}`)!.props.onPress() })
+      act(() => { byId(tree, "airway-smart-add")!.props.onPress() })
+      expect((onChange.mock.calls[0]![0] as AirwayDeviceEntry[])[0]!.details.tubeDepthCm).toBe(depth)
+    }
+  })
+})

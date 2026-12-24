@@ -12,6 +12,8 @@ import { usePreferences } from "@/lib/preferences-context"
 import { displayedCatalogName } from "@lospor/core/display"
 import { TimetableFooter } from "./TimetableFooter"
 import { TimetableRow, type QuickAddAction } from "./TimetableRow"
+import { PatientStrip } from "./PatientStrip"
+import type { IntraopPreopSummary } from "@/lib/intraop-preop-summary"
 import { IntraopUndoBar } from "./IntraopUndoBar"
 import { formatDateHHMM, plannedRowTime, timeAtCol } from "@/lib/intraop-projection"
 import { intraopStoppedItemsAt } from "@lospor/core/intraop-edits"
@@ -34,6 +36,8 @@ type Props = {
   tciPatient?: TciPatient | null
   /** 10.8.0: the patient's weights, for each running item's total in the open row. */
   runTotals?: { ibw: number | null; tbw: number | null; bodySurfaceAreaM2?: number | null; weightBasis?: WeightBasisMap }
+  /** Whose chart this is: the line over the timeline. */
+  patient?: IntraopPreopSummary | null
   /** Questions the timeline is waiting on (Core intraop-attention). */
   attention?: IntraopAttentionView
   undoEvent: LogEvent | null
@@ -92,6 +96,7 @@ export function IntraopTimetableTab({
   screenWidth,
   tciPatient = null,
   runTotals,
+  patient = null,
   attention,
   undoEvent,
   chartRows,
@@ -301,6 +306,7 @@ export function IntraopTimetableTab({
 
   return (
     <View style={{ flex:1, ...(Platform.OS === "web" ? { width: screenWidth } : {}) }}>
+      <PatientStrip preop={patient} />
       {calm && started ? <CalmRunningDock items={runningNow} onOpen={openDockItem} onLanes={openLanes} /> : null}
       {undoEvent && (
         <IntraopUndoBar

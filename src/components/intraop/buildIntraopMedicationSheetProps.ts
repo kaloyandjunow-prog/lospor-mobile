@@ -1,3 +1,4 @@
+import { drugContextWarnings } from "@lospor/core/drug-context-warnings"
 import type { AgentRuleProfile } from "@lospor/core/agent-entry"
 import type { IntraopSheetsHostProps } from "@/components/intraop/IntraopSheetsHost"
 import { canStartDrugAsInfusion } from "@/lib/intraop-library"
@@ -124,7 +125,7 @@ export type IntraopMedicationSheetBuilderProps = {
     value: string,
     setter: (next: string) => void,
     nextRef?: VitalsProps["diaRef"],
-    maxLength?: number,
+    sign?: "systolic" | "diastolic" | "heartRate" | "spO2" | "etco2",
   ) => void
   setVSys: VitalsProps["onSystolicChange"]
   setVDia: VitalsProps["onDiastolicChange"]
@@ -321,6 +322,7 @@ export function buildIntraopMedicationSheetProps(props: IntraopMedicationSheetBu
       patientHeightCm: preop?.height ?? undefined,
       patientSex: preop?.sex ?? undefined,
       techniques,
+      contextWarnings: drug => drugContextWarnings(drug, preop),
       pediatricMode,
       pediatricDrugProfiles,
       pediatricDoseProfiles: prospectiveGuidanceEnabled ? pediatricDoseProfiles : [],
@@ -368,10 +370,10 @@ export function buildIntraopMedicationSheetProps(props: IntraopMedicationSheetBu
       onClose: () => { setVitOpen(false); setEditingVitalId(null) },
       onScan: scanVitalsFromCamera,
       onSystolicChange: v => setAndAdvance(v, setVSys, vDiaRef),
-      onDiastolicChange: v => setAndAdvance(v, setVDia, vHRRef, 2),
-      onHeartRateChange: vitMode === "bp" ? setVHR : v => setAndAdvance(v, setVHR, vSpO2Ref),
+      onDiastolicChange: v => setAndAdvance(v, setVDia, vHRRef, "diastolic"),
+      onHeartRateChange: vitMode === "bp" ? setVHR : v => setAndAdvance(v, setVHR, vSpO2Ref, "heartRate"),
       onSpo2Change: v => setAndAdvance(v, setVSpO2, vitalVisibility.showEtco2 ? vEtco2Ref : vitalVisibility.showTemperature ? vTempRef : undefined),
-      onEtco2Change: v => setAndAdvance(v, setVEtco2, vitalVisibility.showTemperature ? vTempRef : undefined, 2),
+      onEtco2Change: v => setAndAdvance(v, setVEtco2, vitalVisibility.showTemperature ? vTempRef : undefined, "etco2"),
       onTemperatureChange: setVTemp,
       onBisChange: setVBis,
       onTofRatioChange: setVTof,

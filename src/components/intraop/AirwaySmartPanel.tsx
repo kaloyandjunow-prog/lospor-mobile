@@ -12,6 +12,7 @@ import {
   airwayRecordFields,
   resolveAirwayTime,
   suggestedAirwayDetails,
+  tubeDepthChoices,
   type AirwayPatient,
   type AirwayTimeChoice,
 } from "@lospor/core/airway-smart"
@@ -64,6 +65,7 @@ export function AirwaySmartPanel({
   const wheelLabels = { ...menuCopy.wheel, cancel: menuCopy.cancel, confirm: menuCopy.confirm }
   const suggested = useMemo(() => suggestedAirwayDetails(request.device, patient) as Details, [request.device, patient])
   const asks = airwayAsks(request.device)
+  const depths = tubeDepthChoices(request.device, patient)
   const [details, setDetails] = useState<Details>(suggested)
   const [how, setHow] = useState<string[]>([])
   const [reason, setReason] = useState<AirwayExchangeReason | null>(request.replaces?.reason ?? null)
@@ -92,6 +94,7 @@ export function AirwaySmartPanel({
       : airwayClinicalEvent(request.device, { replaces: !!replacementId, priorTrachealTube })
     const eventId = eventLabel ? (request.eventId ?? clinicalRecordId("airway-event", at)) : undefined
     const kept = Object.fromEntries(asks.filter(ask => details[ask.field] !== undefined && details[ask.field] !== "").map(ask => [ask.field, details[ask.field]]))
+    if (depths && details.tubeDepthCm != null) kept.tubeDepthCm = details.tubeDepthCm
     const next = addAirwayDevice(entries, {
       id: clinicalRecordId("airway", at), device: request.device, details: kept, insertedAt: at, instruments: how,
       ...(eventId ? { sourceEventId: eventId } : {}),
@@ -151,6 +154,19 @@ export function AirwaySmartPanel({
           </View>
         </View>
       ))}
+
+      {depths ? (
+        <View>
+          {label(tc("asmDepth"))}
+          <View style={row}>{depths.values.map(value => (
+            // Optional: nothing is chosen until it is tapped, and a second tap clears it.
+            <TouchableOpacity key={value} testID={`airway-smart-depth-${value}`} accessibilityState={{ selected: details.tubeDepthCm === value }} style={pill(details.tubeDepthCm === value)}
+              onPress={() => setDetails(prev => ({ ...prev, tubeDepthCm: prev.tubeDepthCm === value ? undefined : value }))}>
+              <Text style={pillText(details.tubeDepthCm === value)}>{value}{depths.suggested === value ? `  ${tc("asmSuggested")}` : ""}</Text>
+            </TouchableOpacity>
+          ))}</View>
+        </View>
+      ) : null}
 
       {airwayAsksHow(request.device) ? (
         <View>

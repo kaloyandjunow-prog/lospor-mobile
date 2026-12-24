@@ -1,3 +1,4 @@
+import { mallampatiRequired } from "@lospor/core/clinical-validation"
 import { premedicationEntries } from "@lospor/core/premedication"
 import type { PreopFormData, PreopFormInput, PreopSection } from "@/lib/preop-form-schema"
 import type { ClinicalStringKey } from "@/i18n/clinical-strings"
@@ -145,9 +146,9 @@ export function buildPreopSectionItems(
           : examRequired ? text.vitalsRequired : text.vitalsOptional
         break
       case "airway":
-        required = true
+        required = mallampatiRequired(values as Record<string, unknown>)
         done = values.mallampati != null || !!values.airwayUnobtainable
-        summary = values.mallampati != null ? `Mallampati ${values.mallampati}` : text.mallampatiRequired
+        summary = values.mallampati != null ? `Mallampati ${values.mallampati}` : required ? text.mallampatiRequired : ""
         break
       case "labs":
         done = (values.labResults?.length ?? 0) > 0

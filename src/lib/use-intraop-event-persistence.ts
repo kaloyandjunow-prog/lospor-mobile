@@ -1,8 +1,9 @@
+import { followAutoFilledCopies } from "@lospor/core/intraop-vitals"
 import { caseClockOf } from "@/lib/case-clock"
 import { editDoseInCell } from "@/lib/dose-change-in-cell"
 import * as Haptics from "expo-haptics"
 import { serverNow } from "@/lib/server-clock"
-import { useEffect, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
+import { useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
 
 import type { TimetableData } from "@/components/IntraopTimetable"
 import { autosaveManager, onEventRefused } from "@/lib/autosave-manager"
@@ -57,6 +58,9 @@ type UseIntraopEventPersistenceArgs = {
   watchingRef?: MutableRefObject<boolean>
 }
 
+/** Runs just before a delete is undone: the entries coming back and their new ids; returns them as they should be saved. */
+export type BeforeRestore = (restored: LogEvent[], newIds: ReadonlyMap<string, string>) => LogEvent[]
+
 export function useIntraopEventPersistence({
   caseId,
   entryTs,
@@ -82,6 +86,7 @@ export function useIntraopEventPersistence({
   const [undoEv, setUndoEv] = useState<LogEvent | null>(null)
   // What a clinician's last delete took off the chart, for its Undo (9.14.2).
   const [removedEvents, setRemovedEvents] = useState<LogEvent[] | null>(null)
+  const beforeRestoreRef = useRef<BeforeRestore | null>(null)
 
   // The server refused an entry by a timeline rule (10.9.0): the clinician is told why in a dialog, and the entry leaves the
   // chart, as on the web. A refusal for another reason stays in the refused list above the chart.
@@ -257,6 +262,8 @@ export function useIntraopEventPersistence({
     // step can edit right after a save, before the screen re-renders, and a
     // diff against the rendered log re-sent the entry just saved.
     const previousLog = logRef.current
+    // Readings copied from one that is removed or corrected follow it (10.18.0).
+    edited = followAutoFilledCopies(previousLog, edited) as LogEvent[]
     // ROSC or Death added or moved in an edit spreads the doses tapped during that arrest (10.2.0).
     const respace = arrestEndRespace(previousLog as never, edited as never)
     if (respace.update.length) edited = applyIntraopEventOps(edited as never, respace) as LogEvent[]
@@ -347,16 +354,25 @@ export function useIntraopEventPersistence({
 
   // A clinician's delete offers Undo, as an add does (9.14.2). Internal
   // removals -- an add's own Undo, Resume, End case -- go through removeEvent.
-  async function deleteEvent(event: LogEvent) {
+  // `beforeRestore` puts back what else went with the entry (an airway device), told the new ids first.
+  async function deleteEvent(event: LogEvent, beforeRestore?: BeforeRestore) {
     const { kept, removed } = removalOf(logRef.current, event)
     if (!(await syncLog(kept))) return
     setUndoEv(null)
+    beforeRestoreRef.current = beforeRestore ?? null
     setRemovedEvents(removed)
   }
 
   async function undoRemoval() {
     if (!removedEvents) return
-    const back = restoreRemoved(logRef.current, removedEvents, uid)
+    let back = restoreRemoved(logRef.current, removedEvents, uid)
+    const beforeRestore = beforeRestoreRef.current
+    beforeRestoreRef.current = null
+    if (beforeRestore) {
+      const restored = back.slice(-removedEvents.length)
+      const newIds = new Map(removedEvents.map((event, index) => [event.id, restored[index]!.id]))
+      back = [...back.slice(0, -removedEvents.length), ...beforeRestore(restored, newIds)]
+    }
     setRemovedEvents(null)
     await syncLog(back)
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
