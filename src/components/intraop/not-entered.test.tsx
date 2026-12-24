@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest"
 vi.mock("@/lib/haptic", () => ({ hapticTick: vi.fn(), hapticKey: vi.fn() }))
 vi.mock("expo-haptics", () => ({}))
 
-import { quickPick, type QuickPickKind } from "@/lib/intraop-quick-pick"
+import { quickPick, type QuickPick } from "@/lib/intraop-quick-pick"
 import type { DrugEntryDraft } from "@/lib/use-drug-entry"
 import { DoseSelector } from "./DoseSelector"
 import { DrugSheet } from "./DrugSheet"
@@ -45,12 +45,12 @@ function Fluid() {
     flEntryMode="VOLUME" setFlEntryMode={none} flRate={rate} setFlRate={setRate} onConfirm={none} quickVolumes={{ [FLUIDS[0].name]: [250, 500] }} />
 }
 
-async function open(kind: QuickPickKind, name: string, sheet: React.ReactElement, notEntered?: string) {
-  quickPick.set({ kind, name, ...(notEntered ? { notEntered } : {}) })
+async function open(kind: QuickPick["kind"], name: string, sheet: React.ReactElement, notEntered?: string, typed: Partial<QuickPick> = {}) {
+  quickPick.set({ kind, name, ...(notEntered ? { notEntered } : {}), ...typed })
   const tree = renderWithPreferences(sheet)
   await act(async () => {})
   const selector = () => tree.root.findByType(DoseSelector).props
-  const says = () => JSON.stringify(tree.toJSON()).includes(TEXT)
+  const says = (text = TEXT) => JSON.stringify(tree.toJSON()).includes(text)
   return { selector, says }
 }
 
@@ -64,6 +64,25 @@ describe("a sheet opened from an entry the search refused", () => {
     act(() => { selector().onValueChange("5") })
     expect(selector().value).toBe("5")
     expect(says()).toBe(false)
+  })
+
+  it.each([
+    ["drug", <Drug key="d" />, "mcg", "mg"],
+    ["infusion", <Infusion key="i" />, "mcg/kg/min", "mg/kg/hr"],
+  ] as const)("%s: an amount in another unit than the sheet's is named, not replaced by the suggested one", async (kind, sheet, typed, own) => {
+    const { selector, says } = await open(kind, "Propofol", sheet, undefined, { amount: 5, unit: typed, route: "IV" })
+    expect(selector().value).toBe("")
+    expect(says(`5 ${typed} was not entered. This sheet uses ${own}.`)).toBe(true)
+    act(() => { selector().onValueChange("5") })
+    expect(says("was not entered")).toBe(false)
+  })
+
+  it("fills the infusion box when the units differ only in writing, and in mL/hr when that was typed", async () => {
+    const written = await open("infusion", "Propofol", <Infusion />, undefined, { amount: 5, unit: "mg/kg/h", route: "IV" })
+    expect(written.selector().value).toBe("5")
+    const pump = await open("infusion", "Propofol", <Infusion />, undefined, { amount: 8, unit: "mL/hr", entryUnit: "mL/hr", route: "IV" })
+    expect(pump.selector().value).toBe("8")
+    expect(pump.says("was not entered")).toBe(false)
   })
 
   it.each(sheets)("%s: an ordinary pick keeps its suggested value and says nothing", async (kind, name, sheet) => {

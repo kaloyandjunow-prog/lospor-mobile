@@ -54,12 +54,13 @@ describe("a ready-made entry from the row panel's search", () => {
     expect(dose).toBe("7")
   })
 
-  it("keeps the sheet's own value when the unit shown is not the entry's", async () => {
+  it("leaves the box empty and says so when the unit shown is not the entry's", async () => {
     const { quickPick } = await import("@/lib/intraop-quick-pick")
     quickPick.set({ kind: "drug", name: "Testacaine", amount: 7, unit: "mcg", route: "IV" })
     let dose = "unset"
-    render(<Harness onDose={value => { dose = value }} />)
+    const tree = render(<Harness onDose={value => { dose = value }} />)
     await act(async () => {})
-    expect(dose).not.toBe("7")
+    expect(dose).toBe("")
+    expect(tree.root.findAllByProps({ testID: "dose-not-entered" })[0]!.props.children).toBe("7 mcg was not entered. This sheet uses mg.")
   })
 })

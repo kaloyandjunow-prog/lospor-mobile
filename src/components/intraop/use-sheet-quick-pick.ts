@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react"
+import { notEnteredText, otherUnitReason } from "@lospor/core/dose-entry"
 import { usePendingQuickPick, type QuickPick } from "@/lib/intraop-quick-pick"
+import { usePreferences } from "@/lib/preferences-context"
 
 /**
  * The sheets' side of the row panel's search (new layout). The item is chosen through the sheet's own select, exactly as
  * a tap in its list; a ready-made entry ("nor 8") then moves to its route and fills the box once the sheet shows that
- * route's unit. When the unit shown differs (a child's dose band, say), the box keeps the sheet's own value.
+ * route's unit. When the unit shown differs (a child's dose band, say), the box is left
+ * empty and the sheet says what was not entered: its own suggested dose would be taken for the one typed.
  */
-const sameUnit = (a?: string, b?: string) => !!a && !!b && a.toLowerCase().replace(/\s+/g, "") === b.toLowerCase().replace(/\s+/g, "")
+const unitKey = (unit: string) => unit.toLowerCase().replace(/\s+/g, "").replace(/^(µg|μg|ug)/, "mcg").replace(/\/(h|hour)$/, "/hr")
+const sameUnit = (a?: string, b?: string) => !!a && !!b && unitKey(a) === unitKey(b)
 
 /**
  * What the sheet says when the amount typed in the search was refused ("1000000000 was not entered..."), for as long as
@@ -16,7 +20,7 @@ function useNotEntered(picked: string | undefined, value: string) {
   const [said, setSaid] = useState<{ name: string; text: string } | null>(null)
   // Left the item: chosen again from the list, it is an ordinary choice. Before the pick is applied, not after it.
   useEffect(() => { if (!picked) setSaid(null) }, [picked])
-  const say = (pick: QuickPick) => setSaid(pick.notEntered ? { name: pick.name, text: pick.notEntered } : null)
+  const say = (pick: QuickPick, text = pick.notEntered) => setSaid(text ? { name: pick.name, text } : null)
   return { say, text: said && said.name === picked && !(Number(value) > 0) ? said.text : undefined }
 }
 
@@ -28,7 +32,9 @@ function useFollowUp(pending: { current: (QuickPick & { routeAsked?: boolean }) 
   changeRoute: (route: string) => void
   setValue: (value: string) => void
   setConcentration?: (value: string | undefined) => void
+  say: (pick: QuickPick, text?: string) => void
 }) {
+  const { language } = usePreferences()
   useEffect(() => {
     const pick = pending.current
     if (!pick || input.picked !== pick.name) return
@@ -41,7 +47,12 @@ function useFollowUp(pending: { current: (QuickPick & { routeAsked?: boolean }) 
     // Not the suggested dose in place of the one refused: it would be taken for it.
     if (pick.notEntered) input.setValue("")
     if (pick.concentration) input.setConcentration?.(pick.concentration)
-    if (pick.amount != null && sameUnit(input.unitFor(pick), pick.entryUnit ?? pick.unit)) input.setValue(String(pick.amount))
+    if (pick.amount == null) return
+    const unit = input.unitFor(pick)
+    const typedUnit = pick.entryUnit ?? pick.unit
+    if (sameUnit(unit, typedUnit)) { input.setValue(String(pick.amount)); return }
+    input.setValue("")
+    input.say(pick, notEnteredText({ typed: `${pick.amount} ${typedUnit ?? ""}`, reason: otherUnitReason({ unit, locale: language }), locale: language }))
   })
 }
 
@@ -68,7 +79,7 @@ export function useDrugQuickPick(input: {
     else input.selectCanonical(pick.name)
   })
   const { unit } = input
-  useFollowUp(pending, { picked: input.picked, route: input.route, unitFor: () => unit, changeRoute: input.changeRoute, setValue: input.setDose, setConcentration: input.setConcentration })
+  useFollowUp(pending, { picked: input.picked, route: input.route, unitFor: () => unit, changeRoute: input.changeRoute, setValue: input.setDose, setConcentration: input.setConcentration, say: notEntered.say })
   return notEntered.text
 }
 
@@ -103,7 +114,7 @@ export function useInfusionQuickPick(input: {
   const { visible, unit } = input
   useEffect(() => { if (!visible) setEntryUnit(undefined) }, [visible])
   // The pump rate is the box's unit when asked for, whatever the drug's own unit is.
-  useFollowUp(pending, { picked: input.picked, route: input.route, unitFor: pick => pick.entryUnit ?? unit, changeRoute: input.changeRoute, setValue: input.setRate, setConcentration: input.setConcentration })
+  useFollowUp(pending, { picked: input.picked, route: input.route, unitFor: pick => pick.entryUnit ?? unit, changeRoute: input.changeRoute, setValue: input.setRate, setConcentration: input.setConcentration, say: notEntered.say })
   return { entryUnit, notEntered: notEntered.text }
 }
 
