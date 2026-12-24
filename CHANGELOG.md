@@ -1,5 +1,28 @@
 # Changelog - LOSPOR Mobile
 
+## [10.17.2] - 2026-12-24
+
+Released with Core 10.17.2, API 10.17.2 and Web 10.17.2.
+
+### Fixed
+
+- **Scanning a patient's questionnaire never takes back a recorded Yes.** A patient's No cleared an allergy, or any other
+  Yes, that staff had already recorded. The recorded answer now stays, and the scan names what it kept.
+- **A patient's "I don't know" no longer blocks the scanned questionnaire** (Core 10.17.2).
+- **Signing out an idle tablet works after sleep and after reopening the app.** The touch that wakes a tablet signs the
+  last person out once the idle time has passed, and opening the app again does not start the time again.
+- **A case started from a Time tab left open over midnight** gets the current day and time, not yesterday's.
+- **A laboratory value confirmed in our unit is no longer marked as unconverted** (Core 10.17.2).
+- The backdrops of the unit and hours wheels follow the light theme.
+- Centring a field above the keyboard no longer reports an error when its timer fires after the page has closed.
+
+### Dependencies
+
+- domutils, css-what and css-select held at fixed versions (six domutils advisories, high; css-what, moderate) and
+  postcss-selector-parser 6.1.6. They come with react-native-svg's CSS support, which LOSPOR does not use.
+  `npm audit --omit=dev` finds nothing.
+- Expo 58.1.5, expo-router 58.1.2 and the Expo packages it expects; typescript-eslint 8.77.
+
 ## [10.17.1] - 2026-12-19
 
 Released with Web 10.17.1. Core and API stay 10.17.0.

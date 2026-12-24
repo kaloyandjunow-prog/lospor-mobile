@@ -4,12 +4,12 @@ import {
   splitPatientQuestionnaireQr,
   type PatientQuestionnaireFill,
 } from "@lospor/core/patient-questionnaire"
-import type { PreopAnswerInput } from "@lospor/core/preop-assessment"
+import { PREOP_LEGACY_FIELD_BY_QUESTION, type PreopAnswerInput } from "@lospor/core/preop-assessment"
 
 /**
  * The patient questionnaire scan (10.17.0): the answer code a patient's phone shows, read into the preoperative form.
- * Every answer in the code is written; the doctor checks the rows after. Height and weight are taken only where the
- * form has none: the form's own come from the hospital record.
+ * Every answer in the code is written, except a No to something recorded as Yes; the doctor checks the rows after.
+ * Height and weight are taken only where the form has none: the form's own come from the hospital record.
  */
 export type QuestionnaireRead =
   | { ok: true; fill: PatientQuestionnaireFill }
@@ -52,18 +52,32 @@ function addTags<T extends Tag>(current: unknown, added: T[], isSame: (a: T, b: 
   return changed ? list : null
 }
 
-/** Writes a scan into the form; says how many answers it wrote. */
-export function applyQuestionnaireFill(fill: PatientQuestionnaireFill, form: Form, language: string): number {
+/** Baseline question behind each form field. */
+const QUESTION_OF_FIELD = new Map(Object.entries(PREOP_LEGACY_FIELD_BY_QUESTION).map(([stableKey, field]) => [field, stableKey]))
+
+/**
+ * Writes a scan into the form; says how many answers it wrote, and which recorded Yes the patient answered No to.
+ * Those stay Yes: a recorded allergy, with its allergens, is never taken back by a scan. The doctor asks and decides.
+ */
+export function applyQuestionnaireFill(fill: PatientQuestionnaireFill, form: Form, language: string): { written: number; kept: string[] } {
   const dirty = { shouldDirty: true }
+  const kept: string[] = []
   let written = 0
-  for (const [field, value] of Object.entries(fill.fields)) { form.setValue(field, value, dirty); written++ }
+  for (const [field, value] of Object.entries(fill.fields)) {
+    if (!value && form.getValues(field) === true) { kept.push(QUESTION_OF_FIELD.get(field) ?? field); continue }
+    form.setValue(field, value, dirty)
+    written++
+  }
 
   if (fill.answers.length) {
     const byKey = new Map<string, PreopAnswerInput>()
     for (const answer of (form.getValues("preopAnswers") as PreopAnswerInput[] | undefined) ?? []) byKey.set(answer.stableKey, answer)
-    for (const answer of fill.answers) byKey.set(answer.stableKey, answer)
+    for (const answer of fill.answers) {
+      if (answer.state !== "YES" && byKey.get(answer.stableKey)?.state === "YES") { kept.push(answer.stableKey); continue }
+      byKey.set(answer.stableKey, answer)
+      written++
+    }
     form.setValue("preopAnswers", [...byKey.values()], dirty)
-    written += fill.answers.length
   }
 
   const bg = language.toLowerCase().startsWith("bg")
@@ -85,5 +99,5 @@ export function applyQuestionnaireFill(fill: PatientQuestionnaireFill, form: For
 
   if (fill.heightCm != null && form.getValues("heightCm") == null) { form.setValue("heightCm", Math.round(fill.heightCm), dirty); written++ }
   if (fill.weightKg != null && form.getValues("weightKg") == null) { form.setValue("weightKg", Math.round(fill.weightKg * 10) / 10, dirty); written++ }
-  return written
+  return { written, kept }
 }

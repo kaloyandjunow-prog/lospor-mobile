@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { tabletIdleExpired } from "./tablet-idle"
+import { tabletIdleExpired } from "./tablet-activity"
 
 describe("tablet idle sign-out", () => {
   it("signs out only once the hospital's idle time has passed", () => {

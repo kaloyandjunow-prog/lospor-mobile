@@ -16,6 +16,8 @@ type Props = {
   form: Form
   tc: (key: ClinicalStringKey) => string
   language: string
+  /** The profile's questions, to name the ones whose recorded Yes was kept. */
+  questions?: readonly { stableKey: string; labelEn: string; labelBg: string }[]
 }
 
 /**
@@ -23,9 +25,9 @@ type Props = {
  * form's answers at once, and what the patient gave for age, sex, height and weight is shown to check it is them.
  * The camera is the browser's, so it is offered in the PWA only.
  */
-export function QuestionnaireScan({ enabled, pediatric, form, tc, language }: Props) {
+export function QuestionnaireScan({ enabled, pediatric, form, tc, language, questions }: Props) {
   const [open, setOpen] = useState(false)
-  const [done, setDone] = useState<{ count: number; fill: PatientQuestionnaireFill } | null>(null)
+  const [done, setDone] = useState<{ count: number; kept: string[]; fill: PatientQuestionnaireFill } | null>(null)
   if (!enabled || Platform.OS !== "web") return null
   const details = done ? [
     done.fill.age != null ? formatMessage(tc("questionnaireYears"), { age: done.fill.age }) : null,
@@ -33,6 +35,15 @@ export function QuestionnaireScan({ enabled, pediatric, form, tc, language }: Pr
     done.fill.heightCm != null ? `${done.fill.heightCm} cm` : null,
     done.fill.weightKg != null ? `${done.fill.weightKg} kg` : null,
   ].filter(Boolean).join(" · ") : ""
+  const nameOf = (key: string) => {
+    const question = questions?.find(item => item.stableKey === key)
+    return question ? (language.toLowerCase().startsWith("bg") ? question.labelBg : question.labelEn) : key
+  }
+  const onRead = (fill: PatientQuestionnaireFill) => {
+    const { written, kept } = applyQuestionnaireFill(fill, form, language)
+    setDone({ count: written, kept, fill })
+    setOpen(false)
+  }
   return (
     <View style={{ marginBottom: 16 }}>
       <TouchableOpacity testID="questionnaire-scan" accessibilityRole="button" onPress={() => setOpen(true)}
@@ -48,6 +59,7 @@ export function QuestionnaireScan({ enabled, pediatric, form, tc, language }: Pr
           <View style={{ flex: 1 }}>
             <Text style={{ color: colors.success, fontSize: 14, fontWeight: "800" }}>{formatMessage(tc("questionnaireScanned"), { count: done.count })}</Text>
             {details ? <Text style={{ color: colors.textPrimary, fontSize: 13, marginTop: 2 }}>{formatMessage(tc("questionnairePatient"), { details })}</Text> : null}
+            {done.kept.length > 0 ? <Text testID="questionnaire-kept" style={{ color: colors.warning, fontSize: 14, lineHeight: 20, fontWeight: "700", marginTop: 6 }}>{formatMessage(tc("questionnaireKept"), { questions: done.kept.map(nameOf).join("; ") })}</Text> : null}
           </View>
           <TouchableOpacity accessibilityLabel={tc("calmClose")} onPress={() => setDone(null)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
             <Text style={{ color: colors.textMuted, fontSize: 20 }}>✕</Text>
@@ -55,8 +67,7 @@ export function QuestionnaireScan({ enabled, pediatric, form, tc, language }: Pr
         </View>
       ) : null}
       {open ? (
-        <ScanCamera pediatric={pediatric} tc={tc} onClose={() => setOpen(false)}
-          onRead={fill => { setDone({ count: applyQuestionnaireFill(fill, form, language), fill }); setOpen(false) }} />
+        <ScanCamera pediatric={pediatric} tc={tc} onClose={() => setOpen(false)} onRead={onRead} />
       ) : null}
     </View>
   )
