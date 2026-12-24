@@ -81,10 +81,10 @@ const typedUnit = (text: string) => { const head = text.toLowerCase().split("/")
 
 /**
  * A name found, followed by something that is meant as a number and is not one ("fent -5", "fent 1e5", "fent 10o"): the
- * name, to show it with "numbers only" and no amount. Never read as the digits in it. Null when nothing is wrong, and for
+ * name, to show it with "numbers only" and no amount, and what was typed for the number. Never read as the digits in it. Null when nothing is wrong, and for
  * a name that has digits of its own (D5W).
  */
-export function mistypedAmount(query: string, entries: readonly MasterEntry[]): string | null {
+export function mistypedAmount(query: string, entries: readonly MasterEntry[]): { name: string; typed: string } | null {
   const finds = (text: string) => masterSearch(text, entries, 1).length > 0
   const parts = /^(\D*?\p{L}\D*?)\s*([-+.,]*\d.*)$/u.exec(query.trim())
   if (!parts || finds(query)) return null
@@ -94,7 +94,12 @@ export function mistypedAmount(query: string, entries: readonly MasterEntry[]): 
   if (parsed && parsed.text !== name && !/[-+.,]$/.test(parsed.text) && finds(parsed.text)) return null
   const proper = /^\d+(?:[.,]\d*)?(\s*)([^\d\s.,+-]*)$/u.exec(number)
   if (proper && (proper[1] || typedUnit(proper[2]))) return null
-  return finds(name) ? name : null
+  return finds(name) ? { name, typed: number } : null
+}
+
+/** The number of a proper entry as it was typed ("1000000000", not 1e9). */
+export function typedAmount(query: string): string {
+  return /(\d+(?:[.,]\d+)?)\D*$/.exec(query.trim())?.[1] ?? ""
 }
 
 /** The unit in which this amount is more than a box takes, when that is why the medicine offers none; else null. */

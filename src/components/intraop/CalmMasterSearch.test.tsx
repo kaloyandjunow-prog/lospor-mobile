@@ -7,7 +7,7 @@ vi.mock("@/theme/colors", () => ({ useShade: () => (hex: string) => hex }))
 import { mistypedAmount } from "@/lib/intraop-master-search"
 import { quickPickCatalog, type QuickPickCatalog } from "@/lib/intraop-quick-pick"
 import { render } from "@/test/render"
-import { CalmMasterSearch, masterEntries } from "./CalmMasterSearch"
+import { CalmMasterSearch, masterEntries, quickPickOf, type MasterRow } from "./CalmMasterSearch"
 
 const catalog = {
   drugCats: [{ cat: "Opioids", color: "#3b82f6", drugs: [{ name: "Fentanyl", unit: "mcg" }, { name: "Vitamin B12", unit: "mcg" }] }],
@@ -22,6 +22,14 @@ function search(query: string) {
   const ids = Array.from(new Set(tree.root.findAll(node => typeof node.props.testID === "string").map(node => node.props.testID as string)))
   const text = (id: string) => tree.root.findAllByProps({ testID: id })[0]?.props.children as string | undefined
   return { ids, text, doses: ids.filter(id => id.startsWith("calm-master-dose-")) }
+}
+
+function pickOf(query: string, testID: string) {
+  quickPickCatalog.set(catalog)
+  const onPick = vi.fn<(row: MasterRow) => void>()
+  const tree = render(<CalmMasterSearch query={query} onQueryChange={() => {}} jetOn={false} onPick={onPick} />)
+  tree.root.findAllByProps({ testID }).find(node => node.props.onPress)!.props.onPress()
+  return quickPickOf(onPick.mock.calls[0]![0])
 }
 
 describe("a number the quick-add search does not take", () => {
@@ -39,6 +47,13 @@ describe("a number the quick-add search does not take", () => {
     for (const query of ["fent", "fent 50", "fent 50mcg", "fent 50 m", "fent 0.", "fent 0,5", "fent 50мкг", "D5W", "d5w 500", "vitamin b12", "vitamin b12 100", "saline 500 ml", "nothing 1e5"]) {
       expect(mistypedAmount(query, entries), query).toBeNull()
     }
+  })
+
+  it("hands the sheet what was typed and why it was not entered, and nothing for a proper amount", () => {
+    expect(pickOf("fent 1e5", "calm-master-hit-drug-Fentanyl")).toMatchObject({ name: "Fentanyl", notEntered: "1e5 was not entered. Numbers only." })
+    expect(pickOf("fent 1000000000", "calm-master-hit-drug-Fentanyl")?.notEntered).toBe("1000000000 was not entered. The most that can be entered is 100000 mcg. Check the dose and the unit.")
+    expect(pickOf("fent 1000000000", "calm-master-hit-drug-Fentanyl")?.amount).toBeUndefined()
+    expect(pickOf("fent 50", "calm-master-hit-drug-Fentanyl")).not.toHaveProperty("notEntered")
   })
 
   it("keeps a drug or fluid whose amount is too high, and says the most that can be entered", () => {

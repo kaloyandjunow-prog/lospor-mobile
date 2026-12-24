@@ -1,12 +1,12 @@
 import { useMemo, useSyncExternalStore } from "react"
 import { Text, TextInput, TouchableOpacity, View } from "react-native"
 import { complicationDisplayLabel } from "@lospor/core/clinical-display"
-import { doseEntryRefusal } from "@lospor/core/dose-entry"
+import { doseEntryRefusal, notEnteredText } from "@lospor/core/dose-entry"
 import { administrationRouteLabel, normalizeAdministrationRoute } from "@lospor/core/clinical-rule-vocabulary"
 import { canonicalComplicationLabel, complicationGroupsBeyond } from "@lospor/core/complications"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import type { CalmAddAction } from "@/lib/intraop-calm"
-import { amountProposals, masterSearch, mistypedAmount, overLimitUnit, parseAmountQuery, settingProposals, type MasterEntry, type MasterHit, type Proposal, type ProposalSource } from "@/lib/intraop-master-search"
+import { amountProposals, masterSearch, mistypedAmount, overLimitUnit, parseAmountQuery, settingProposals, typedAmount, type MasterEntry, type MasterHit, type Proposal, type ProposalSource } from "@/lib/intraop-master-search"
 import { quickPickCatalog, type QuickPick, type QuickPickCatalog } from "@/lib/intraop-quick-pick"
 import { usePreferences, type ClinicalStringKey } from "@/lib/preferences-context"
 import { useShade } from "@/theme/colors"
@@ -65,7 +65,10 @@ export function masterEntries(catalog: QuickPickCatalog, language: string, tc: (
 }
 
 /** A result row: an item, or an item with the amount typed after it, ready for its sheet. */
-export type MasterRow = { hit: MasterHit; proposal?: Proposal }
+export type MasterRow = { hit: MasterHit; proposal?: Proposal; /** The amount typed was refused: what its sheet says. */ notEntered?: string }
+
+/** The rows whose sheets have a box for a dose, a rate or a volume. */
+const hasDoseBox = (hit: MasterHit) => hit.kind === "drug" || hit.kind === "infusion" || hit.kind === "fluid"
 
 /** What the library gives a found medicine or fluid: its unit, routes and rules. */
 function sourceOf(hit: MasterHit, catalog: QuickPickCatalog): ProposalSource {
@@ -100,13 +103,14 @@ export function proposalRows(query: string, entries: readonly MasterEntry[], cat
 }
 
 /** What the row panel hands to the sheet for a row. */
-export function quickPickOf({ hit, proposal }: MasterRow): QuickPick | null {
+export function quickPickOf({ hit, proposal, notEntered }: MasterRow): QuickPick | null {
   if (hit.kind === "action") {
     const kind = hit.action === "gas" || hit.action === "jet" || hit.action === "shock" ? hit.action : null
     return kind && proposal ? { kind, name: hit.name, amount: proposal.amount, unit: proposal.unit, field: proposal.field } : null
   }
   return {
     kind: hit.kind, name: hit.name, searchOnly: hit.searchOnly, complication: hit.complication,
+    ...(notEntered ? { notEntered } : {}),
     ...(proposal ? { amount: proposal.amount, unit: proposal.unit, route: proposal.route, concentration: proposal.concentration, entryUnit: proposal.entryUnit } : {}),
   }
 }
@@ -129,19 +133,25 @@ export function CalmMasterSearch({ query, onQueryChange, jetOn, onPick }: {
   // A number typed after a name makes ready-made entries first; the plain results for the name follow.
   const { rows, mistyped } = useMemo<{ rows: Array<MasterRow & { refusal?: string }>; mistyped: boolean }>(() => {
     // A slip of the finger in the number: the name is found, and no amount is guessed from the digits.
-    const name = mistypedAmount(query, entries)
-    if (name) return { rows: masterSearch(name, entries).map(hit => ({ hit })), mistyped: true }
+    const slip = mistypedAmount(query, entries)
+    if (slip) {
+      const notEntered = notEnteredText({ typed: slip.typed, reason: doseEntryRefusal({ text: "-", locale: language })!.text, locale: language })
+      return { rows: masterSearch(slip.name, entries).map(hit => ({ hit, ...(hasDoseBox(hit) ? { notEntered } : {}) })), mistyped: true }
+    }
     const parsed = parseAmountQuery(query)
     const proposals = proposalRows(query, entries, catalog)
     // An entry outside the usual range goes below the others, still offered.
     const ordered = [...proposals.filter(row => !row.proposal?.outOfRange), ...proposals.filter(row => row.proposal?.outOfRange)]
     // More than a box takes: the item stays, and says why no amount comes with it.
     const refusalOf = (hit: MasterHit) => {
-      if (!parsed || (hit.kind !== "drug" && hit.kind !== "infusion" && hit.kind !== "fluid") || proposals.some(row => row.hit.kind === hit.kind && row.hit.name === hit.name)) return undefined
+      if (!parsed || !hasDoseBox(hit) || proposals.some(row => row.hit.kind === hit.kind && row.hit.name === hit.name)) return undefined
       const unit = overLimitUnit(sourceOf(hit, catalog), parsed.amount)
-      return unit == null ? undefined : doseEntryRefusal({ text: String(parsed.amount), unit, locale: language })?.text
+      return unit == null ? undefined : doseEntryRefusal({ text: typedAmount(query), unit, locale: language })?.text
     }
-    return { rows: [...ordered, ...masterSearch(parsed?.text ?? query, entries).map(hit => ({ hit, refusal: refusalOf(hit) }))].slice(0, 24), mistyped: false }
+    return { rows: [...ordered, ...masterSearch(parsed?.text ?? query, entries).map(hit => {
+      const refusal = refusalOf(hit)
+      return { hit, refusal, ...(refusal ? { notEntered: notEnteredText({ typed: typedAmount(query), reason: refusal, locale: language }) } : {}) }
+    })].slice(0, 24), mistyped: false }
   }, [query, entries, catalog, language])
   const route = (value?: string) => {
     const code = value ? normalizeAdministrationRoute(value) : null
@@ -163,11 +173,11 @@ export function CalmMasterSearch({ query, onQueryChange, jetOn, onPick }: {
       {query.trim() ? (
         <View testID="calm-master-results" style={{ marginTop: 8, borderWidth: 1, borderColor: shade("#262d3a"), borderRadius: 12, overflow: "hidden", backgroundColor: shade("#171c26") }}>
           {mistyped ? <Text testID="calm-master-numbers-only" accessibilityRole="alert" style={{ color: shade("#fbbf24"), fontSize: 13, fontWeight: "700", paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }}>{doseEntryRefusal({ text: "-", locale: language })?.text}</Text> : null}
-          {rows.length === 0 ? <Text testID="calm-master-none" style={{ color: shade("#94a3b8"), padding: 14 }}>{tc("calmSearchNone")}</Text> : rows.map(({ hit, proposal, refusal }) => (
+          {rows.length === 0 ? <Text testID="calm-master-none" style={{ color: shade("#94a3b8"), padding: 14 }}>{tc("calmSearchNone")}</Text> : rows.map(({ hit, proposal, refusal, notEntered }) => (
             <TouchableOpacity
               key={`${hit.kind}:${hit.complication ? "c" : ""}:${hit.searchOnly ? "s" : ""}:${hit.name}:${proposal ? `${proposal.amount}|${proposal.unit}|${proposal.concentration}|${proposal.route}` : ""}`}
               testID={proposal ? `calm-master-dose-${hit.kind}-${hit.name}-${proposal.concentration ?? `${proposal.amount} ${proposal.unit}`}` : `calm-master-hit-${hit.kind}-${hit.name}`}
-              onPress={() => onPick({ hit, proposal })}
+              onPress={() => onPick({ hit, proposal, notEntered })}
               style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: shade("#262d3a") }}
             >
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: shade(hit.color) }} />

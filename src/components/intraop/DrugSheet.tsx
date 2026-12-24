@@ -329,7 +329,7 @@ export function DrugSheet({
     })
   }
 
-  useDrugQuickPick({ visible, searchOnly: searchOnlyDrugs, selectSearchOnly, selectCanonical, picked: drugPick?.name, route: activeRoute, unit: activeUnit, changeRoute, setDose: setDrugDose, setConcentration: setDrugConcentration }) // the row panel's search
+  const notEntered = useDrugQuickPick({ visible, searchOnly: searchOnlyDrugs, selectSearchOnly, selectCanonical, picked: drugPick?.name, route: activeRoute, unit: activeUnit, changeRoute, dose: drugDose, setDose: setDrugDose, setConcentration: setDrugConcentration }) // the row panel's search
   function selectCanonical(canonical: string) {
     const found = byName.get(canonical)
     if (!found) return
@@ -392,6 +392,7 @@ export function DrugSheet({
   const blocked = doseConfirmProblem({ dose: drugDose, unitMissing: !activeUnit, strengthMissing: !!activeConcentrations?.length && !drugConcentration, formulationMissing: !!activeFormulations?.length && !drugFormulation })
   const confirmDisabled = !!blocked || (!searchOnlySelection && pediatricMode && !structuredPediatricSurface && pediatricProfilesForDrug.length > 1 && !selectedPediatricProfile)
   const footer = drugPick ? (<View>
+    {notEntered ? <Text testID="dose-not-entered" accessibilityRole="alert" style={{ color: shade("#fbbf24"), fontSize: 13, lineHeight: 18, fontWeight: "700", marginBottom: 8 }}>{notEntered}</Text> : null}
     {doseNotice ? <Text testID="dose-range-notice" accessibilityRole="alert" style={{ color: shade("#fbbf24"), fontSize: 13, lineHeight: 18, fontWeight: "700", marginBottom: 8 }}>{doseNotice}</Text> : null}
     {blocked ? <Text testID="dose-confirm-blocked" accessibilityRole="alert" style={{ color: shade("#f87171"), fontSize: 12, fontWeight: "600", marginBottom: 8 }}>{tc(blocked === "dose" ? "doseNeedsDose" : blocked === "unit" ? "doseNeedsUnit" : blocked === "strength" ? "infusionNeedsStrength" : "infusionNeedsFormulation")}</Text> : null}
     <FeedbackPressable testID="drug-sheet-confirm" accessibilityState={{ disabled: confirmDisabled }} onPress={onConfirm} disabled={confirmDisabled}

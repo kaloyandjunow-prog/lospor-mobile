@@ -194,7 +194,7 @@ export function InfusionSheet({
     customConcentration: infCustomConcentration, setConcentration: setInfConcentration, color: infDrug?.color, syringeLabel: tc("infusionSyringe") })
   const rateWeightKg = pediatricMode ? patientWeightKg : infusionEntryWeightKg({
     basis: infDrug ? infusionCalculationBasis(infDrug.name, weightBasis) : null, idealWeightKg: patientIdealWeightKg, actualWeightKg: patientWeightKg })
-  const quickEntryUnit = useInfusionQuickPick({ visible, searchOnly: searchOnlyInfusions, infusions: infDrugs, selectSearchOnly, selectInfusion, picked: infDrug?.name, route: activeRoute, unit: activeUnit, changeRoute, setRate: setInfRate, setConcentration: setInfConcentration }) // the row panel's search
+  const { entryUnit: quickEntryUnit, notEntered } = useInfusionQuickPick({ visible, searchOnly: searchOnlyInfusions, infusions: infDrugs, selectSearchOnly, selectInfusion, picked: infDrug?.name, route: activeRoute, unit: activeUnit, changeRoute, rate: infRate, setRate: setInfRate, setConcentration: setInfConcentration }) // the row panel's search
   const fields = useInfusionRateFields({ initialEntryUnit: quickEntryUnit, resetKey: `${infDrug?.name}|${activeRoute}`, name: infDrug?.name, unit: activeUnit, ...activeRange, quickValues: activeQuickValues,
     doseLimit: activeProfile?.doseLimit, concentration: infConcentration, weightKg: rateWeightKg, rate: infRate, setRate: setInfRate,
     noticeRange: prospectiveGuidanceEnabled && !searchOnlySelection && infDrug && (activeProfile || (!pediatricMode && ranges[infDrug.name])) ? { ...activeRange, unit: activeUnit } : null })
@@ -323,7 +323,7 @@ export function InfusionSheet({
                 color={infDrug.color}
                 value={infRate}
                 onValueChange={setInfRate}
-                freeTyping
+                freeTyping notice={notEntered}
                 {...activeRange}
                 valuePlaceholder={tc("dsOrTypeCustom")}
                 manualEntryOnly
@@ -349,6 +349,7 @@ export function InfusionSheet({
           <DoseSelector
             color={infDrug.color}
             {...fields.selector}
+            notice={fields.selector.notice ?? notEntered}
             valuePlaceholder={tc("dsOrTypeCustom")}
             manualEntryOnly={!prospectiveGuidanceEnabled || activeProfile?.manualEntryOnly}
             routes={activeProfile?.routes ?? routes[infDrug.name]} route={activeRoute} onRouteChange={changeRoute}

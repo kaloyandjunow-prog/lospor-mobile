@@ -181,7 +181,7 @@ export function FluidSheet({
       : "")
   }
   // Chosen in the row panel's search (new layout): picked here as a tap in this list would, with a typed volume.
-  useFluidQuickPick({ visible, fluids: fluidList, select: selectFluid, setVolume: setFlVol })
+  const notEntered = useFluidQuickPick({ visible, fluids: fluidList, select: selectFluid, picked: flFluid?.name, value: flEntryMode === "RATE" ? flRate : flVol, setVolume: setFlVol, setRate: setFlRate })
 
   function selectMode(mode: FluidEntryMode) {
     if (!prospectiveGuidanceEnabled) return
@@ -279,6 +279,7 @@ export function FluidSheet({
             step={flEntryMode === "VOLUME" ? selectedSurface?.step ?? 50 : FLUID_RATE_SLIDER.step}
             valuePlaceholder={flEntryMode === "VOLUME" ? tc("fluidVolume") : tc("rateLabel")}
             unitSuffix={flEntryMode === "VOLUME" ? "mL" : "mL/h"}
+            notice={notEntered}
             manualEntryOnly={!prospectiveGuidanceEnabled}
             routes={selectedSurface?.routes ?? routes[flFluid.name]}
             route={selectedSurface?.route ?? flRoute}

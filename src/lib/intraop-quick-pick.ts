@@ -19,6 +19,8 @@ export type QuickPick = {
   concentration?: string
   /** The infusion box's unit when it is not the drug's own: the pump rate. */
   entryUnit?: string
+  /** The amount typed was refused in the search: what to say, with the box left empty instead of a suggested dose. */
+  notEntered?: string
   /** Which setting the amount is, for the gas, jet and shock sheets. */
   field?: SettingField
 }
