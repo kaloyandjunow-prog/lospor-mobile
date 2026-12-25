@@ -11,7 +11,7 @@ vi.mock("@/lib/haptic", () => ({ hapticTick: vi.fn() }))
 const picker = (value: string | undefined, bmi: number | null) => render(
   <AsaPicker value={value} onChange={vi.fn()} emergencySurgery={false} bmi={bmi}
     suggestion={suggestASAFromTags([{ label: "COPD", code: "J44.9" }], bmi)}
-    labelSuggested="Suggested" labelSuggestedReview="review" labelEmergencySuffix="E" />,
+    labelSuggested="Suggested" labelSuggestedReview="review" labelConsiderV="consider V" labelEmergencySuffix="E" />,
 )
 
 describe("the ASA suggestion on the PWA", () => {
@@ -20,6 +20,14 @@ describe("the ASA suggestion on the PWA", () => {
     expect(queryByText(picker(undefined, null), "ХОББ")).not.toBeNull()
     language = "en"
     expect(queryByText(picker(undefined, null), "COPD")).not.toBeNull()
+  })
+
+  it("says to consider V beside a IV that may be one (10.18.0)", () => {
+    language = "en"
+    const tree = render(<AsaPicker value={undefined} onChange={vi.fn()} emergencySurgery={false} suggestion={suggestASAFromTags([], null, [{ label: "Shock", code: "R57.1" }])}
+      labelSuggested="Suggested" labelSuggestedReview="review" labelConsiderV="consider V" labelEmergencySuffix="E" />)
+    expect(JSON.stringify(tree.toJSON())).toContain("(consider V)")
+    expect(JSON.stringify(picker(undefined, null).toJSON())).not.toContain("consider V")
   })
 
   it("is gone once a class is chosen", () => {

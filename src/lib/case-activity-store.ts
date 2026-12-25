@@ -3,6 +3,7 @@ import { CASE_PRESENCE_HEARTBEAT_MS, type CasePresence } from "@lospor/core/case
 import {
   CASE_ACTIVITY_GLOW_MS,
   CASE_ACTIVITY_POLL_MS,
+  caseActivityChanged,
   caseActivityFresh,
   type CaseActivity,
   type CaseActivityAnswer,
@@ -103,8 +104,10 @@ function start(caseId: string): Store {
       // before it is on the screen. The first answer glows nothing (what was there on opening is not news), but this
       // screen may have read the case a moment before another person's change: the chart and the forms read again.
       const heard = previous ? fresh : caseActivityFresh({ ...answer, latestAt: new Date(startedAt - MISSED_AT_OPEN_MS).toISOString() }, answer)
-      if (Object.keys(heard.entries).length > 0) for (const listener of freshEntryListeners.get(caseId) ?? []) listener()
-      const parts = new Set(Object.keys(heard.fields).map(key => key.slice(0, key.indexOf("."))))
+      // The reader's own changes from another device do not glow, but they are read all the same (10.18.0).
+      const changed = caseActivityChanged(previous, answer)
+      if (changed.entries || Object.keys(heard.entries).length > 0) for (const listener of freshEntryListeners.get(caseId) ?? []) listener()
+      const parts = new Set([...changed.parts, ...Object.keys(heard.fields).map(key => key.slice(0, key.indexOf(".")))])
       for (const part of ["preop", "postop"] as const) if (parts.has(part)) for (const listener of freshFieldListeners.get(caseId) ?? []) listener(part)
       if (keys.entries.length + keys.sections.length + keys.fields.length === 0) return
       const timer = setTimeout(() => {

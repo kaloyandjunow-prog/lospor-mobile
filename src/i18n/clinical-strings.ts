@@ -200,6 +200,8 @@ export const CLINICAL_STRINGS = {
     // ── Risk ──────────────────────────────────────────────────────────────
     asaPhysicalStatus:   "ASA Physical Status",
     asaSuggested:        "Suggested: ASA",
+    asaConsiderV:        "consider V",
+    highRiskSuggested:   "This looks like high-risk surgery (open aortic, abdominal or thoracic). Switch on if so.",
     asaSuggestedReview:  "— review and confirm",
     emergencySuffix:     "Emergency surgery — ASA class will be suffixed with E",
     notesLabel:          "Notes",
@@ -1779,6 +1781,8 @@ export const CLINICAL_STRINGS = {
     // ── Risk ──────────────────────────────────────────────────────────────
     asaPhysicalStatus:   "Оценка по ASA",
     asaSuggested:        "Предложен: ASA",
+    asaConsiderV:        "обмислете V",
+    highRiskSuggested:   "Операцията изглежда високорискова (отворена аортна, коремна или гръдна). Включете, ако е така.",
     asaSuggestedReview:  "— прегледайте и потвърдете",
     emergencySuffix:     "Спешна операция — ASA класът ще бъде с наставка E",
     notesLabel:          "Бележки",

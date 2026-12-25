@@ -354,7 +354,7 @@ export default function IntraopLiveScreen() {
     endCaseOpen, endCaseAsked, endCasePreset, setEndCaseOpen, startAtOpen, setStartAtOpen, startAtInput, setStartAtInput,
     startAtDay, openStartAt,
     endCaseDecisions, setEndCaseDecisions, continuedPostopItems, caseEnded, resumeSecsLeft, startCaseNow, startCaseAt, openEndCase, finaliseCase,
-    resumeCase, resumeUnlimited, restoreEndedCase,
+    resumeCase, resumeUnlimited, restoreEndedCase, showResumedElsewhere,
     endCaseRunningItems, afterEndItems, resolveAfterEnd, setChosenEndTs, attention,
   } = useIntraopCaseLifecycle({
     startRef, setElapsedMs, setCaseInfo, setCaseStartTime, setCaseEndTime, setCaseEndNextDay, caseTimezone, save, saveTiming, patchIntraopSection,
@@ -432,7 +432,7 @@ export default function IntraopLiveScreen() {
   } = useVitalsEntry(save, syncLog, setEntryTs, entryTs, log, logRef, setLog, startRef, setTimetable, projectTimetable, roundDown5Min, id, tc("errorLabel"), etco2Unit, temperatureUnit, cvpUnit)
 
   useIntraopCaseLoader({
-    caseId: id, onEndedLoaded: restoreEndedCase,
+    caseId: id, onEndedLoaded: restoreEndedCase, onResumedElsewhere: showResumedElsewhere,
     monitoringOptions: MONITORING_OPTS,
     complicationItems: COMPLICATION_ITEMS,
     errorLabel: tc("errorLabel"),

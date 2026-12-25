@@ -21,6 +21,7 @@ export function AsaPicker({
   bmi,
   labelSuggested,
   labelSuggestedReview,
+  labelConsiderV,
   labelEmergencySuffix,
 }: {
   value?: string
@@ -30,6 +31,7 @@ export function AsaPicker({
   bmi?: number | null // the BMI reasons name the patient's own BMI
   labelSuggested: string
   labelSuggestedReview: string
+  labelConsiderV: string
   labelEmergencySuffix: string
 }) {
   const { language } = usePreferences()
@@ -39,7 +41,7 @@ export function AsaPicker({
       {suggestion && !value && (
         <View style={{ backgroundColor: withAlpha(shade("#3b82f6"), "15"), borderRadius: 12, borderWidth: 1, borderColor: withAlpha(shade("#3b82f6"), "40"), paddingHorizontal: 12, paddingVertical: 10, gap: 4 }}>
           <Text style={{ color: shade("#60a5fa"), fontSize: 13, fontWeight: "800" }}>
-            {labelSuggested} {suggestion.cls} {labelSuggestedReview}
+            {labelSuggested} {suggestion.cls}{suggestion.considerV ? ` (${labelConsiderV})` : ""} {labelSuggestedReview}
           </Text>
           {suggestion.reasonCodes.map((code) => (
             <Text key={code} style={{ color: shade("#60a5fa"), fontSize: 12, opacity: 0.85 }}>• {asaReasonLabel(code, language === "bg" ? "bg" : "en", bmi)}</Text>

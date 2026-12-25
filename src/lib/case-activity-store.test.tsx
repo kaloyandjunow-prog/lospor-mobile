@@ -56,6 +56,24 @@ describe("one case's presence and editing cues", () => {
     expect(apiFetch.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(true)
   })
 
+  it("pulls the reader's own entry from another device, and the case's end, without a glow (10.18.0)", async () => {
+    presenceAnswer = { activity: true, screens: 2, people: [] }
+    const answer = { enabled: true, you: "ivan", names: {}, sections: {}, fields: {}, latestAt: at(0), endedAt: null }
+    const own = { addedBy: "ivan", addedAt: at(4), changedBy: null, changedAt: null }
+    activityAnswers = [{ ...answer, entries: {} }, { ...answer, entries: { e1: own }, latestAt: at(4) }, { ...answer, entries: { e1: own }, latestAt: at(4), endedAt: at(8) }]
+    let tree!: ReturnType<typeof render>
+    await act(async () => { tree = render(<Reader caseId="c-own" />) })
+    await flush()
+    onFresh.mockReset()
+    for (const calls of [1, 2]) {
+      await act(async () => { await vi.advanceTimersByTimeAsync(5_000) })
+      await flush()
+      expect(onFresh).toHaveBeenCalledTimes(calls)
+    }
+    expect(latest?.glow.entries).toEqual({})
+    await act(async () => { tree.unmount() })
+  })
+
   it("has the forms read again for a colleague's change made just before the first answer, without a glow", async () => {
     presenceAnswer = { activity: true, screens: 2, people: [] }
     const changedAt = new Date(Date.now() - 2_000).toISOString()

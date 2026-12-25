@@ -1,7 +1,8 @@
 ﻿import React from "react"
 import { View, Text } from "react-native"
 import { colors, useThemeRefresh } from "@/theme/colors"
-import type { ClinicalStringKey } from "@/lib/preferences-context"
+import { usePreferences, type ClinicalStringKey } from "@/lib/preferences-context"
+import { rcriHistory } from "@lospor/core/risk"
 import { SummaryCard, Chip, ChipRow, Divider } from "./CaseDetailPrimitives"
 import {
   BODY_SYSTEM_COLORS,
@@ -14,6 +15,7 @@ import {
 
 export function MedicalHistoryCard({ preop, tc }: { preop: CaseData["preop"]; tc: (key: ClinicalStringKey) => string }) {
   useThemeRefresh()
+  const { language } = usePreferences()
   const comorbidities = preop?.comorbidities ?? []
   const currentMedicationsText = (() => {
     const raw = preop?.currentMedications
@@ -44,6 +46,9 @@ export function MedicalHistoryCard({ preop, tc }: { preop: CaseData["preop"]; tc
   if (preop?.substanceAbuse) flags.push({ label: tc("summarySubstance"), color: colors.warning })
   if (preop?.dentalProsthetics) flags.push({ label: tc("summaryDental"), color: colors.warning })
   if (preop?.looseTeeth) flags.push({ label: tc("summaryLooseTeeth"), color: colors.warning })
+
+  // An illness answered "Yes" only for the RCRI is history all the same (10.18.0).
+  for (const label of rcriHistory(preop as unknown as Record<string, unknown> | null, comorbidities, language)) flags.push({ label, color: colors.warning })
 
   const hasContent = comorbidities.length > 0 || flags.length > 0
     || !!currentMedicationsText || !!preop?.allergyDetails

@@ -27,6 +27,7 @@ import { autosaveDelayMs, isDiscreteTapChange } from "@/lib/preop-autosave-caden
 import { coldsFieldLabels, PREOP_REQUIRED_FIELD_SECTION, preopInvalidSubmitMessage, preopMissingFieldKeys } from "@/lib/preop-validation-navigation"
 import { postPreopServerCase } from "@/lib/preop-server-create"
 import { suggestASAFromTags } from "@/lib/preop-asa-suggestion"
+import { suggestHighRiskSurgery } from "@lospor/core/risk"
 import { startIntraop } from "@/lib/start-intraop"
 import { usePreopDocumentSettings } from "@/lib/preop-documents"
 import { ClinicalSwitchRow, Field, PrimaryButton, SectionHeader, StyledInput } from "@/components/ui"
@@ -222,11 +223,11 @@ export default function NewCaseScreen() {
   const [clinicalMode, sex, smoking, ageYears, heightCm, weightKg, bloodType, rhFactor,
          allergies, familyAnesthesiaProblems, airwayUnobtainable,
          labResults, aiOptIn, highRiskSurgery, emergencySurgery, comorbidities, currentMedications,
-         ageValue, ageUnit] =
+         ageValue, ageUnit, plannedDiagnoses, plannedProcedures] =
     useWatch({ control, name: ["clinicalMode", "sex", "smoking", "ageYears", "heightCm", "weightKg", "bloodType", "rhFactor",
                "allergies", "familyAnesthesiaProblems", "airwayUnobtainable",
                "labResults", "aiOptIn", "highRiskSurgery", "emergencySurgery", "comorbidities", "currentMedications",
-               "ageValue", "ageUnit"] })
+               "ageValue", "ageUnit", "diagnoses", "procedures"] })
 
   const pediatricMode = clinicalMode === "PEDIATRIC"
 
@@ -246,7 +247,7 @@ export default function NewCaseScreen() {
   // Not asked of a child under 5 (Core).
   const mallampatiNeeded = mallampatiRequired({ clinicalMode: pediatricMode ? "PEDIATRIC" : "ADULT", ageValue, ageUnit })
   const RCRI_HINT = tc("suggestionReviewHint")
-  const asaSuggestion = suggestASAFromTags(comorbidities ?? [], pediatricMode ? null : bmi) // no BMI rule for children, as on web and the server
+  const asaSuggestion = suggestASAFromTags(comorbidities ?? [], pediatricMode ? null : bmi, plannedDiagnoses ?? []) // no BMI rule for children, as on web and the server
   const ibwResolution = useMemo(() => resolveIdealBodyWeight({
     clinicalMode: pediatricMode ? "PEDIATRIC" : "ADULT",
     heightCm,
@@ -968,6 +969,9 @@ export default function NewCaseScreen() {
                 </View>
               )} />
               {preopProfile.shownField("highRiskSurgery") ? <Controller control={control} name="highRiskSurgery" render={({ field }) => <ClinicalSwitchRow label={tc("highRiskSurgery")} value={!!field.value} onValueChange={field.onChange} activeColor={colors.warning} />} /> : null}
+              {/* Said, never switched on for them (10.18.0). */}
+              {preopProfile.shownField("highRiskSurgery") && !highRiskSurgery && suggestHighRiskSurgery(plannedProcedures)
+                ? <Text testID="high-risk-hint" style={{ color: colors.primary, fontSize: 12, fontWeight: "700" }}>{tc("highRiskSuggested")}</Text> : null}
               <Controller control={control} name="emergencySurgery" render={({ field }) => (
                 <ClinicalSwitchRow label={field.value ? tc("emergencySurgery") : tc("electiveSurgery")} value={!!field.value}
                   onValueChange={(v) => { field.onChange(v); setValue("elective", !v) }} activeColor={colors.danger} />
@@ -1117,7 +1121,7 @@ export default function NewCaseScreen() {
                     emergencySurgery={!!emergencySurgery}
                     suggestion={asaSuggestion} bmi={pediatricMode ? null : bmi}
                     labelSuggested={tc("asaSuggested")}
-                    labelSuggestedReview={tc("asaSuggestedReview")}
+                    labelSuggestedReview={tc("asaSuggestedReview")} labelConsiderV={tc("asaConsiderV")}
                     labelEmergencySuffix={tc("emergencySuffix")}
                   />
                 )} />

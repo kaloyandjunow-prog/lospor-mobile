@@ -246,6 +246,16 @@ export function useIntraopCaseLifecycle({
     setResumeSecsLeft(next.resumeSecsLeft)
   }
 
+  /** Resumed on another device (10.18.0): the same as Resume here, with nothing to save. */
+  function showResumedElsewhere() {
+    const next = buildResumeCaseState()
+    setCaseEnded(false)
+    setResumeUnlimited(false)
+    caseEndedAtRef.current = next.endedAt
+    timeline.endedAtRef.current = null
+    setResumeSecsLeft(next.resumeSecsLeft)
+  }
+
   async function finaliseCase(continuedItems: string[], endTs = serverNow().toISOString()) {
     // Ending an ended case again would move its saved end to now.
     if (caseEndedAtRef.current) return
@@ -456,6 +466,7 @@ export function useIntraopCaseLifecycle({
     resumeSecsLeft,
     resumeUnlimited,
     restoreEndedCase,
+    showResumedElsewhere,
     startCaseNow,
     startCaseAt,
     openEndCase,
