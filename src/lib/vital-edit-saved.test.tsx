@@ -31,6 +31,7 @@ vi.mock("@/lib/autosave-manager", () => ({
 import type { LogEvent } from "@/lib/intraop-log-event"
 import { eventsToTimetable, roundDown5Min } from "@/lib/intraop-projection"
 import { useIntraopEventPersistence } from "./use-intraop-event-persistence"
+import { quickPick } from "./intraop-quick-pick"
 import { useVitalsEntry } from "./use-vitals-entry"
 
 const start = new Date("2026-09-27T12:00:00.000Z")
@@ -56,6 +57,43 @@ async function mount(initial: LogEvent[]) {
   await act(async () => { render(<Harness />) })
   return { logRef, got }
 }
+
+describe("a blood pressure typed in the row panel's search", () => {
+  const typed = async (initial: LogEvent[], minutes: number) => {
+    const { logRef, got } = await mount(initial)
+    quickPick.set({ kind: "vital", name: "Vitals", pressure: { systolic: 135, diastolic: 85 } })
+    await act(async () => { got.entry.openVitals("full", new Date(start.getTime() + minutes * 60_000).toISOString()) })
+    return { logRef, got }
+  }
+
+  it("is charted at once and alone: the earlier heart rate is not repeated as read now", async () => {
+    const { logRef, got } = await typed([vital("a", 0)], 10)
+    expect(got.entry.vitOpen).toBe(false)
+    const added = logRef.current.find(event => event.id !== "a")
+    expect(added).toMatchObject({ type: "vital", systolic: 135, diastolic: 85, ts: "2026-09-27T12:10:00.000Z" })
+    expect(added?.heartRate).toBeUndefined()
+  })
+
+  it("joins a reading of that cell that has no pressure", async () => {
+    const { logRef, got } = await typed([vital("a", 10, { systolic: undefined, diastolic: undefined })], 10)
+    expect(got.entry.vitOpen).toBe(false)
+    expect(logRef.current).toHaveLength(1)
+    expect(logRef.current[0]).toMatchObject({ id: "a", systolic: 135, diastolic: 85, heartRate: 80 })
+  })
+
+  it("asks in the sheet before it replaces a pressure already there", async () => {
+    const { logRef, got } = await typed([vital("a", 10)], 10)
+    expect(got.entry.vitOpen).toBe(true)
+    expect([got.entry.vSys, got.entry.vDia, got.entry.vHR]).toEqual(["135", "85", "80"])
+    expect(logRef.current[0]).toMatchObject({ systolic: 120, diastolic: 70 })
+  })
+
+  it("is taken once: the next opening is the sheet as usual", async () => {
+    const { got } = await typed([], 10)
+    await act(async () => { got.entry.openVitals("full", start.toISOString()) })
+    expect(got.entry.vitOpen).toBe(true)
+  })
+})
 
 describe("a corrected reading", () => {
   it("is sent, with the copies made from it", async () => {

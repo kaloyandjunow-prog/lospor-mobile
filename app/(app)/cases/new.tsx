@@ -28,6 +28,8 @@ import { coldsFieldLabels, PREOP_REQUIRED_FIELD_SECTION, preopInvalidSubmitMessa
 import { postPreopServerCase } from "@/lib/preop-server-create"
 import { suggestASAFromTags } from "@/lib/preop-asa-suggestion"
 import { suggestHighRiskSurgery } from "@lospor/core/risk"
+import { PreopBodySizeFields } from "@/components/preop/PreopBodySizeFields"
+import { USUAL_ADULT_AGE } from "@lospor/core/usual-values"
 import { startIntraop } from "@/lib/start-intraop"
 import { usePreopDocumentSettings } from "@/lib/preop-documents"
 import { ClinicalSwitchRow, Field, PrimaryButton, SectionHeader, StyledInput } from "@/components/ui"
@@ -912,25 +914,10 @@ export default function NewCaseScreen() {
               />
               {!pediatricMode ? (
                 <Field label={tc("ageYears")} required error={localizedPreopValidationMessage(errors.ageYears?.message, tc)}>
-                  <Controller control={control} name="ageYears" render={({ field }) => <ClinicalNumberInput value={field.value} onChange={field.onChange} min={ageRange?.min ?? 0} max={ageRange?.max ?? 149} step={ageRange?.step ?? 1} placeholder={tc("agePlaceholder")} showSteppers={false} />} />
+                  <Controller control={control} name="ageYears" render={({ field }) => <ClinicalNumberInput value={field.value} onChange={field.onChange} min={ageRange?.min ?? 0} max={ageRange?.max ?? 149} step={ageRange?.step ?? 1} placeholder={tc("agePlaceholder")} showSteppers={false} startAt={USUAL_ADULT_AGE} />} />
                 </Field>
               ) : null}
-              <Field label={tc("heightCm")} required error={localizedPreopValidationMessage(errors.heightCm?.message, tc)}>
-                <Controller control={control} name="heightCm" render={({ field }) => {
-                  const cv = convertedMeasurement("height", unitPrefs, field.value, field.onChange, pediatricMode ? 20 : heightRange?.min ?? 30, pediatricMode ? 280 : heightRange?.max ?? 250, heightRange?.step ?? 1)
-                  return <ClinicalNumberInput value={cv.value} onChange={cv.onChange} min={cv.min} max={cv.max} step={cv.step} precision={cv.precision} unit={cv.unit} placeholder={tc("heightPlaceholder")} showSteppers={false} />
-                }} />
-              </Field>
-              <Field label={tc("weightKg")} required error={localizedPreopValidationMessage(errors.weightKg?.message, tc)}>
-                <Controller control={control} name="weightKg" render={({ field }) => {
-                  // Paediatric weight starts at 0.1 kg and moves in tenths; the
-                  // ceiling stays the API's, as the web form does. It was 700 kg
-                  // here, which no child approaches and which made the wheel
-                  // seven times longer than it needed to be.
-                  const cv = convertedMeasurement("weight", unitPrefs, field.value, field.onChange, pediatricMode ? 0.1 : weightRange?.min ?? 0.5, weightRange?.max ?? 250, pediatricMode ? 0.1 : weightRange?.step ?? 1)
-                  return <ClinicalNumberInput value={cv.value} onChange={cv.onChange} min={cv.min} max={cv.max} step={cv.step} precision={cv.precision} unit={cv.unit} placeholder={tc("weightPlaceholder")} showSteppers={false} />
-                }} />
-              </Field>
+              <PreopBodySizeFields control={control} errors={errors} tc={tc} unitPrefs={unitPrefs} ageYears={ageYears} pediatricMode={pediatricMode} heightRange={heightRange} weightRange={weightRange} />
               {(bmi || ibw != null || abw) ? (
                 <View style={{ flexDirection: "row", gap: 8, marginBottom: 14 }}>
                   {bmi ? <MetricBadge label="BMI" value={bmi.toFixed(1)} unit="kg/m2" tone={bmi >= 35 ? colors.warning : colors.primary} /> : null}

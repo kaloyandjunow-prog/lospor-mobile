@@ -32,6 +32,22 @@ function pickOf(query: string, testID: string, jetOn = false) {
   return quickPickOf(onPick.mock.calls[0]![0])
 }
 
+describe("a blood pressure in the quick-add search", () => {
+  const id = (entries = masterEntries(catalog, "en", key => key, false)) => `calm-master-hit-action-${entries.find(entry => entry.action === "vital")!.name}`
+
+  it("is one row that charts it", () => {
+    for (const query of ["120/70", "BP 120/70", "кръвно 120/70"]) {
+      expect(pickOf(query, id()), query).toMatchObject({ kind: "vital", pressure: { systolic: 120, diastolic: 70 } })
+      expect(search(query).ids.filter(item => item.startsWith("calm-master-hit-")), query).toEqual([id()])
+    }
+  })
+
+  it("says so when it cannot be charted, and hands nothing over", () => {
+    expect(search("70/120").text("calm-master-refused")).toContain("cannot be recorded")
+    expect(pickOf("70/120", id())).toBeNull()
+  })
+})
+
 describe("a number the quick-add search does not take", () => {
   it("says numbers only for a mistyped number, keeps the drug and offers no amount", () => {
     for (const query of ["fent -5", "fent-5", "fent 1e5", "fent 10o", "fent 5..5", "fent +5", "fent 5 5"]) {

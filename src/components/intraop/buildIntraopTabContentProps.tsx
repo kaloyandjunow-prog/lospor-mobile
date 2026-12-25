@@ -76,6 +76,8 @@ export type IntraopTabContentBuilderProps = {
   jumpVerticalTimetableToNow: LogProps["onJumpToNow"]
   openEndCase: NonNullable<TimingProps["onEndCase"]>
   openChartView: LogProps["onViewChart"]
+  /** After Start now: the timeline opens. */
+  onStarted: TimingProps["onStarted"]
   preop: ContentFor<"equipment">["preop"]
   techPath: TechniqueProps["techPath"]
   setTechPath: TechniqueProps["setTechPath"]
@@ -203,7 +205,7 @@ export function buildIntraopTabContentProps(props: IntraopTabContentBuilderProps
     timetable, eventRows, activeInfusions, activeFluids, activeAgents, activeGas, startRef,
     isWatching, verticalTimetableRef, undoLastEvent, setUndoEv, removalUndo, setExpandedRow, eventLabel,
     setInfActTgt, setInfActRate, setInfActOpen, setInfActTs, openFluidEnd, openGasSettings, tc, stopAgent,
-    openRowQuickAdd, vitalVisibility, jumpVerticalTimetableToNow, openEndCase, openChartView, preop,
+    openRowQuickAdd, vitalVisibility, jumpVerticalTimetableToNow, openEndCase, openChartView, onStarted, preop,
     techPath, setTechPath,
     TECHNIQUE_TREE, techniques, setTechniques, saveTechniques, techniqueLabel, otherTechText,
     setOtherTechText, caseMonthYear, setCaseMonthYear, caseStartTime, setCaseStartTime,
@@ -315,8 +317,7 @@ export function buildIntraopTabContentProps(props: IntraopTabContentBuilderProps
       setCaseEndNextDay,
       timingSaving,
       saveTiming, startRef, endedAtRef, caseTimezone,
-      tc,
-      onEndCase: openEndCase,
+      tc, onEndCase: openEndCase, onStarted,
     } }
 
     case "position": return { tab, content: {

@@ -24,15 +24,6 @@ export function VitalsSheet({
   cvpUnit,
   etco2Unit,
   temperatureUnit,
-  sysRef,
-  diaRef,
-  hrRef,
-  spo2Ref,
-  etco2Ref,
-  tempRef,
-  bisRef,
-  tofRatioRef,
-  cvpRef,
   systolic,
   diastolic,
   heartRate,
@@ -95,7 +86,6 @@ export function VitalsSheet({
               fontWeight:"700", borderWidth:1, borderColor:feedback.errors.systolic ? shade("#f87171") : shade("#ef444444"), textAlign:"center" }}
             placeholder={tc("vsSys")}
             placeholderTextColor={shade("#3e3e3e")}
-            ref={sysRef}
             keyboardType="number-pad"
             value={systolic}
             onChangeText={onSystolicChange}
@@ -111,7 +101,6 @@ export function VitalsSheet({
               fontWeight:"700", borderWidth:1, borderColor:feedback.errors.diastolic ? shade("#f87171") : shade("#ef444433"), textAlign:"center" }}
             placeholder={tc("vsDia")}
             placeholderTextColor={shade("#3e3e3e")}
-            ref={diaRef}
             keyboardType="number-pad"
             value={diastolic}
             onChangeText={onDiastolicChange}
@@ -173,7 +162,6 @@ export function VitalsSheet({
                   fontWeight:"700", borderWidth:1, borderColor:shade("#22c55e33"), textAlign:"center" }}
                 placeholder="-"
                 placeholderTextColor={shade("#3e3e3e")}
-                ref={hrRef}
                 keyboardType="number-pad"
                 value={heartRate}
                 onChangeText={onHeartRateChange}
@@ -190,7 +178,6 @@ export function VitalsSheet({
                   fontWeight:"700", borderWidth:1, borderColor:shade("#06b6d433"), textAlign:"center" }}
                 placeholder="-"
                 placeholderTextColor={shade("#3e3e3e")}
-                ref={spo2Ref}
                 keyboardType="number-pad"
                 value={spo2}
                 onChangeText={onSpo2Change}
@@ -211,7 +198,6 @@ export function VitalsSheet({
                     fontWeight:"600", borderWidth:1, borderColor:shade("#f59e0b33"), textAlign:"center" }}
                   placeholder="-"
                   placeholderTextColor={shade("#3e3e3e")}
-                  ref={etco2Ref}
                   keyboardType="decimal-pad"
                   value={etco2}
                   onChangeText={onEtco2Change}
@@ -236,7 +222,6 @@ export function VitalsSheet({
                     fontWeight:"600", borderWidth:1, borderColor:shade("#a78bfa33"), textAlign:"center" }}
                   placeholder="-"
                   placeholderTextColor={shade("#3e3e3e")}
-                  ref={tempRef}
                   keyboardType="decimal-pad"
                   value={temperature}
                   onChangeText={onTemperatureChange}
@@ -261,7 +246,6 @@ export function VitalsSheet({
                     fontWeight:"600", borderWidth:1, borderColor:shade("#e879f933"), textAlign:"center" }}
                   placeholder="-"
                   placeholderTextColor={shade("#3e3e3e")}
-                  ref={bisRef}
                   keyboardType="decimal-pad"
                   value={bis}
                   onChangeText={onBisChange}
@@ -283,7 +267,6 @@ export function VitalsSheet({
                     fontWeight:"600", borderWidth:1, borderColor:shade("#fb923c33"), textAlign:"center" }}
                   placeholder="-"
                   placeholderTextColor={shade("#3e3e3e")}
-                  ref={tofRatioRef}
                   keyboardType="decimal-pad"
                   value={tofRatio}
                   onChangeText={onTofRatioChange}
@@ -306,7 +289,6 @@ export function VitalsSheet({
                     fontWeight:"600", borderWidth:1, borderColor:shade("#38bdf833"), textAlign:"center" }}
                   placeholder="-"
                   placeholderTextColor={shade("#3e3e3e")}
-                  ref={cvpRef}
                   keyboardType="decimal-pad"
                   value={cvp}
                   onChangeText={onCvpChange}
@@ -332,7 +314,6 @@ export function VitalsSheet({
                 fontWeight:"700", borderWidth:1, borderColor:shade("#22c55e33"), textAlign:"center" }}
               placeholder="-"
               placeholderTextColor={shade("#3e3e3e")}
-              ref={hrRef}
               keyboardType="number-pad"
               value={heartRate}
               onChangeText={onHeartRateChange}

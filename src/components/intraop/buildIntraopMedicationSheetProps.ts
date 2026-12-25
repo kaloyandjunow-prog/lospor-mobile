@@ -102,15 +102,6 @@ export type IntraopMedicationSheetBuilderProps = {
   }
   etco2Unit: VitalsProps["etco2Unit"]
   temperatureUnit: VitalsProps["temperatureUnit"]
-  vSysRef: VitalsProps["sysRef"]
-  vDiaRef: VitalsProps["diaRef"]
-  vHRRef: VitalsProps["hrRef"]
-  vSpO2Ref: VitalsProps["spo2Ref"]
-  vEtco2Ref: VitalsProps["etco2Ref"]
-  vTempRef: VitalsProps["tempRef"]
-  vBisRef: VitalsProps["bisRef"]
-  vTofRef: VitalsProps["tofRatioRef"]
-  vCvpRef: VitalsProps["cvpRef"]
   cvpUnit: "cmH2O" | "mmHg"
   vSys: VitalsProps["systolic"]
   vDia: VitalsProps["diastolic"]
@@ -121,12 +112,6 @@ export type IntraopMedicationSheetBuilderProps = {
   setVitOpen: (open: boolean) => void
   setEditingVitalId: (id: string | null) => void
   scanVitalsFromCamera: VitalsProps["onScan"]
-  setAndAdvance: (
-    value: string,
-    setter: (next: string) => void,
-    nextRef?: VitalsProps["diaRef"],
-    sign?: "systolic" | "diastolic" | "heartRate" | "spO2" | "etco2",
-  ) => void
   setVSys: VitalsProps["onSystolicChange"]
   setVDia: VitalsProps["onDiastolicChange"]
   setVHR: VitalsProps["onHeartRateChange"]
@@ -238,10 +223,9 @@ export function buildIntraopMedicationSheetProps(props: IntraopMedicationSheetBu
     pediatricDoseProfiles,
     pediatricRulesSource, pediatricRulesCachedAt, pediatricRulesLoading, pediatricRulesError,
     vitOpen, vitMode, editingVitalId,
-    vitScanBusy, vitalVisibility, etco2Unit, temperatureUnit, vSysRef, vDiaRef, vHRRef,
-    vSpO2Ref, vEtco2Ref, vTempRef, vBisRef, vTofRef, vCvpRef, cvpUnit,
+    vitScanBusy, vitalVisibility, etco2Unit, temperatureUnit, cvpUnit,
     vSys, vDia, vHR, vSpO2, vEtco2, vTemp, vBis, vTof, vCvp, vIbp, setIbp, vitalFeedback,
-    setVitOpen, setEditingVitalId, scanVitalsFromCamera, setAndAdvance,
+    setVitOpen, setEditingVitalId, scanVitalsFromCamera,
     setVSys, setVDia, setVHR, setVSpO2, setVEtco2, setVTemp,
     setVBis, setVTof, setVCvp, confirmVitals, infOpen,
     setInfOpen, setInfDrug, setInfRate, setInfRoute, setInfConcentration,
@@ -348,15 +332,6 @@ export function buildIntraopMedicationSheetProps(props: IntraopMedicationSheetBu
       etco2Unit,
       temperatureUnit,
       cvpUnit: cvpUnit === "cmH2O" ? "cmH₂O" : "mmHg",
-      sysRef: vSysRef,
-      diaRef: vDiaRef,
-      hrRef: vHRRef,
-      spo2Ref: vSpO2Ref,
-      etco2Ref: vEtco2Ref,
-      tempRef: vTempRef,
-      bisRef: vBisRef,
-      tofRatioRef: vTofRef,
-      cvpRef: vCvpRef,
       systolic: vSys,
       diastolic: vDia,
       heartRate: vHR,
@@ -369,11 +344,11 @@ export function buildIntraopMedicationSheetProps(props: IntraopMedicationSheetBu
       feedback: vitalFeedback,
       onClose: () => { setVitOpen(false); setEditingVitalId(null) },
       onScan: scanVitalsFromCamera,
-      onSystolicChange: v => setAndAdvance(v, setVSys, vDiaRef),
-      onDiastolicChange: v => setAndAdvance(v, setVDia, vHRRef, "diastolic"),
-      onHeartRateChange: vitMode === "bp" ? setVHR : v => setAndAdvance(v, setVHR, vSpO2Ref, "heartRate"),
-      onSpo2Change: v => setAndAdvance(v, setVSpO2, vitalVisibility.showEtco2 ? vEtco2Ref : vitalVisibility.showTemperature ? vTempRef : undefined),
-      onEtco2Change: v => setAndAdvance(v, setVEtco2, vitalVisibility.showTemperature ? vTempRef : undefined, "etco2"),
+      onSystolicChange: setVSys,
+      onDiastolicChange: setVDia,
+      onHeartRateChange: setVHR,
+      onSpo2Change: setVSpO2,
+      onEtco2Change: setVEtco2,
       onTemperatureChange: setVTemp,
       onBisChange: setVBis,
       onTofRatioChange: setVTof,

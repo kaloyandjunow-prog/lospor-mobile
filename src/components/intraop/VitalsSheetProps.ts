@@ -1,5 +1,3 @@
-import type { RefObject } from "react"
-import type { TextInputInstance } from "react-native"
 import type { VitalEntryFeedback } from "@/lib/intraop-vital-entry"
 
 /** What the vitals sheet is given: the values, their refs, which optional fields show, and what to do on a change. */
@@ -17,15 +15,6 @@ export type VitalsSheetProps = {
   etco2Unit: string
   cvpUnit: string
   temperatureUnit: string
-  sysRef: RefObject<TextInputInstance | null>
-  diaRef: RefObject<TextInputInstance | null>
-  hrRef: RefObject<TextInputInstance | null>
-  spo2Ref: RefObject<TextInputInstance | null>
-  etco2Ref: RefObject<TextInputInstance | null>
-  tempRef: RefObject<TextInputInstance | null>
-  bisRef: RefObject<TextInputInstance | null>
-  tofRatioRef: RefObject<TextInputInstance | null>
-  cvpRef: RefObject<TextInputInstance | null>
   systolic: string
   diastolic: string
   heartRate: string

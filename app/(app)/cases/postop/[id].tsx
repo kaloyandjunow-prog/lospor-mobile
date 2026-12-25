@@ -16,7 +16,7 @@ import { colors, withAlpha } from "@/theme/colors"
 import { useCaseLock } from "@/lib/use-case-lock"
 import { CaseLockLayer } from "@/components/CaseLockLayer"
 import { usePreferences } from "@/lib/preferences-context"
-import { useSaveOnLeave } from "@/lib/use-save-on-leave"
+import { usePostopAutosaveTimer } from "@/lib/use-postop-autosave-timer"
 import { usePostopProcedurePrefill } from "@/lib/use-postop-procedure-prefill"
 import { useRangeSpec } from "@/lib/use-option-library"
 import { normaliseHandoverCodes, postopFormSchema, type PostopFormData as FormData, type PostopFormInput as FormInput } from "@/lib/postop-form-schema"
@@ -362,20 +362,7 @@ export default function PostopFormScreen() {
       setAutosaveState("error")
     }
   }, [getValues, payloadFrom, persistPostop, tc])
-  useSaveOnLeave(autosaveTimerRef, autosave)
-  useEffect(() => {
-    if (loading) return
-    if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current)
-
-    autosaveTimerRef.current = setTimeout(() => {
-      autosaveTimerRef.current = null
-      void autosave()
-    }, 900)
-
-    return () => {
-      if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current)
-    }
-  }, [autosave, formValues, loading])
+  usePostopAutosaveTimer({ timerRef: autosaveTimerRef, autosave, loading, values: formValues })
 
   useLiveRefresh(async () => {
     await autosaveManager.flushCase(id)

@@ -2,7 +2,11 @@ import { catalogueNameBg, soundScore } from "@lospor/core/bulgarian-search"
 import { eventSearchScore } from "@lospor/core/event-synonyms"
 import { DEFIBRILLATION_MAX_J, DEFIBRILLATION_MIN_J } from "@lospor/core/defibrillation"
 import { agentEntry } from "@lospor/core/agent-entry"
-import { maxTypedDose, otherUnitReason } from "@lospor/core/dose-entry"
+import { otherUnitReason } from "@lospor/core/dose-entry"
+import {
+  amountProposals, mistypedAmount as mistypedAmountOf, overLimitUnit, parseAmountQuery, typedAmount,
+  type AmountProposal, type ProposalProfile, type ProposalSource,
+} from "@lospor/core/quick-amount"
 import { FIO2, FRESH_GAS_FLOW, JET_VENTILATION } from "@lospor/core/gas-ranges"
 import type { CalmAddAction } from "@/lib/intraop-calm"
 import type { QuickPickKind, SettingField } from "@/lib/intraop-quick-pick"
@@ -43,7 +47,7 @@ export function latinQueries(query: string): string[] {
   return latin.includes("k") ? [latin, latin.replace(/k/g, "c")] : [latin]
 }
 
-const KIND_ORDER: Record<MasterEntry["kind"], number> = { action: 0, drug: 1, infusion: 2, fluid: 3, agent: 4, event: 5, gas: 0, jet: 0, shock: 0 }
+const KIND_ORDER: Record<MasterEntry["kind"], number> = { action: 0, drug: 1, infusion: 2, fluid: 3, agent: 4, event: 5, gas: 0, jet: 0, shock: 0, vital: 0 }
 
 // How a match by sound ranks beside eventSearchScore's: a name's start, a word's start, inside a word, none.
 const SOUND_SCORE = [1, 2, 3, null] as const
@@ -78,109 +82,16 @@ export function masterSearch(query: string, entries: readonly MasterEntry[], lim
 
 // ── a typed number: ready-made entries ("nor 8", "lido 2%", "RL 500") ─────────────────────────────────────────────────
 
-/** The search split into its words and a trailing number, with the unit typed after it, if any. */
-export function parseAmountQuery(query: string): { text: string; amount: number; unitHint: string | null } | null {
-  const match = /^(.*?\S)\s*(\d+(?:[.,]\d+)?)\s*(%|[a-zа-яµμ][a-zа-яµμ/]*)?\s*$/iu.exec(query.trim())
-  if (!match || !/\p{L}/u.test(match[1])) return null
-  const amount = Number(match[2].replace(",", "."))
-  return Number.isFinite(amount) && amount > 0 ? { text: match[1].trim(), amount, unitHint: match[3]?.toLowerCase() ?? null } : null
-}
+// The reading of a typed number and the entries it makes for a medicine are Core's, shared with the web's menus.
+export { amountProposals, overLimitUnit, parseAmountQuery, typedAmount }
+export type { ProposalProfile, ProposalSource }
 
-/** The units a number is typed with, in both alphabets; the beginning of one is a unit still being typed. */
-const TYPED_UNITS = ["mg", "mcg", "ug", "µg", "μg", "ng", "g", "ml", "l", "iu", "u", "units", "mmol", "meq", "bar", "j", "%", "мг", "мкг", "нг", "г", "мл", "л", "ме", "ед", "единици", "ммол", "бар", "дж"]
-const typedUnit = (text: string) => { const head = text.toLowerCase().split("/")[0]; return TYPED_UNITS.some(unit => unit.startsWith(head)) }
+/** An entry a typed number makes; for the gas, jet and shock sheets, with the setting it is. */
+export type Proposal = AmountProposal & { field?: SettingField }
 
-/**
- * A name found, followed by something that is meant as a number and is not one ("fent -5", "fent 1e5", "fent 10o"): the
- * name, to show it with "numbers only" and no amount, and what was typed for the number. Never read as the digits in it. Null when nothing is wrong, and for
- * a name that has digits of its own (D5W).
- */
-export function mistypedAmount(query: string, entries: readonly MasterEntry[]): { name: string; typed: string } | null {
-  const finds = (text: string) => masterSearch(text, entries, 1).length > 0
-  const parts = /^(\D*?\p{L}\D*?)\s*([-+.,]*\d.*)$/u.exec(query.trim())
-  if (!parts || finds(query)) return null
-  const [, name, number] = parts
-  const parsed = parseAmountQuery(query)
-  // A name with digits of its own, then a proper amount ("vit b12 5").
-  if (parsed && parsed.text !== name && !/[-+.,]$/.test(parsed.text) && finds(parsed.text)) return null
-  const proper = /^\d+(?:[.,]\d*)?(\s*)([^\d\s.,+-]*)$/u.exec(number)
-  if (proper && (proper[1] || typedUnit(proper[2]))) return null
-  return finds(name) ? { name, typed: number } : null
-}
-
-/** The number of a proper entry as it was typed ("1000000000", not 1e9). */
-export function typedAmount(query: string): string {
-  return /(\d+(?:[.,]\d+)?)\D*$/.exec(query.trim())?.[1] ?? ""
-}
-
-/** The unit in which this amount is more than a box takes, when that is why the medicine offers none; else null. */
-export function overLimitUnit(source: ProposalSource, amount: number): string | null {
-  const units = [...(source.routes ?? Object.keys(source.profiles ?? {})).map(route => source.profiles?.[route]?.unit), source.base?.unit, source.unit]
-  const unit = units.find(value => !!value) ?? ""
-  return amount > maxTypedDose(unit) ? unit : null
-}
-
-export type ProposalProfile = { unit: string; min: number; max: number; concentrationOptions?: readonly string[] }
-
-/** One medicine's ways of being given, as the sheets offer them: each route with its rules, in the library's order. */
-export type ProposalSource = {
-  unit?: string
-  routes?: readonly string[]
-  profiles?: Readonly<Record<string, ProposalProfile>>
-  base?: ProposalProfile
-}
-
-export type Proposal = {
-  amount?: number
-  unit: string
-  route?: string
-  concentration?: string
-  entryUnit?: string
-  /** For the gas, jet and shock sheets: which setting. */
-  field?: SettingField
-  /** Outside the range the library sets for this route. */
-  outOfRange: boolean
-}
-
-const PUMP = "mL/hr"
-const norm = (unit: string) => unit.toLowerCase().replace(/\s+/g, "").replace(/hour$/, "hr").replace(/\/h$/, "/hr")
-const percent = (value: string) => value.replace(/\s+/g, "").replace(",", ".")
-
-/**
- * The entries a number makes for one medicine: the amount in each unit it is given in (the first route of each unit), a
- * strength where the library lists that %, and for an infusion the pump rate in mL/hr too. Nothing is invented: a unit
- * or strength the library does not give this medicine is not offered. A unit typed after the number keeps only the
- * entries in that unit.
- */
-export function amountProposals(kind: "drug" | "infusion", source: ProposalSource, amount: number, unitHint: string | null): Proposal[] {
-  const routes = source.routes?.length ? source.routes : Object.keys(source.profiles ?? {})
-  const ways = (routes.length ? routes : [undefined]).map(route => {
-    const profile = (route ? source.profiles?.[route] : undefined) ?? source.base
-    return { route, profile, unit: profile?.unit ?? source.unit ?? "" }
-  }).filter(way => way.unit)
-  const out: Proposal[] = []
-  const units = new Set<string>()
-  const wantsPercent = unitHint === "%"
-  for (const way of ways) {
-    const range = way.profile
-    const outOfRange = !!range && range.max > 0 && (amount < range.min || amount > range.max)
-    if (!wantsPercent && !units.has(norm(way.unit)) && amount <= maxTypedDose(way.unit)) {
-      units.add(norm(way.unit))
-      out.push({ amount, unit: way.unit, route: way.route, outOfRange })
-    }
-    const strength = way.profile?.concentrationOptions?.find(option => percent(option) === `${amount}%`)
-    if (strength && !out.some(item => item.concentration === strength)) {
-      out.push({ unit: "%", route: way.route, concentration: strength, outOfRange: false })
-    }
-  }
-  // The pump rate on the first route, unless that route is already charted in mL/hr (an epidural, say).
-  if (kind === "infusion" && amount <= maxTypedDose(PUMP) && !wantsPercent && ways[0] && norm(ways[0].unit) !== norm(PUMP)) {
-    out.push({ amount, unit: PUMP, route: ways[0]?.route, entryUnit: PUMP, outOfRange: false })
-  }
-  if (!unitHint || wantsPercent) return out
-  const hint = norm(unitHint).replace(/^мл/, "ml").replace(/^мг/, "mg").replace(/^мкг/, "mcg")
-  return out.filter(item => norm(item.unit).startsWith(hint))
-}
+/** A name found, followed by something meant as a number that is not one: see Core. */
+export const mistypedAmount = (query: string, entries: readonly MasterEntry[]) =>
+  mistypedAmountOf(query, text => masterSearch(text, entries, 1).length > 0)
 
 /** The most an inhaled agent's box takes: a percent. Above the agent's own range it is offered with the usual warning. */
 const AGENT_TYPED_MAX = 100

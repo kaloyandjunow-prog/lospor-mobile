@@ -3,6 +3,7 @@ import { Text, TextInput, TouchableOpacity, View } from "react-native"
 import { complicationDisplayLabel } from "@lospor/core/clinical-display"
 import { doseEntryRefusal, notEnteredText } from "@lospor/core/dose-entry"
 import { administrationRouteLabel, normalizeAdministrationRoute } from "@lospor/core/clinical-rule-vocabulary"
+import { parsePressureQuery } from "@lospor/core/quick-amount"
 import { canonicalComplicationLabel, complicationGroupsBeyond } from "@lospor/core/complications"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import type { CalmAddAction } from "@/lib/intraop-calm"
@@ -65,7 +66,7 @@ export function masterEntries(catalog: QuickPickCatalog, language: string, tc: (
 }
 
 /** A result row: an item, or an item with the amount typed after it, ready for its sheet. */
-export type MasterRow = { hit: MasterHit; proposal?: Proposal; /** The amount typed was refused: what its sheet says. */ notEntered?: string }
+export type MasterRow = { hit: MasterHit; proposal?: Proposal; /** The amount typed was refused: what its sheet says. */ notEntered?: string; /** A blood pressure typed ("120/70"). */ pressure?: { systolic: number; diastolic: number } }
 
 /** The rows whose sheets have a box for a dose, a rate or a volume. */
 const hasDoseBox = (hit: MasterHit) => hit.kind === "drug" || hit.kind === "infusion" || hit.kind === "fluid"
@@ -106,7 +107,8 @@ export function proposalRows(query: string, entries: readonly MasterEntry[], cat
 }
 
 /** What the row panel hands to the sheet for a row. */
-export function quickPickOf({ hit, proposal, notEntered }: MasterRow): QuickPick | null {
+export function quickPickOf({ hit, proposal, notEntered, pressure }: MasterRow): QuickPick | null {
+  if (pressure) return { kind: "vital", name: hit.name, pressure }
   if (hit.kind === "action") {
     const kind = hit.action === "gas" || hit.action === "jet" || hit.action === "shock" ? hit.action : null
     if (kind && notEntered) return { kind, name: hit.name, notEntered }
@@ -136,6 +138,16 @@ export function CalmMasterSearch({ query, onQueryChange, jetOn, onPick }: {
   const entries = useMemo(() => masterEntries(catalog, language, tc, jetOn), [catalog, language, tc, jetOn])
   // A number typed after a name makes ready-made entries first; the plain results for the name follow.
   const { rows, mistyped } = useMemo<{ rows: Array<MasterRow & { refusal?: string }>; mistyped: boolean }>(() => {
+    const typed = parsePressureQuery(query)
+    const vitals = typed && entries.find(entry => entry.action === "vital")
+    if (typed && vitals) {
+      const { refused, systolic, diastolic } = typed
+      const bg = language === "bg"
+      const hit: MasterHit = { ...vitals, label: `${bg ? "Артериално налягане" : "Blood pressure"} ${systolic}/${diastolic}`, group: "mmHg", score: 0 }
+      return { rows: [refused
+        ? { hit, refusal: bg ? "Това налягане не може да се запише. Проверете двете числа." : "This pressure cannot be recorded. Check both numbers." }
+        : { hit, pressure: { systolic, diastolic } }], mistyped: false }
+    }
     // A slip of the finger in the number: the name is found, and no amount is guessed from the digits.
     const slip = mistypedAmount(query, entries)
     if (slip) {
@@ -179,11 +191,11 @@ export function CalmMasterSearch({ query, onQueryChange, jetOn, onPick }: {
       {query.trim() ? (
         <View testID="calm-master-results" style={{ marginTop: 8, borderWidth: 1, borderColor: shade("#262d3a"), borderRadius: 12, overflow: "hidden", backgroundColor: shade("#171c26") }}>
           {mistyped ? <Text testID="calm-master-numbers-only" accessibilityRole="alert" style={{ color: shade("#fbbf24"), fontSize: 13, fontWeight: "700", paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }}>{doseEntryRefusal({ text: "-", locale: language })?.text}</Text> : null}
-          {rows.length === 0 ? <Text testID="calm-master-none" style={{ color: shade("#94a3b8"), padding: 14 }}>{tc("calmSearchNone")}</Text> : rows.map(({ hit, proposal, refusal, notEntered }) => (
+          {rows.length === 0 ? <Text testID="calm-master-none" style={{ color: shade("#94a3b8"), padding: 14 }}>{tc("calmSearchNone")}</Text> : rows.map(({ hit, proposal, refusal, notEntered, pressure }) => (
             <TouchableOpacity
               key={`${hit.kind}:${hit.complication ? "c" : ""}:${hit.searchOnly ? "s" : ""}:${hit.name}:${proposal ? `${proposal.amount}|${proposal.unit}|${proposal.concentration}|${proposal.route}` : ""}`}
               testID={proposal ? `calm-master-dose-${hit.kind}-${hit.name}-${proposal.concentration ?? `${proposal.amount} ${proposal.unit}`}` : `calm-master-hit-${hit.kind}-${hit.name}`}
-              onPress={() => onPick({ hit, proposal, notEntered })}
+              onPress={() => onPick({ hit, proposal, notEntered, pressure })}
               style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: shade("#262d3a") }}
             >
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: shade(hit.color) }} />

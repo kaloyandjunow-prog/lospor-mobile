@@ -187,7 +187,7 @@ export function useIntraopEventPersistence({
     const chartStart = startRef.current ? roundDown5Min(startRef.current) : null
     const ts = typeof tsOverride === "string"
       ? tsOverride
-      : resolveRowStamp(tsOverride ? tsOverride.rowTs : entryTs, chartStart)
+      : resolveRowStamp(tsOverride ? tsOverride.rowTs : entryTs, chartStart, undefined, startRef.current)
     // 10.8.0: a dose change in the cell the item started in edits the start; in a cell with a change, that
     // change (Core's rule, the same as the web chart). Nothing is written twice and nothing is dated before its start.
     const inPlace = chartStart ? editDoseInCell(logRef.current, partial, ts, chartStart) : null
@@ -386,7 +386,7 @@ export function useIntraopEventPersistence({
   }
 
   function stampFor(rowTs?: string | null): string {
-    return resolveRowStamp(rowTs, startRef.current ? roundDown5Min(startRef.current) : null)
+    return resolveRowStamp(rowTs, startRef.current ? roundDown5Min(startRef.current) : null, undefined, startRef.current)
   }
 
   return {

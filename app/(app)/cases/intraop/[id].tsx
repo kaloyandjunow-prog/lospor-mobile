@@ -55,7 +55,6 @@ import { usePhoneSuggestionFacts } from "@/lib/use-phone-suggestion-facts"
 import { PhoneSuggestionSheetsHost } from "@/components/intraop/PhoneSuggestionSheetsHost"
 import { usePhoneTaggedSave } from "@/lib/use-phone-tagged-save"
 import { intraopReadinessInput } from "@/lib/intraop-readiness-input"
-import { useVitalInputRefs } from "@/lib/use-vital-input-refs"
 import { useIntraopFavourites } from "@/lib/use-intraop-favourites"
 
 import { useIntraopEventPersistence } from "@/lib/use-intraop-event-persistence"
@@ -186,7 +185,6 @@ export default function IntraopLiveScreen() {
   [id])
   // Vitals sheet — text input refs for auto-advance focus chaining (state +
   // logic now in useVitalsEntry, called further down once setTimetable exists)
-  const { vSysRef, vDiaRef, vHRRef, vSpO2Ref, vEtco2Ref, vTempRef, vBisRef, vTofRef, vCvpRef } = useVitalInputRefs()
   const [timetable,  setTimetable]  = useState<TimetableData>(emptyTimetable())
   const [ttColCount, setTtColCount] = useState(12)
   const [chartPage,  setChartPage]  = useState(0)
@@ -428,7 +426,7 @@ export default function IntraopLiveScreen() {
     vitOpen, setVitOpen, vitMode, vitScanBusy, editingVitalId, setEditingVitalId,
     vSys, setVSys, vDia, setVDia, vHR, setVHR, vSpO2, setVSpO2, vEtco2, setVEtco2, vTemp, setVTemp,
     vBis, setVBis, vTof, setVTof, vCvp, setVCvp, vIbp, setIbp,
-    vitalFeedback, openVitals, confirmVitals, scanVitalsFromCamera, setAndAdvance,
+    vitalFeedback, openVitals, confirmVitals, scanVitalsFromCamera,
   } = useVitalsEntry(save, syncLog, setEntryTs, entryTs, log, logRef, setLog, startRef, setTimetable, projectTimetable, roundDown5Min, id, tc("errorLabel"), etco2Unit, temperatureUnit, cvpUnit)
 
   useIntraopCaseLoader({
@@ -519,7 +517,7 @@ export default function IntraopLiveScreen() {
             timeStr,
             started: !!startRef.current,
             elapsedMs,
-            onStartNow: startCaseNow,
+            onStartNow: () => { void startCaseNow(); selectTab("log") },
             onStartAt: () => openStartAt(startAtHhmm(caseTimezone, serverNow())),
             syncStatusStore,
             onRetrySync: retryPendingEvents,
@@ -534,7 +532,7 @@ export default function IntraopLiveScreen() {
           activeAgent, activeAgents, activeGas, startRef, isWatching, verticalTimetableRef, undoLastEvent,
           setUndoEv, removalUndo, setExpandedRow, eventLabel, setInfActTgt, setInfActRate, setInfActTs,
           openFluidEnd, openGasSettings, tc, stopAgent, openRowQuickAdd, jumpVerticalTimetableToNow,
-          openEndCase, openChartView, preop, labResults, openLabs,
+          openEndCase, openChartView, onStarted: () => selectTab("log"), preop, labResults, openLabs,
           pediatricDrugProfiles: PEDIATRIC_DRUG_PROFILES,
           pediatricDoseProfiles: prospectiveGuidanceEnabled ? clinicalRulesSnapshot?.doseProfiles ?? [] : [],
           prospectiveGuidanceEnabled,
@@ -576,11 +574,10 @@ export default function IntraopLiveScreen() {
           drugCustomConcentration, setDrugCustomConcentration, drugFormulation, setDrugFormulation,
           drugRule, applyDrugSelection, DRUG_BASE_PROFILES,
           DRUG_ROUTE_PROFILES, DRUG_DOSE_CALCS, vitOpen, vitMode, editingVitalId, vitScanBusy,
-          vitalVisibility, etco2Unit, temperatureUnit, cvpUnit, vSysRef, vDiaRef, vHRRef, vSpO2Ref,
-          vEtco2Ref, vTempRef, vBisRef, vTofRef, vCvpRef,
+          vitalVisibility, etco2Unit, temperatureUnit, cvpUnit,
           vSys, vDia, vHR, vSpO2, vEtco2, vTemp, vBis, vTof, vCvp, vIbp, setIbp, vitalFeedback,
           setVBis, setVTof, setVCvp, confirmVitals,
-          setVitOpen, setEditingVitalId, scanVitalsFromCamera, setAndAdvance, setVSys, setVDia,
+          setVitOpen, setEditingVitalId, scanVitalsFromCamera, setVSys, setVDia,
           setVHR, setVSpO2, setVEtco2, setVTemp, infOpen, setInfOpen,
           setInfDrug, setInfRate, setInfRoute, setInfConcentration,
           setInfCustomConcentration, setInfFormulation, setInfRule, SEARCH_ONLY_INFUSIONS, INFUSION_SCENARIOS,

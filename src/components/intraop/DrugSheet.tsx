@@ -1,10 +1,9 @@
 import { catalogueNameMatches } from "@lospor/core/bulgarian-search"
 import type { ContextWarning } from "@lospor/core/drug-context-warnings"
-import { ContextWarnings } from "@/components/ContextWarnings"
 import { useEffect, useMemo, useState } from "react"
 import { Text, TouchableOpacity, View } from "react-native"
 import { Sheet } from "@/components/intraop/Sheet"
-import { FeedbackPressable } from "@/components/intraop/FeedbackPressable"
+import { DrugSheetFooter } from "@/components/intraop/DrugSheetFooter"
 import { usePreferences } from "@/lib/preferences-context"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import { DoseSelector } from "@/components/intraop/DoseSelector"
@@ -374,13 +373,9 @@ export function DrugSheet({
   const normalizedQuery = query.trim().toLowerCase()
   const filtered: DrugPickerSearchResult[] = normalizedQuery
     ? [
-        ...allDrugs
-          .filter(drug => catalogueNameMatches(normalizedQuery, drug.name, [drugLabel(drug.name)]))
-          .map(drug => ({ ...drug, searchOnly: null as SearchOnlyMedicationOption | null })),
-        ...searchOnlyDrugs
-          .filter(drug => catalogueNameMatches(normalizedQuery, drug.name, [drugLabel(drug.name)]))
-          .map(drug => ({ ...drug, searchOnly: drug })),
-      ]
+        ...allDrugs.map(drug => ({ ...drug, searchOnly: null as SearchOnlyMedicationOption | null })),
+        ...searchOnlyDrugs.map(drug => ({ ...drug, searchOnly: drug })),
+      ].filter(drug => catalogueNameMatches(normalizedQuery, drug.name, [drugLabel(drug.name)]))
     : []
   const scenarioItems = scenario?.items
     .map(entry => ({ entry, drug: byName.get(entry.canonical) }))
@@ -394,18 +389,10 @@ export function DrugSheet({
   // Why Add is off, said above it (core doseConfirmProblem), never refused in silence.
   const blocked = doseConfirmProblem({ dose: drugDose, unitMissing: !activeUnit, strengthMissing: !!activeConcentrations?.length && !drugConcentration, formulationMissing: !!activeFormulations?.length && !drugFormulation })
   const confirmDisabled = !!blocked || (!searchOnlySelection && pediatricMode && !structuredPediatricSurface && pediatricProfilesForDrug.length > 1 && !selectedPediatricProfile)
-  const footer = drugPick ? (<View>
-    {contextWarnings ? <ContextWarnings warnings={contextWarnings({ name: drugPick.name, route: drugRoute })} /> : null}
-    {notEntered ? <Text testID="dose-not-entered" accessibilityRole="alert" style={{ color: shade("#fbbf24"), fontSize: 13, lineHeight: 18, fontWeight: "700", marginBottom: 8 }}>{notEntered}</Text> : null}
-    {doseNotice ? <Text testID="dose-range-notice" accessibilityRole="alert" style={{ color: shade("#fbbf24"), fontSize: 13, lineHeight: 18, fontWeight: "700", marginBottom: 8 }}>{doseNotice}</Text> : null}
-    {blocked ? <Text testID="dose-confirm-blocked" accessibilityRole="alert" style={{ color: shade("#f87171"), fontSize: 12, fontWeight: "600", marginBottom: 8 }}>{tc(blocked === "dose" ? "doseNeedsDose" : blocked === "unit" ? "doseNeedsUnit" : blocked === "strength" ? "infusionNeedsStrength" : "infusionNeedsFormulation")}</Text> : null}
-    <FeedbackPressable testID="drug-sheet-confirm" accessibilityState={{ disabled: confirmDisabled }} onPress={onConfirm} disabled={confirmDisabled}
-      style={{ backgroundColor: confirmDisabled ? shade("#1e2d40") : drugCat?.color ?? shade("#3b82f6"), borderRadius: 14, padding: 18, alignItems: "center" }}>
-      <Text style={{ color: shade("#fff"), fontSize: 16, fontWeight: "700" }}>
-        {tc("dsAdd")} {drugLabel(drugPick.name)} {drugDose} {activeUnit}
-      </Text>
-    </FeedbackPressable>
-  </View>) : undefined
+  const footer = drugPick ? (
+    <DrugSheetFooter warnings={contextWarnings?.({ name: drugPick.name, route: drugRoute })} notEntered={notEntered} notice={doseNotice} blocked={blocked} disabled={confirmDisabled}
+      onConfirm={onConfirm} color={drugCat?.color} label={`${drugLabel(drugPick.name)} ${drugDose} ${activeUnit}`} />
+  ) : undefined
 
   return (
     <Sheet visible={visible} onClose={onClose}
