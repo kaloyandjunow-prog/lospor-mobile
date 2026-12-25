@@ -39,7 +39,7 @@ export function AgentSheet({
   const entryFor = (name: string) => agentEntry(name, agentRule?.(name))
   const entry = agPick ? entryFor(agPick.name) : null
   // Chosen in the row panel's search (new layout): picked as a tap below would.
-  useAgentQuickPick({ visible, agents, select: setAgPick, setPercent: setAgPercent, prefill: name => entryFor(name).prefill })
+  const notEntered = useAgentQuickPick({ visible, agents, select: setAgPick, setPercent: setAgPercent, prefill: name => entryFor(name).prefill, picked: agPick?.name, percent: agPercent })
 
   return (
     <Sheet visible={visible} onClose={onClose} title={tc("sasInhaledAgent")}>
@@ -68,7 +68,7 @@ export function AgentSheet({
             value={agPercent != null ? String(agPercent) : ""}
             onValueChange={v => setAgPercent?.(v.trim() ? parseFloat(v) || 0 : null)}
             min={entry.min} max={entry.max} step={entry.step} sliderStep={entry.sliderStep} precision={entry.precision}
-            valuePlaceholder="Fi%" unitSuffix="%"
+            valuePlaceholder="Fi%" unitSuffix="%" notice={notEntered}
             confirmLabel={formatMessage(
               tc(runningNames.includes(agPick.name) ? "changeAgent"
                 : activeAgent && activeAgent.name !== agPick.name ? "switchToAgent" : "startAgent"),

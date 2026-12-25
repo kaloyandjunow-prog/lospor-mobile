@@ -64,4 +64,13 @@ describe("an energy typed in the row panel's search", () => {
     act(() => { byId(tree, "defib-save").props.onPress() })
     expect(onSave).not.toHaveBeenCalled()
   })
+
+  it("leaves no energy set for a number that was refused, and says why until one is chosen", () => {
+    quickPick.set({ kind: "shock", name: "Shock", notEntered: "900 was not entered." })
+    const { tree } = sheet(50)
+    expect(readout(tree)).toBe("—")
+    expect(byId(tree, "not-entered").props.children).toBe("900 was not entered.")
+    act(() => { byId(tree, "defib-step-10").props.onPress() })
+    expect(tree.root.findAllByProps({ testID: "not-entered" })).toHaveLength(0)
+  })
 })

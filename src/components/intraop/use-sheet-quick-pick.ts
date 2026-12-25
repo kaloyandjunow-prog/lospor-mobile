@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { notEnteredText, otherUnitReason } from "@lospor/core/dose-entry"
-import { usePendingQuickPick, type QuickPick } from "@/lib/intraop-quick-pick"
+import { usePendingQuickPick, type QuickPick, type QuickPickKind } from "@/lib/intraop-quick-pick"
 import { usePreferences } from "@/lib/preferences-context"
 
 /**
@@ -137,11 +137,24 @@ export function useAgentQuickPick(input: {
   select: (agent: { name: string; color: string }) => void
   setPercent?: (value: number | null) => void
   prefill: (name: string) => number | null
-}) {
+  picked?: string
+  percent?: number | null
+}): string | undefined {
+  const notEntered = useNotEntered(input.picked, String(input.percent ?? ""))
   usePendingQuickPick("agent", input.visible, pick => {
     const agent = input.agents.find(item => item.name === pick.name)
     if (!agent) return
+    notEntered.say(pick)
     input.select(agent)
-    input.setPercent?.(pick.amount ?? input.prefill(agent.name))
+    input.setPercent?.(pick.notEntered ? null : pick.amount ?? input.prefill(agent.name))
   })
+  return notEntered.text
+}
+
+/** The gas, jet and shock sheets: the setting picked, or what was not entered and why, for as long as the sheet is open. */
+export function useSettingQuickPick(kind: Extract<QuickPickKind, "gas" | "jet" | "shock">, visible: boolean, apply: (pick: QuickPick) => void): string | undefined {
+  const [said, setSaid] = useState<string | undefined>(undefined)
+  usePendingQuickPick(kind, visible, pick => { setSaid(pick.notEntered); apply(pick) })
+  useEffect(() => { if (!visible) setSaid(undefined) }, [visible])
+  return said
 }

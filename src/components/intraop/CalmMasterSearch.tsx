@@ -6,7 +6,7 @@ import { administrationRouteLabel, normalizeAdministrationRoute } from "@lospor/
 import { canonicalComplicationLabel, complicationGroupsBeyond } from "@lospor/core/complications"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import type { CalmAddAction } from "@/lib/intraop-calm"
-import { amountProposals, masterSearch, mistypedAmount, overLimitUnit, parseAmountQuery, settingProposals, typedAmount, type MasterEntry, type MasterHit, type Proposal, type ProposalSource } from "@/lib/intraop-master-search"
+import { agentProposals, amountProposals, masterSearch, mistypedAmount, overLimitUnit, parseAmountQuery, settingProposals, settingRefusal, typedAmount, type MasterEntry, type MasterHit, type Proposal, type ProposalSource } from "@/lib/intraop-master-search"
 import { quickPickCatalog, type QuickPick, type QuickPickCatalog } from "@/lib/intraop-quick-pick"
 import { usePreferences, type ClinicalStringKey } from "@/lib/preferences-context"
 import { useShade } from "@/theme/colors"
@@ -69,6 +69,9 @@ export type MasterRow = { hit: MasterHit; proposal?: Proposal; /** The amount ty
 
 /** The rows whose sheets have a box for a dose, a rate or a volume. */
 const hasDoseBox = (hit: MasterHit) => hit.kind === "drug" || hit.kind === "infusion" || hit.kind === "fluid"
+/** The rows that are a setting: an inhaled agent, FGF, Jet and Shock. */
+const settingOf = (hit: MasterHit) => hit.kind === "agent" ? "agent" as const
+  : hit.action === "gas" || hit.action === "jet" || hit.action === "shock" ? hit.action : null
 
 /** What the library gives a found medicine or fluid: its unit, routes and rules. */
 function sourceOf(hit: MasterHit, catalog: QuickPickCatalog): ProposalSource {
@@ -96,7 +99,7 @@ export function proposalRows(query: string, entries: readonly MasterEntry[], cat
     if (hit.action === "gas" || hit.action === "jet" || hit.action === "shock") return settingProposals(hit.action, amount).map(proposal => ({ hit, proposal }))
     if (hit.kind === "fluid" && overLimitUnit(sourceOf(hit, catalog), amount) != null) return []
     if (hit.kind === "fluid") return !unitHint || /^(ml|мл)/.test(unitHint) ? [{ hit, proposal: { amount, unit: "mL", outOfRange: false } }] : []
-    if (hit.kind === "agent") return !unitHint || unitHint === "%" ? [{ hit, proposal: { amount, unit: "%", outOfRange: false } }] : []
+    if (hit.kind === "agent") return agentProposals(hit.name, amount, unitHint).map(proposal => ({ hit, proposal }))
     if (hit.kind !== "drug" && hit.kind !== "infusion") return []
     return amountProposals(hit.kind, sourceOf(hit, catalog), amount, unitHint).map(proposal => ({ hit, proposal }))
   })
@@ -106,6 +109,7 @@ export function proposalRows(query: string, entries: readonly MasterEntry[], cat
 export function quickPickOf({ hit, proposal, notEntered }: MasterRow): QuickPick | null {
   if (hit.kind === "action") {
     const kind = hit.action === "gas" || hit.action === "jet" || hit.action === "shock" ? hit.action : null
+    if (kind && notEntered) return { kind, name: hit.name, notEntered }
     return kind && proposal ? { kind, name: hit.name, amount: proposal.amount, unit: proposal.unit, field: proposal.field } : null
   }
   return {
@@ -136,7 +140,7 @@ export function CalmMasterSearch({ query, onQueryChange, jetOn, onPick }: {
     const slip = mistypedAmount(query, entries)
     if (slip) {
       const notEntered = notEnteredText({ typed: slip.typed, reason: doseEntryRefusal({ text: "-", locale: language })!.text, locale: language })
-      return { rows: masterSearch(slip.name, entries).map(hit => ({ hit, ...(hasDoseBox(hit) ? { notEntered } : {}) })), mistyped: true }
+      return { rows: masterSearch(slip.name, entries).map(hit => ({ hit, ...(hasDoseBox(hit) || settingOf(hit) ? { notEntered } : {}) })), mistyped: true }
     }
     const parsed = parseAmountQuery(query)
     const proposals = proposalRows(query, entries, catalog)
@@ -144,7 +148,9 @@ export function CalmMasterSearch({ query, onQueryChange, jetOn, onPick }: {
     const ordered = [...proposals.filter(row => !row.proposal?.outOfRange), ...proposals.filter(row => row.proposal?.outOfRange)]
     // More than a box takes: the item stays, and says why no amount comes with it.
     const refusalOf = (hit: MasterHit) => {
-      if (!parsed || !hasDoseBox(hit) || proposals.some(row => row.hit.kind === hit.kind && row.hit.name === hit.name)) return undefined
+      const setting = settingOf(hit)
+      if (!parsed || (!hasDoseBox(hit) && !setting) || proposals.some(row => row.hit.kind === hit.kind && row.hit.name === hit.name)) return undefined
+      if (setting) return settingRefusal(setting, parsed.unitHint, language)
       const unit = overLimitUnit(sourceOf(hit, catalog), parsed.amount)
       return unit == null ? undefined : doseEntryRefusal({ text: typedAmount(query), unit, locale: language })?.text
     }

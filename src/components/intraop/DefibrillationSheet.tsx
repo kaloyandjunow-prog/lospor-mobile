@@ -1,5 +1,6 @@
 import { useRef, useState } from "react"
-import { usePendingQuickPick } from "@/lib/intraop-quick-pick"
+import { useSettingQuickPick } from "@/components/intraop/use-sheet-quick-pick"
+import { NotEnteredNote } from "@/components/intraop/NotEnteredNote"
 import { Pressable, Text, View } from "react-native"
 import { DEFIBRILLATION_MAX_J, DEFIBRILLATION_MIN_J, clampDefibrillationEnergy, isValidDefibrillationEnergy } from "@lospor/core/defibrillation"
 import type { EnergyKnobSkin } from "@lospor/core/clinical-preferences"
@@ -36,7 +37,8 @@ export function DefibrillationSheet({ visible, timeLabel, shockNumber, prefillJo
   const [energy, setEnergy] = useState<number | null>(prefillJoules)
   const [synchronized, setSynchronized] = useState<boolean | null>(null)
   // An energy typed in the row panel's search (new layout); synchronisation is still chosen here.
-  usePendingQuickPick("shock", visible, pick => { if (pick.amount != null) setEnergy(clampDefibrillationEnergy(pick.amount)) })
+  // One that was refused leaves no energy set: the reference one would be taken for it.
+  const notEntered = useSettingQuickPick("shock", visible, pick => { if (pick.notEntered) setEnergy(null); else if (pick.amount != null) setEnergy(clampDefibrillationEnergy(pick.amount)) })
   const energyRef = useRef(energy)
   energyRef.current = energy
 
@@ -66,6 +68,7 @@ export function DefibrillationSheet({ visible, timeLabel, shockNumber, prefillJo
 
   return (
     <Sheet visible={visible} onClose={onClose} title={`${tc("defibTitle")} · ${timeLabel} · ${formatMessage(tc("defibShockNumber"), { n: shockNumber })}`} full>
+      <NotEnteredNote text={energy == null ? notEntered : undefined} />
       <View style={{ alignItems: "center", marginBottom: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4, paddingHorizontal: 20, paddingVertical: 4, borderRadius: 12, backgroundColor: shade("#050505"), borderWidth: 1, borderColor: shade("#262626"), marginBottom: 6 }}>
           <Text testID="defib-readout" style={{ color: energy == null ? shade("#64748b") : shade("#fbbf24"), fontSize: 48, fontWeight: "900", fontVariant: ["tabular-nums"] }}>

@@ -2,6 +2,7 @@ import { useRef } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import type { Resolver } from "react-hook-form"
 import { isTypedMedication } from "@lospor/core/preop-orders"
+import { isTypedAllergy } from "@lospor/core/allergens"
 import type { ClinicalStringKey } from "@/i18n/clinical-strings"
 import { formatMessage } from "@/i18n/locale"
 import type { TagItem } from "@/components/SearchTagInput"
@@ -286,6 +287,11 @@ export function diagnosisToTag(item: { code?: string; label: string; system?: st
 /** The field's pills as saved: a typed one is just its text, with no code and no system. */
 export function typedTagsWithoutCode<T extends TagItem>(items: T[], coded: (item: T) => Record<string, unknown>): Record<string, unknown>[] {
   return items.map(item => (item.typed ? { label: item.label } : coded(item)))
+}
+
+/** The allergy search's last row (10.18.0): always there, an allergy that is in no list has to be recordable. */
+export function allergyFreeTextRow(tc: (key: ClinicalStringKey) => string) {
+  return { ...medicationFreeTextRow(tc), isTyped: (item: TagItem) => isTypedAllergy(item) }
 }
 
 /** The medication search's last row, where the hospital lets a medication be typed as written (10.6.0). */

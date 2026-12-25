@@ -1,7 +1,8 @@
 import { catalogueNameBg, soundScore } from "@lospor/core/bulgarian-search"
 import { eventSearchScore } from "@lospor/core/event-synonyms"
 import { DEFIBRILLATION_MAX_J, DEFIBRILLATION_MIN_J } from "@lospor/core/defibrillation"
-import { maxTypedDose } from "@lospor/core/dose-entry"
+import { agentEntry } from "@lospor/core/agent-entry"
+import { maxTypedDose, otherUnitReason } from "@lospor/core/dose-entry"
 import { FIO2, FRESH_GAS_FLOW, JET_VENTILATION } from "@lospor/core/gas-ranges"
 import type { CalmAddAction } from "@/lib/intraop-calm"
 import type { QuickPickKind, SettingField } from "@/lib/intraop-quick-pick"
@@ -181,6 +182,36 @@ export function amountProposals(kind: "drug" | "infusion", source: ProposalSourc
   return out.filter(item => norm(item.unit).startsWith(hint))
 }
 
+/** The most an inhaled agent's box takes: a percent. Above the agent's own range it is offered with the usual warning. */
+const AGENT_TYPED_MAX = 100
+
+/** A number after an inhaled agent, in percent; nothing for another unit or more than 100 %. */
+export function agentProposals(name: string, amount: number, unitHint: string | null): Proposal[] {
+  if ((unitHint && unitHint !== "%") || amount > AGENT_TYPED_MAX) return []
+  return [{ amount, unit: "%", outOfRange: amount > agentEntry(name).max }]
+}
+
+/** Why an inhaled agent, FGF, Jet or Shock offers nothing for the number typed: what it does take. */
+export function settingRefusal(kind: "agent" | "gas" | "jet" | "shock", unitHint: string | null, locale: string): string {
+  const bg = locale === "bg"
+  const { pressure, rate } = JET_VENTILATION
+  switch (kind) {
+    case "agent": return unitHint && unitHint !== "%" ? otherUnitReason({ unit: "%", locale }) : bg ? `Най-много може да се въведе ${AGENT_TYPED_MAX}%.` : `The most that can be entered is ${AGENT_TYPED_MAX}%.`
+    case "gas": return bg
+      ? `Потокът е най-много ${FRESH_GAS_FLOW.typedMax} L/min, а FiO₂ е от ${FIO2.min} до ${FIO2.max}%.`
+      : `The flow is at most ${FRESH_GAS_FLOW.typedMax} L/min, and FiO₂ is ${FIO2.min} to ${FIO2.max}%.`
+    case "jet": return bg
+      ? `Налягането е най-много ${pressure.typedMax} bar, честотата е цяло число от ${JET_RATE_FROM} до ${rate.typedMax}/min, а FiO₂ е от ${FIO2.min} до ${FIO2.max}%.`
+      : `The pressure is at most ${pressure.typedMax} bar, the rate a whole number from ${JET_RATE_FROM} to ${rate.typedMax}/min, and FiO₂ ${FIO2.min} to ${FIO2.max}%.`
+    case "shock": return bg
+      ? `Енергията е цяло число от ${DEFIBRILLATION_MIN_J} до ${DEFIBRILLATION_MAX_J} J.`
+      : `The energy is a whole number from ${DEFIBRILLATION_MIN_J} to ${DEFIBRILLATION_MAX_J} J.`
+  }
+}
+
+/** Below this a number after Jet is a pressure, not a rate. */
+const JET_RATE_FROM = 10
+
 /**
  * A number after FGF, Jet or Shock: the settings it can be, within the ranges the sheets accept (Core's gas-ranges and
  * defibrillation). FGF: a flow in L/min, and 21-100 also as FiO2. Jet: up to 6 a driving pressure in bar, 10-600 a rate
@@ -194,7 +225,7 @@ export function settingProposals(action: "gas" | "jet" | "shock", amount: number
     fio2()
   } else if (action === "jet") {
     if (amount <= JET_VENTILATION.pressure.typedMax) out.push({ amount, unit: JET_VENTILATION.pressure.unit, field: "pressure", outOfRange: amount > JET_VENTILATION.pressure.sliderMax })
-    if (Number.isInteger(amount) && amount >= 10 && amount <= JET_VENTILATION.rate.typedMax) out.push({ amount, unit: JET_VENTILATION.rate.unit, field: "rate", outOfRange: false })
+    if (Number.isInteger(amount) && amount >= JET_RATE_FROM && amount <= JET_VENTILATION.rate.typedMax) out.push({ amount, unit: JET_VENTILATION.rate.unit, field: "rate", outOfRange: false })
     fio2()
   } else if (Number.isInteger(amount) && amount >= DEFIBRILLATION_MIN_J && amount <= DEFIBRILLATION_MAX_J) {
     out.push({ amount, unit: "J", field: "energy", outOfRange: false })

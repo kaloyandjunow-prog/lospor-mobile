@@ -5,7 +5,8 @@ import { Sheet } from "./Sheet"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import { usePreferences } from "@/lib/preferences-context"
 import { useShade } from "@/theme/shade"
-import { usePendingQuickPick } from "@/lib/intraop-quick-pick"
+import { useSettingQuickPick } from "@/components/intraop/use-sheet-quick-pick"
+import { NotEnteredNote } from "@/components/intraop/NotEnteredNote"
 
 type CarrierGas = string | null
 
@@ -73,7 +74,7 @@ export function GasSettingsSheet({
 }: Props) {
   const shade = useShade()
   // A flow or FiO2 typed in the row panel's search (new layout), set as the controls below would.
-  usePendingQuickPick("gas", visible, pick => { if (pick.amount == null) return; if (pick.field === "fio2") onFio2Change(pick.amount); else onFgfChange(pick.amount) })
+  const notEntered = useSettingQuickPick("gas", visible, pick => { if (pick.amount == null) return; if (pick.field === "fio2") onFio2Change(pick.amount); else onFgfChange(pick.amount) })
   const { language, tc } = usePreferences()
   // One set for web and phone (core): suggestions only for an adult with guidance on.
   const quick = gasQuickValues({ guidance: prospectiveGuidanceEnabled, paediatric: pediatricMode })
@@ -81,6 +82,7 @@ export function GasSettingsSheet({
   return (
     <Sheet visible={visible} onClose={onClose} title={isEditing ? tc("gasEditTitle") : tc("gasStartTitle")}>
       <View style={{ gap: 16 }}>
+        <NotEnteredNote text={notEntered} />
         {pediatricMode ? (
           <Text style={{ color:shade("#fbbf24"), fontSize:12, lineHeight:17 }}>
             {tc("pediatricManualFgf")}

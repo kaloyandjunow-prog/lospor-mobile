@@ -119,8 +119,8 @@ export const CLINICAL_STRINGS = {
     searchMedications:   "Search medications…",
 
     // ── Anamnesis ─────────────────────────────────────────────────────────
-    drugAllergy:         "Drug / medication allergy",
-    allergenSearch:      "Allergen medication search",
+    drugAllergy:         "Drug / substance allergies",
+    allergenSearch:      "Allergen search",
     latexAllergy:        "Latex allergy",
     familyAnesthesia:    "Family history of anaesthesia problems or neuromuscular disease",
     familyAnesthesiaDetails: "Family history details",
@@ -1698,7 +1698,7 @@ export const CLINICAL_STRINGS = {
     searchMedications:   "Търсене на медикаменти…",
 
     // ── Anamnesis ─────────────────────────────────────────────────────────
-    drugAllergy:         "Лекарствена / медикаментозна алергия",
+    drugAllergy:         "Лекарствени / субстанционни алергии",
     allergenSearch:      "Търсене на алерген",
     latexAllergy:        "Алергия към латекс",
     familyAnesthesia:    "Фамилна анамнеза за проблеми с анестезията или нервно-мускулно заболяване",
