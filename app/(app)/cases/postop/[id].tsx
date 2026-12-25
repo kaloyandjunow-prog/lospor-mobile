@@ -16,6 +16,7 @@ import { colors, withAlpha } from "@/theme/colors"
 import { useCaseLock } from "@/lib/use-case-lock"
 import { CaseLockLayer } from "@/components/CaseLockLayer"
 import { usePreferences } from "@/lib/preferences-context"
+import { useSaveOnLeave } from "@/lib/use-save-on-leave"
 import { usePostopProcedurePrefill } from "@/lib/use-postop-procedure-prefill"
 import { useRangeSpec } from "@/lib/use-option-library"
 import { normaliseHandoverCodes, postopFormSchema, type PostopFormData as FormData, type PostopFormInput as FormInput } from "@/lib/postop-form-schema"
@@ -348,31 +349,33 @@ export default function PostopFormScreen() {
   }, [continuedItems, id, markSaveResult, payloadFrom, reset, t, tc, valuesFromPostop])
 
   usePostopProcedurePrefill({ loading, plannedProcedures, getValues, setValue })
+  const autosave = useCallback(async () => {
+    const parsed = postopFormSchema.safeParse(getValues())
+    if (!parsed.success) return
+    if (JSON.stringify(payloadFrom(parsed.data)) === lastSavedJsonRef.current) return
+    setAutosaveState("saving")
+    setAutosaveErrMsg(null)
+    try {
+      await persistPostop(parsed.data)
+    } catch {
+      setAutosaveErrMsg(tc("autosaveError"))
+      setAutosaveState("error")
+    }
+  }, [getValues, payloadFrom, persistPostop, tc])
+  useSaveOnLeave(autosaveTimerRef, autosave)
   useEffect(() => {
     if (loading) return
     if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current)
 
-    autosaveTimerRef.current = setTimeout(async () => {
-      const parsed = postopFormSchema.safeParse(getValues())
-      if (!parsed.success) return
-      const payload = payloadFrom(parsed.data)
-      const nextJson = JSON.stringify(payload)
-      if (nextJson === lastSavedJsonRef.current) return
-
-      setAutosaveState("saving")
-      setAutosaveErrMsg(null)
-      try {
-        await persistPostop(parsed.data)
-      } catch {
-        setAutosaveErrMsg(tc("autosaveError"))
-        setAutosaveState("error")
-      }
+    autosaveTimerRef.current = setTimeout(() => {
+      autosaveTimerRef.current = null
+      void autosave()
     }, 900)
 
     return () => {
       if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current)
     }
-  }, [formValues, getValues, loading, persistPostop, payloadFrom, tc])
+  }, [autosave, formValues, loading])
 
   useLiveRefresh(async () => {
     await autosaveManager.flushCase(id)
