@@ -8,6 +8,7 @@ import {
   isExactProcedure,
   procedureGroupOf,
   suggestedProcedureCodes,
+  withBulgarianNames,
 } from "@lospor/core/procedure-codes"
 import type { CanonicalSearchTag } from "@lospor/core/search"
 import { apiJson } from "@/lib/api"
@@ -63,7 +64,8 @@ export function ProcedureOperationPicker({ value, onChange }: Props) {
 
   return (
     <View style={{ marginTop: -8, marginBottom: 16, gap: 8 }}>
-      {value.map((item, index) => {
+      {value.map((stored, index) => {
+        const item = withBulgarianNames(stored)
         const group = procedureGroupOf(item)
         if (!group) return null
         const exact = isExactProcedure(item)
