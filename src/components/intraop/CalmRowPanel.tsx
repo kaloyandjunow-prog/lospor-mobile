@@ -30,7 +30,7 @@ const PHASE_LABEL: Record<CalmPhase, ClinicalStringKey> = {
 
 /**
  * An opened row of the new layout (10.13.0): a panel from below, so the table stays where it was. The row's
- * reading, what was charted in it, what ran and what had stopped, then four add buttons for the phase and the rest
+ * reading, what was charted in it, what ran and what had stopped, then the four add buttons and the rest
  * under "More". Every line opens the same menu as in the classic row; any choice closes the panel first.
  */
 export function CalmRowPanel({
@@ -68,7 +68,7 @@ export function CalmRowPanel({
   const panelLeft = Platform.OS === "web" && panelWidth < screenWidth ? (screenWidth - panelWidth) / 2 : 0
   const start = timeAtCol(chartStart, col)
   const end = timeAtCol(chartStart, col + 1)
-  const { main, more: rest } = calmAddActions(phase, jetOn)
+  const { main, more: rest } = calmAddActions(jetOn)
   // Whatever is chosen here opens its own sheet or menu: the panel steps aside first.
   const then = <A extends unknown[]>(run: ((...args: A) => void) | undefined) => run ? (...args: A) => { onClose(); run(...args) } : undefined
   const restNames = rest.map(action => action === "gas" ? "FGF" : tc(ADD_LABEL[action])).join(", ")

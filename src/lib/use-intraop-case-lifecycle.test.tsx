@@ -143,6 +143,15 @@ describe("End case on the PWA", () => {
     expect(view.get().endCaseOpen).toBe(true)
   })
 
+  it("does not ask about a case without fluids", async () => {
+    readiness.value = { ...readiness.value, warnings: [{ code: "missing_fluids" }] }
+    dialogs.confirmAction.mockClear()
+    const view = harness()
+    await act(async () => { await view.get().openEndCase() })
+    expect(dialogs.confirmAction).not.toHaveBeenCalled()
+    expect(view.get().endCaseOpen).toBe(true)
+  })
+
   it("says the case is still loading, not that its start and technique are missing, when pressed before it has loaded", async () => {
     readiness.value = { ...readiness.value, valid: false, blockers: [{ code: "missing_start_time" }] }
     const view = harness({ caseLoaded: false })

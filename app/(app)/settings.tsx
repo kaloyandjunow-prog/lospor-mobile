@@ -22,7 +22,7 @@ import type { ProfileData } from "@/components/settings/types"
 
 export default function SettingsScreen() {
   const { logout } = useAuth()
-  const { t } = usePreferences()
+  const { t, language } = usePreferences()
 
   // Which panel is showing: the list, or one section on its own page (10.10)
   const [view, setView] = useState<"main" | SettingsCategory>("main")
@@ -74,7 +74,7 @@ export default function SettingsScreen() {
       role: typeof payload?.role === "string" ? payload.role : undefined,
       userId: typeof payload?.id === "string" ? payload.id : undefined,
       institution: typeof payload?.institutionName === "string" ? payload.institutionName : typeof payload?.institutionId === "string" ? payload.institutionId : undefined,
-      expiresAt: payload?.exp ? new Date(Number(payload.exp) * 1000).toLocaleString() : undefined,
+      expiresAt: payload?.exp ? new Date(Number(payload.exp) * 1000).toLocaleString(language === "bg" ? "bg-BG" : "en-GB") : undefined,
       lastOk: await getLastOkRequest(),
       lastError: await getLastApiError(),
       queuedSaves: (await getQueuedCasePatchSummary()).count,

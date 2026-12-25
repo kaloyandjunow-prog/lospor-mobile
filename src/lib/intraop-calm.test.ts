@@ -39,13 +39,10 @@ describe("calmPhaseAt", () => {
 
 describe("calmAddActions", () => {
   it("puts four buttons first and every other action behind More", () => {
-    for (const phase of ["pre", "induction", "maintenance", "emergence"] as const) {
-      const { main, more } = calmAddActions(phase, true)
-      expect(main).toHaveLength(4)
-      expect(new Set([...main, ...more])).toEqual(new Set(["vital", "drug", "infusion", "fluid", "agent", "gas", "jet", "lab", "event"]))
-    }
-    expect(calmAddActions("maintenance", true).main).toEqual(["vital", "drug", "fluid", "event"])
-    expect(calmAddActions("induction", false).more).not.toContain("jet")
+    const { main, more } = calmAddActions(true)
+    expect(main).toEqual(["vital", "drug", "fluid", "event"])
+    expect(new Set([...main, ...more])).toEqual(new Set(["vital", "drug", "infusion", "fluid", "agent", "gas", "jet", "lab", "event"]))
+    expect(calmAddActions(false).more).not.toContain("jet")
   })
 })
 

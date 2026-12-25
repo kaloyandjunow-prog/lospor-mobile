@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, Animated, useWindowDimensions, type ScrollViewInstance } from "react-native"
+import { caseClockOf } from "@/lib/case-clock"
 import { useLocalSearchParams, useRouter, Stack } from "expo-router"
 import { notify } from "@/lib/notify"
 import { useForm, useWatch } from "react-hook-form"
@@ -251,7 +252,7 @@ export default function PostopFormScreen() {
     blocked?: BlockedSaveIssue,
   ) => {
     if (result === "saved") {
-      setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))
+      setLastSavedAt(caseClockOf(new Date()))
       setAutosaveState("saved")
       setAutosaveErrMsg(null)
       setBlockedIssue(null)

@@ -38,6 +38,37 @@ function renderSheet(startedAt: string | null) {
   return { tree, applyOps, onClose }
 }
 
+const MAN = { clinicalMode: "ADULT" as const, ageYears: 40, weightKg: 80, heightCm: 178, sex: "MALE" }
+const inductionLink = () => contextLinkSuggestions(
+  [{ id: "prop", ts: "2026-12-19T09:20:00.000Z", type: "drug", name: "Propofol", dose: "160", unit: "mg", category: "Induction" }],
+  { settings: DEFAULT_INTRAOP_AUTOMATION, techniques: [], startedAt: "2026-12-19T09:00:00.000Z", timeZone: "Europe/Sofia", airwayPatient: MAN, now: NOW },
+).find(item => item.kind === "induction")!
+type Ops = { add: { intraopPatch?: Record<string, unknown> }[] }
+const tubeOf = (applyOps: { mock: { calls: unknown[][] } }) =>
+  (applyOps.mock.calls[0]![0] as Ops).add.map(event => event.intraopPatch).find(patch => patch?.airwayDeviceEntries)!
+
+describe("ContextLinkSheet: the tube's size", () => {
+  const open = async () => {
+    const applyOps = vi.fn(async (_ops: unknown) => {})
+    const item = inductionLink()
+    const tree = render(<ContextLinkSheet entry={{ key: item.key, suggestion: { item: { type: "context", link: item } } } as never} attention={{ applyOps, resolve: vi.fn() } as never} sheets={{ nowIso: () => NOW }} onClose={vi.fn()} />)
+    await act(async () => { pressByText(tree, "contextGeneral") })
+    await act(async () => { pressByText(tree, item.techniqueChoices.find(choice => choice.value.startsWith("GENERAL_"))!.label) })
+    await act(async () => { pressByText(tree, "contextYes") })
+    return { tree, applyOps }
+  }
+  it("records the tube with its suggested size and cuff in one tap", async () => {
+    const { tree, applyOps } = await open()
+    await act(async () => { pressByText(tree, "8.0 cuffed") })
+    expect(tubeOf(applyOps)).toMatchObject({ oralTubeSize: 8, oralCuffed: true })
+  })
+  it("records no size when only the tube is chosen", async () => {
+    const { tree, applyOps } = await open()
+    await act(async () => { pressByText(tree, "Oral ETT") })
+    expect(tubeOf(applyOps).oralTubeSize ?? null).toBeNull()
+  })
+})
+
 describe("ContextLinkSheet: an airway without a technique", () => {
   it("records the technique when the anaesthesia start is documented", async () => {
     const { tree, applyOps, onClose } = renderSheet("2026-12-19T09:00:00.000Z")

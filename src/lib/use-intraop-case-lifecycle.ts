@@ -1,5 +1,6 @@
 import { setActiveCaseZone } from "@/lib/case-clock"
 import type { SaveIntraopEvent } from "@/lib/intraop-stamp"
+import { askedAtCaseEnd } from "@lospor/core/case-readiness"
 import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { serverNow } from "@/lib/server-clock"
 import { useCallback, useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
@@ -333,10 +334,11 @@ export function useIntraopCaseLifecycle({
       )
       return
     }
-    if (readiness.warnings.length > 0) {
+    const warnings = readiness.warnings.filter(issue => askedAtCaseEnd(issue.code))
+    if (warnings.length > 0) {
       const proceed = await confirmAction(
         tc("sectionsIncomplete"),
-        `${labels(readiness.warnings).map(label => `• ${label}`).join("\n")}\n\n${tc("continueAnywayQuestion")}`,
+        `${labels(warnings).map(label => `• ${label}`).join("\n")}\n\n${tc("continueAnywayQuestion")}`,
         { confirmLabel: tc("continueAnywayLabel"), cancelLabel },
       )
       if (!proceed) return

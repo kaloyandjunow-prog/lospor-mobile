@@ -1273,7 +1273,7 @@ export const CLINICAL_STRINGS = {
     aldreteAwake:        "Fully awake",
     aldreteSpO2Low:      "<90% with O₂",
     aldreteSpO2Mid:      "≥90% with O₂",
-    aldreteSpO2High:     "≥92% room air",
+    aldreteSpO2High:     ">92% room air",
     // Steward: a child's recovery score, in place of Aldrete (10.0.0)
     stewardScore:        "Steward recovery score",
     stewardConsciousness:"Consciousness",
@@ -1658,7 +1658,7 @@ export const CLINICAL_STRINGS = {
     teamNotesLabel:      "Бележки за екипа",
     teamNotesPlaceholder:"Роли, зала, напомняния — без имена на пациента",
 
-    diagnosisPlaceholder:"Без идентифицираща информация — диагноза или код МКБ-11…",
+    diagnosisPlaceholder:"Без идентифицираща информация — диагноза или код МКБ-10…",
     labsPrivacyNote:     "Изображенията на лабораторни резултати се изпращат до Mistral AI (ЕС) за разпознаване на текст. Преди качване, изрежете всички имена, дата на раждане, ЕГН/МРН и всякакви идентифициращи данни. Не качвайте изображение, ако идентификаторите не могат да бъдат премахнати.",
 
     // ── Patient ───────────────────────────────────────────────────────────
@@ -2834,7 +2834,7 @@ export const CLINICAL_STRINGS = {
     aldreteAwake:        "Напълно буден",
     aldreteSpO2Low:      "<90% с O₂",
     aldreteSpO2Mid:      "≥90% с O₂",
-    aldreteSpO2High:     "≥92% без O₂",
+    aldreteSpO2High:     ">92% без O₂",
     // Стюард: скалата за възстановяване при деца, вместо Алдрет (10.0.0)
     stewardScore:        "Скала на Стюард за възстановяване",
     stewardConsciousness:"Съзнание",

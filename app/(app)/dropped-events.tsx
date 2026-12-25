@@ -18,14 +18,15 @@ function eventLabel(ev: DroppedEvent["event"]): string {
   return name ? `${type} · ${name}` : type
 }
 
-function eventTime(ev: DroppedEvent["event"]): string {
+function eventTime(ev: DroppedEvent["event"], locale: string): string {
   if (typeof ev.ts !== "string") return ""
   const d = new Date(ev.ts)
-  return Number.isNaN(d.getTime()) ? String(ev.ts) : d.toLocaleString()
+  return Number.isNaN(d.getTime()) ? String(ev.ts) : d.toLocaleString(locale)
 }
 
 export default function DroppedEventsScreen() {
-  const { t } = usePreferences()
+  const { t, language } = usePreferences()
+  const locale = language === "bg" ? "bg-BG" : "en-GB"
   const [dropped, setDropped] = useState<DroppedEvent[] | null>(null)
 
   const load = useCallback(() => {
@@ -72,7 +73,7 @@ export default function DroppedEventsScreen() {
                 <SettingsRow
                   key={`${item.caseId}-${String(item.event.id ?? i)}-${item.droppedAt}`}
                   label={eventLabel(item.event)}
-                  subtitle={`${eventTime(item.event)}  ·  ${t("droppedEventsRejected")} HTTP ${item.status}  ·  ${new Date(item.droppedAt).toLocaleString()}`}
+                  subtitle={`${eventTime(item.event, locale)}  ·  ${t("droppedEventsRejected")} HTTP ${item.status}  ·  ${new Date(item.droppedAt).toLocaleString(locale)}`}
                   last={i === dropped.length - 1}
                 />
               ))}
