@@ -4,8 +4,10 @@ import { useShade } from "@/theme/shade"
 
 // Sticky footer under the vertical timetable: chart + jump-to-now + end-case.
 // Presentational — markup moved verbatim from cases/intraop/[id].tsx.
-export function TimetableFooter({ started, isWatching, onJumpToNow, onEndCase, onViewChart }: {
+export function TimetableFooter({ started, ended = false, isWatching, onJumpToNow, onEndCase, onViewChart }: {
   started: boolean
+  /** The case is already ended: nothing left to end until it is resumed. */
+  ended?: boolean
   isWatching: boolean
   onJumpToNow: () => void
   onEndCase: () => void
@@ -45,7 +47,7 @@ export function TimetableFooter({ started, isWatching, onJumpToNow, onEndCase, o
       >
         <Text style={{ color: shade("#fb923c"), fontSize: 13, fontWeight: "800", textAlign: "center" }}>{tc("tfJumpToNow")}</Text>
       </TouchableOpacity>
-      <TouchableOpacity
+      {ended ? null : <TouchableOpacity
         testID="timetable-end-case"
         onPress={() => { if (!isWatching) onEndCase() }}
         disabled={isWatching}
@@ -56,7 +58,7 @@ export function TimetableFooter({ started, isWatching, onJumpToNow, onEndCase, o
         }}
       >
         <Text style={{ color: shade("#fb923c"), fontSize: 13, fontWeight: "800", textAlign: "center" }}>{tc("tfEndCase")}</Text>
-      </TouchableOpacity>
+      </TouchableOpacity>}
     </View>
   )
 }

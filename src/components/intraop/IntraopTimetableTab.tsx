@@ -59,6 +59,8 @@ type Props = {
   started: boolean
   /** Show running items in the rows after now (a live case not yet ended). */
   projectRunning?: boolean
+  /** Ended: the footer no longer offers to end it. */
+  caseEnded?: boolean
   isWatching: boolean
   listRef: RefObject<FlatList<number> | null>
   onUndo: () => void
@@ -115,6 +117,7 @@ export function IntraopTimetableTab({
   activeGas,
   started,
   projectRunning = false,
+  caseEnded = false,
   isWatching,
   listRef,
   onUndo,
@@ -367,6 +370,7 @@ export function IntraopTimetableTab({
 
       <TimetableFooter
         started={started}
+        ended={caseEnded}
         isWatching={isWatching}
         onJumpToNow={onJumpToNow}
         onEndCase={onEndCase}
