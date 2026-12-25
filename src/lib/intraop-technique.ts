@@ -1,3 +1,4 @@
+import { techniqueName } from "@lospor/core/technique-name"
 import type { LibraryOption } from "@/lib/use-option-library"
 import {
   buildOptionTree,
@@ -32,8 +33,9 @@ export function techniqueValuePath(
   return findLabeledValuePath(value, nodes, trail)
 }
 
-export function techniqueDisplayLabel(value: string, tree: TechniqueNode[]): string {
-  return formatTechniquePath(value, techniqueValuePath(value, tree))
+/** The technique as the record names it (10.18.0); the tree names what the catalogue does not know. */
+export function techniqueDisplayLabel(value: string, tree: TechniqueNode[], locale: string): string {
+  return techniqueName(value, locale, { fallback: code => formatTechniquePath(code, techniqueValuePath(code, tree)) })
 }
 
 // Which family a technique belongs to is clinical and comes from core, shared

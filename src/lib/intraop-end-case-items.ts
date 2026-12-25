@@ -1,3 +1,4 @@
+import { amountWithStrength } from "@lospor/core/entry-detail"
 import type { RunningAgent } from "./use-intraop-running-state"
 import type { ActiveFluid, ActiveGasSettings, ActiveInfusion } from "./intraop-log-event"
 import { calculatedFluidVolumeMl, fluidEntryModeOf, fluidEntryValueLabel } from "./fluid-entry"
@@ -84,7 +85,7 @@ export function buildEndCaseRunningItems({
   items.push(...activeInfusions.map(infusion => ({
     key: `inf-${infusion.infId}`,
     label: infusion.name,
-    sublabel: `${infusion.rate} ${infusion.unit} - ${labels.infusion}`,
+    sublabel: `${amountWithStrength(`${infusion.rate} ${infusion.unit}`, infusion.unit, infusion.concentration)} - ${labels.infusion}`,
     color: infusion.color,
     // A TCI infusion: the pump's own total may be entered on this stop (2026-10-19).
     ...(infusion.tciModel ? { pumpTotal: { amountUnit: TCI_DRUG_SPECS[TCI_MODEL_DRUG[infusion.tciModel]].units.amount } } : {}),

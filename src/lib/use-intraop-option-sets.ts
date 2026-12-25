@@ -29,6 +29,7 @@ export function useIntraopOptionSets(
   patientWeightKg: number | null = null,
   activePreset: ActiveClinicalPreset = null,
   prospectiveGuidanceEnabled = false,
+  techniques?: readonly string[],
 ) {
   const { language, tc, bulgarianNames } = usePreferences()
   const intraopOptions = useIntraopOptions(
@@ -40,6 +41,7 @@ export function useIntraopOptionSets(
     patientWeightKg,
     activePreset,
     prospectiveGuidanceEnabled,
+    techniques,
   )
   const {
     drugColor,
@@ -91,8 +93,8 @@ export function useIntraopOptionSets(
   }, [approximateTimeTag, autoFilledTag, bulgarianNames, clinicalEventColor, drugColor, drugColors, eventNames, language, writtenByApp])
 
   const techniqueLabel = useCallback((value: string): string =>
-    techniqueDisplayLabel(value, TECHNIQUE_TREE),
-  [TECHNIQUE_TREE])
+    techniqueDisplayLabel(value, TECHNIQUE_TREE, language),
+  [TECHNIQUE_TREE, language])
 
   return {
     ...intraopOptions,

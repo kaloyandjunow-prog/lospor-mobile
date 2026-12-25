@@ -33,6 +33,7 @@ describe("caseStartDateForHHMM", () => {
 describe("fmtElapsed", () => {
   it("shows minutes only under an hour", () => { expect(fmtElapsed(25 * 60_000)).toBe("25m") })
   it("shows hours and minutes past an hour", () => { expect(fmtElapsed(2 * 3_600_000 + 3 * 60_000)).toBe("2h 3m") })
+  it("says it in Bulgarian", () => { expect(fmtElapsed(2 * 3_600_000 + 3 * 60_000, "bg")).toBe("2 ч 3 мин") })
   it("shows 0m for zero", () => { expect(fmtElapsed(0)).toBe("0m") })
 })
 

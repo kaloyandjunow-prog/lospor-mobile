@@ -37,7 +37,7 @@ export function InfusionSheet({
   infCustomConcentration, setInfCustomConcentration, infFormulation, setInfFormulation,
   infRule, setInfRule,
   ranges = {}, suggestedRates = {}, baseProfiles = {}, routeProfiles = {}, pediatricMode = false,
-  pediatricInfusionProfiles = [], patientAge = null, patientWeightKg, patientIdealWeightKg, weightBasis, tciPatient = null,
+  pediatricInfusionProfiles = [], techniques, patientAge = null, patientWeightKg, patientIdealWeightKg, weightBasis, tciPatient = null,
   prospectiveGuidanceEnabled = true,
 }: {
   visible: boolean
@@ -71,6 +71,7 @@ export function InfusionSheet({
   routeProfiles?: Record<string, Record<string, InfProfile>>
   pediatricMode?: boolean
   pediatricInfusionProfiles?: readonly PediatricInfusionProfileRule[]
+  techniques?: readonly string[]
   patientAge?: PediatricAgeInput | null
   patientWeightKg?: number | null
   /** Ideal weight, for an adult drug dosed on it; the pump rate uses the drug's own basis. */
@@ -101,17 +102,15 @@ export function InfusionSheet({
   const availabilityByName = useMemo(() => new Map(
     pediatricMode
       ? infDrugs.map(drug => [drug.name, resolvePediatricInfusionAvailability({
-          itemKey: drug.name,
-          age: patientAge,
-          weightKg: patientWeightKg,
-          profiles: pediatricInfusionProfiles,
+          itemKey: drug.name, age: patientAge, weightKg: patientWeightKg,
+          profiles: pediatricInfusionProfiles, techniques,
         })] as const)
       : [],
-  ), [pediatricMode, infDrugs, patientAge, patientWeightKg, pediatricInfusionProfiles])
+  ), [pediatricMode, infDrugs, patientAge, patientWeightKg, pediatricInfusionProfiles, techniques])
 
   function availabilityFor(name: string): PediatricInfusionAvailability | undefined {
     if (!pediatricMode) return undefined
-    return availabilityByName.get(name) ?? resolvePediatricInfusionAvailability({ itemKey: name, age: patientAge, weightKg: patientWeightKg, profiles: pediatricInfusionProfiles })
+    return availabilityByName.get(name) ?? resolvePediatricInfusionAvailability({ itemKey: name, age: patientAge, weightKg: patientWeightKg, profiles: pediatricInfusionProfiles, techniques })
   }
 
   function pediatricSurfaceFor(name: string, route?: string): PediatricInfusionSelectionResolution | undefined {

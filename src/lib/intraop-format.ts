@@ -22,9 +22,10 @@ export function caseStartDateForHHMM(hhmm: string, now = new Date()): Date | nul
   return date
 }
 
-export function fmtElapsed(ms: number): string {
+export function fmtElapsed(ms: number, language = "en"): string {
   const h = Math.floor(ms / 3_600_000)
   const m = Math.floor((ms % 3_600_000) / 60_000)
+  if (language === "bg") return h > 0 ? `${h} ч ${m} мин` : `${m} мин`
   return h > 0 ? `${h}h ${m}m` : `${m}m`
 }
 

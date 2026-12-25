@@ -394,6 +394,7 @@ export function buildIntraopMedicationSheetProps(props: IntraopMedicationSheetBu
       routeProfiles: prospectiveGuidanceEnabled && !pediatricMode ? INFUSION_ROUTE_PROFILES : {},
       pediatricMode,
       pediatricInfusionProfiles,
+      techniques,
       patientAge: pediatricAgeFromPreop(preop),
       patientWeightKg: preop?.weight ?? undefined,
       patientIdealWeightKg: props.caseIbw ?? null,

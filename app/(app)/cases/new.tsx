@@ -1123,7 +1123,7 @@ export default function NewCaseScreen() {
 
             {/* After the assessment, the plan and what is ordered (10.0.0). */}
             <SectionCard title={tc("plannedAnaesthesia")} activitySection="planned" onLayout={(y) => { sectionY.current.planned = y }} visible={showSection("planned")}>
-              <Controller control={control} name="plannedAnaesthesia" render={({ field }) => <PlannedAnaesthesiaSection bare value={field.value} onChange={field.onChange} language={language} tc={tc} />} />
+              <Controller control={control} name="plannedAnaesthesia" render={({ field }) => <PlannedAnaesthesiaSection bare medications={currentMedications} value={field.value} onChange={field.onChange} language={language} tc={tc} />} />
             </SectionCard>
 
             <SectionCard title={tc("sectionPremedication")} activitySection="premedication" onLayout={(y) => { sectionY.current.premedication = y }} visible={showSection("premedication")}>

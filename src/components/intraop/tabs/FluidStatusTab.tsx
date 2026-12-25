@@ -10,6 +10,8 @@ export type FluidStatusTotalRow = {
   name: string
   total: number
   unit: string
+  /** A volume's strength: 2 mL of 0.5% and 2 mL of 0.25% are two rows. */
+  concentration?: string
   count?: number
   mgTotal?: number | null
   weightUsed?: number | null
@@ -98,7 +100,7 @@ function LegacyFluidStatusTab({
         <View style={{ marginBottom:24 }}>
           <SectionLabel>{provisional ? "≈ " : ""}{tc("bolusTotalsLabel")}</SectionLabel>
           {bolusTotals.map(row => (
-            <TotalRow key={`${row.name}-${row.unit}`} row={row} />
+            <TotalRow key={`${row.name}-${row.unit}-${row.concentration ?? ""}`} row={row.concentration ? { ...row, name: `${row.name} ${row.concentration}` } : row} />
           ))}
         </View>
       )}

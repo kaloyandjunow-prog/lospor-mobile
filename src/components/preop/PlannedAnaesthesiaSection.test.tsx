@@ -13,7 +13,7 @@ const tc = (key: string) => (CLINICAL_STRINGS.bg as Record<string, string>)[key]
 describe("the planned anaesthesia on the PWA form", () => {
   it("keeps the rest of the plan when one part changes", () => {
     const onChange = vi.fn()
-    const tree = render(<PlannedAnaesthesiaSection value={{ techniques: ["GENERAL_TIVA"], airwayDevices: ["LMA"] }} onChange={onChange} language="bg" tc={tc as never} />)
+    const tree = render(<PlannedAnaesthesiaSection medications={[]} value={{ techniques: ["GENERAL_TIVA"], airwayDevices: ["LMA"] }} onChange={onChange} language="bg" tc={tc as never} />)
     // Ventilation after the operation is a pill like the rest of the plan (10.9.2), not a switch.
     const pill = () => tree.root.find(node => node.props.testID === "preop-planned-ventilation-postopVentilation" && typeof node.props.onPress === "function")
     expect(pill().props.accessibilityState).toEqual({ checked: false })
@@ -29,10 +29,19 @@ describe("the planned anaesthesia on the PWA form", () => {
 
   it("a press on the chosen ventilation pill takes it off", () => {
     const onChange = vi.fn()
-    const tree = render(<PlannedAnaesthesiaSection value={{ postopVentilation: true }} onChange={onChange} language="bg" tc={tc as never} />)
+    const tree = render(<PlannedAnaesthesiaSection medications={[]} value={{ postopVentilation: true }} onChange={onChange} language="bg" tc={tc as never} />)
     const pill = tree.root.find(node => node.props.testID === "preop-planned-ventilation-postopVentilation" && typeof node.props.onPress === "function")
     expect(pill.props.accessibilityState).toEqual({ checked: true })
     act(() => { pill.props.onPress() })
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ postopVentilation: false }))
+  })
+
+  it("says a planned spinal and an anticoagulant beside each other (10.18.0)", () => {
+    const shown = (medications: { label: string; atcCode: string }[], technique: string) =>
+      JSON.stringify(render(<PlannedAnaesthesiaSection medications={medications} value={{ techniques: [technique] }} onChange={() => {}} language="bg" tc={tc as never} />).toJSON())
+    const apixaban = [{ label: "Apixaban", atcCode: "B01AF02" }]
+    expect(shown(apixaban, "SPINAL_SINGLE_LUMBAR")).toContain("Приема антикоагулант")
+    expect(shown(apixaban, "GENERAL_TIVA")).not.toContain("Приема антикоагулант")
+    expect(shown([], "SPINAL_SINGLE_LUMBAR")).not.toContain("Приема антикоагулант")
   })
 })

@@ -164,7 +164,7 @@ function ReadOnlyRow({ label, value, shade }: { label: string; value: string; sh
 function ReadOnlyList({ title, rows, weightNote, shade }: { title: string; rows: FluidStatusTotalRow[]; weightNote?: string | null; shade: (hex: string) => string }) {
   return <View style={{ marginTop: 12 }}>
     <Text style={{ color: shade("#64748b"), fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.7 }}>{title}</Text>
-    {rows.map(row => <ReadOnlyRow key={`${row.name}-${row.unit}`} label={`${row.name}${row.count != null && row.count > 1 ? `  ×${row.count}` : ""}`} value={`${row.display ?? `${row.total} ${row.unit}`}${row.weightUsed != null ? " †" : ""}${row.mgTotal != null ? `  (${row.mgTotal} mg)` : ""}`} shade={shade} />)}
+    {rows.map(row => <ReadOnlyRow key={`${row.name}-${row.unit}-${row.concentration ?? ""}`} label={`${row.name}${row.concentration ? ` ${row.concentration}` : ""}${row.count != null && row.count > 1 ? `  ×${row.count}` : ""}`} value={`${row.display ?? `${row.total} ${row.unit}`}${row.weightUsed != null ? " †" : ""}${row.mgTotal != null ? `  (${row.mgTotal} mg)` : ""}`} shade={shade} />)}
     {weightNote && <Text style={{ color: shade("#475569"), fontSize: 12, fontStyle: "italic", marginTop: 6 }}>{weightNote}</Text>}
   </View>
 }

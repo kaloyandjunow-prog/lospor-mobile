@@ -1,7 +1,7 @@
+import { techniqueName } from "@lospor/core/technique-name"
 import { colors } from "@/theme/colors"
 import type { ClinicalStringKey } from "@/lib/preferences-context"
 import { getIcd10BodySystem, ICD10_BODY_SYSTEM_ORDER } from "@lospor/core/preop"
-import { normalizeOptionCode } from "@lospor/core/option-aliases"
 import { deriveCaseStage } from "@lospor/core/case-status"
 import { resolveIdealBodyWeight } from "@lospor/core/ideal-body-weight"
 import type { ClinicalMode, PediatricAgeUnit } from "@lospor/core/pediatric"
@@ -31,7 +31,7 @@ import {
   type WeightBasisMap,
 } from "@lospor/core/intraop-totals"
 import { MONITORING } from "@lospor/core/catalog"
-import { displayClinicalCode, displayOptionPath, toClinicalLocale } from "@/lib/clinical-display"
+import { displayClinicalCode, toClinicalLocale } from "@/lib/clinical-display"
 import type { TciPatient } from "@lospor/core/tci"
 
 export type LabResult = LabResultDto
@@ -69,8 +69,8 @@ export const MONITOR_MAP: { key: MonitorKey }[] = MONITORING.map(option => ({
 
 // ─── Utility functions ────────────────────────────────────────────────────────
 
-export function techniqueLabel(code: string, locale: string): string {
-  return displayOptionPath("TECHNIQUE", normalizeOptionCode("TECHNIQUE", code), locale)
+export function techniqueLabel(code: string, locale: string, sides?: unknown): string {
+  return techniqueName(code, locale, { sides })
 }
 
 export function positionLabel(code: string, locale: string): string {
@@ -131,7 +131,7 @@ export const BODY_SYSTEM_TC: Record<string, ClinicalStringKey> = {
   "Other":                      "sysOther",
 }
 
-export function calcDrugTotals(log: KeyEvent[]): { name: string; unit: string; total: number }[] {
+export function calcDrugTotals(log: KeyEvent[]): { name: string; unit: string; concentration?: string; total: number }[] {
   return calculateDrugTotals({
     drugs: log
       .filter(event =>
@@ -144,6 +144,7 @@ export function calcDrugTotals(log: KeyEvent[]): { name: string; unit: string; t
         name: event.name!,
         dose: String(event.dose),
         unit: event.unit ?? "",
+        concentration: typeof event.concentration === "string" ? event.concentration : undefined,
       })),
   })
 }

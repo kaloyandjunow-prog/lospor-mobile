@@ -51,14 +51,13 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
   const [query, setQuery] = useState("")
   const [browsePath, setBrowsePath] = useState<string[]>([])
   const [otherText, setOtherText] = useState("")
-  // The breadcrumb above the browser already gives the path. Keep every
-  // selectable technique scannable by showing only its leaf name; the full
-  // canonical label remains available to assistive technology.
+  // The breadcrumb above the browser already gives the path, so its rows show only the last level. Everywhere else
+  // (in use, planned, found, usual) the whole name: "Lumbar" alone is a spinal and an epidural (10.18.0).
   const shortLabel = (code: string) => code.startsWith("OTHER:")
     ? code.slice(6)
     : findNodePath(code, tree)?.at(-1)?.label ?? label(code)
-  const nameOf = shortLabel
-  const pillLabel = shortLabel
+  const nameOf = (code: string) => code.startsWith("OTHER:") ? shortLabel(code) : label(code)
+  const pillLabel = nameOf
 
   function toggle(code: string) {
     const on = techniques.includes(code)
@@ -180,7 +179,7 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
         <View style={{ marginTop: 6, borderRadius: 12, borderWidth: 1, borderColor: shade("#2a3140"), overflow: "hidden" }}>
           {hits.length === 0 ? <Text style={{ color: shade("#94a3b8"), padding: 12 }}>{tc("tchNoMatch")}</Text> : hits.map(hit => (
             <TouchableOpacity key={hit.code} testID={`technique-hit-${hit.code}`} onPress={() => { toggle(hit.code); setQuery("") }} style={{ minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, justifyContent: "center", backgroundColor: shade("#171c26") }}>
-              <Text accessibilityLabel={label(hit.code)} style={{ color: shade("#f8fafc"), fontWeight: "700", fontSize: 14 }}>{shortLabel(hit.code)}{techniques.includes(hit.code) ? " ✓" : ""}</Text>
+              <Text accessibilityLabel={label(hit.code)} style={{ color: shade("#f8fafc"), fontWeight: "700", fontSize: 14 }}>{nameOf(hit.code)}{techniques.includes(hit.code) ? " ✓" : ""}</Text>
             </TouchableOpacity>
           ))}
         </View>

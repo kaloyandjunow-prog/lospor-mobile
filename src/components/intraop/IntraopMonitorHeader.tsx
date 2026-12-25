@@ -81,7 +81,7 @@ export function IntraopMonitorHeader({
   lastVitals?: VitalsEntry | null
 }) {
   const shade = useShade()
-  const { tc, cvpUnit } = usePreferences()
+  const { tc, cvpUnit, language } = usePreferences()
   return (
     <View style={{ backgroundColor: colors.surface, paddingTop:10, paddingBottom:10,
       paddingHorizontal:16, borderBottomWidth:1, borderBottomColor: colors.border }}>
@@ -121,7 +121,7 @@ export function IntraopMonitorHeader({
               </TouchableOpacity>
             </View>
           ) : elapsedMs > 60_000 ? (
-            <Text style={{ color:colors.textMuted, fontSize:12 }}>+ {fmtElapsed(elapsedMs)}</Text>
+            <Text style={{ color:colors.textMuted, fontSize:12 }}>+ {fmtElapsed(elapsedMs, language)}</Text>
           ) : null}
         </View>
       </View>

@@ -97,6 +97,7 @@ export default function IntraopLiveScreen() {
     error: clinicalRulesError,
     prospectiveGuidanceEnabled,
   } = useClinicalRules(clinicalMode, preop !== null)
+  const [techniques, setTechniques] = useState<string[]>([])
   const {
     DRUG_CATS, INF_DRUGS, SEARCH_ONLY_DRUGS, SEARCH_ONLY_INFUSIONS, FLUID_LIST, FLUID_QUICK_VOLUMES, FLUID_CONCENTRATIONS,
     FLUID_DEFAULT_CONCENTRATIONS, FLUID_ROUTES, VOLATILE_AGENTS, DRUG_QUICK_DOSES, DRUG_ROUTES,
@@ -118,7 +119,7 @@ export default function IntraopLiveScreen() {
     pediatricAgeFromPreop(preop),
     preop?.weight ?? null,
     clinicalRulesSnapshot?.preset ?? null,
-    prospectiveGuidanceEnabled,
+    prospectiveGuidanceEnabled, techniques,
   )
   const { id, focus } = useLocalSearchParams<{ id: string; focus?: string }>()
   const router  = useRouter()
@@ -303,7 +304,6 @@ export default function IntraopLiveScreen() {
   // Position / Monitoring / Techniques tab state
   const [positions,      setPositions]      = useState<string[]>([])
   const [monitoring,     setMonitoring]     = useState<string[]>([])
-  const [techniques,     setTechniques]     = useState<string[]>([])
   // The side of a block or unilateral spinal, by technique code (10.2.0).
   const [techniqueSides, setTechniqueSides] = useState<Record<string, TechniqueSide>>({})
   const {

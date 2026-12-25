@@ -11,6 +11,12 @@ describe("buildEventLabel", () => {
       .toEqual({ text: "Propofol 100 mg", color: "#drug", sub: undefined })
   })
 
+  it("says the strength and the route of a dose given in millilitres (10.18.0)", () => {
+    const text = buildEventLabel(ev({ type: "drug", name: "Bupivacaine", dose: "2", unit: "mL", concentration: "0.5%", drugRoute: "IT" }), undefined, { ...colors, language: "bg" }).text
+    expect(text).toContain("0.5%")
+    expect(text).toContain("интратекално")
+  })
+
   it("still renders a historical medication after its current rule hides it", () => {
     const historical = ev({
       type: "drug",

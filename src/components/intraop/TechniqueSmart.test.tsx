@@ -104,11 +104,11 @@ describe("Smart selection, the Technique tab on the phone (10.2.0)", () => {
     expect(onChange).toHaveBeenCalledWith(["GENERAL_BALANCED", "BLOCK_TAP"], {}, ["BLOCK_TAP"])
   })
 
-  it("keeps usual-technique pills to the leaf name because the breadcrumb has the path", () => {
+  it("gives a usual technique its whole name: the last level alone can be a spinal or an epidural (10.18.0)", () => {
     const { tr } = setup({ recents: ["GENERAL_BALANCED"] })
     const pill = byId(tr, "technique-recent-GENERAL_BALANCED")
-    expect(pill.findAll(node => node.props?.children === "Balanced (inhaled + IV)").length).toBeGreaterThan(0)
-    expect(pill.findAll(node => node.props?.children === "General Anaesthesia · Balanced (inhaled + IV)").length).toBe(0)
+    expect(pill.findAll(node => node.props?.children === "General Anaesthesia · Balanced (inhaled + IV)").length).toBeGreaterThan(0)
+    expect(pill.findAll(node => node.props?.children === "Balanced (inhaled + IV)").length).toBe(0)
   })
 
   it("keeps browse groups to their local label when the full path is available to assistive technology", () => {

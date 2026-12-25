@@ -4,6 +4,7 @@ import {
   visiblePediatricInfusionRoutes,
   type PediatricInfusionProfileRule,
 } from "@lospor/core/clinical-rules"
+import { techniqueRouteFor } from "@lospor/core/technique-routes"
 import type { PediatricAgeInput } from "@lospor/core/pediatric"
 
 export type PediatricInfusionAvailability = {
@@ -37,6 +38,8 @@ export function resolvePediatricInfusionAvailability(input: {
   age: PediatricAgeInput | null
   weightKg?: number | null
   profiles: readonly PediatricInfusionProfileRule[]
+  /** A local anaesthetic opens where the case's catheter is, not on the authored default (10.18.0). */
+  techniques?: readonly string[]
 }): PediatricInfusionAvailability {
   const { profile, conflict } = selectApplicablePediatricInfusionProfile(input)
   if (!profile) return { rule: null, conflict, routes: [] }
@@ -46,6 +49,6 @@ export function resolvePediatricInfusionAvailability(input: {
     rule: profile,
     conflict,
     routes,
-    defaultRoute: routes.includes(authoredDefault) ? authoredDefault : routes[0],
+    defaultRoute: techniqueRouteFor(input.itemKey, routes, input.techniques, "infusion") ?? (routes.includes(authoredDefault) ? authoredDefault : routes[0]),
   }
 }
