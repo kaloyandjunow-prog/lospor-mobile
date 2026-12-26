@@ -493,7 +493,7 @@ export default function IntraopLiveScreen() {
     sheets: cellMenuSheets({
       openAgent, openGas: ts => { if (activeGas) openGasSettings(ts, activeGas, "change") }, openJet: ts => jetSheet.open(ts),
       infusions: activeInfusions, openInfusion: (inf, ts) => { setInfActTs(ts); setInfActTgt(inf); setInfActRate(inf.rate); setInfActOpen(true) },
-      fluids: activeFluids, openFluidEnd, editEvent, selectTab,
+      fluids: activeFluids, openFluidEnd, editEvent, openVitals, selectTab,
       repeatSave: event => { void save({ ...repeatDrugEventPayload(event) }, serverNow().toISOString()) },
       repeatPick: (name, dose) => { setEntryTs(null); openDrugPreset(name, dose) },
     }),

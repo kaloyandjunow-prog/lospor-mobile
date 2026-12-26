@@ -1,5 +1,6 @@
 import { pregnancyOnRecord } from "@lospor/core/fasting"
 import { normalizePlannedAnaesthesia } from "@lospor/core/preop-plan"
+import { commaToTags } from "@/lib/preop-server-values"
 import type { PremedicationOrders } from "@lospor/core/premedication"
 import { tciPatientFrom, type TciPatient } from "@lospor/core/tci"
 import type {
@@ -87,7 +88,8 @@ export function buildIntraopPreopSummary(
     cormackLehane: typeof pd.cormackLehane === "string" ? pd.cormackLehane : undefined,
     plannedTechniques: normalizePlannedAnaesthesia(pd.plannedAnaesthesia).techniques,
     comorbidities: Array.isArray(pd.comorbidities) ? pd.comorbidities as IntraopPreopSummary["comorbidities"] : [],
-    currentMedications: Array.isArray(pd.currentMedications) ? pd.currentMedications as IntraopPreopSummary["currentMedications"] : [],
+    // The server sends them as text holding the list. The warnings before a spinal, and others, read them here.
+    currentMedications: commaToTags(pd.currentMedications),
     // For the allergy check when a drug is given (1.5.0).
     allergies: typeof pd.allergies === "boolean" ? pd.allergies : null,
     allergyDetails: pd.allergyDetails,

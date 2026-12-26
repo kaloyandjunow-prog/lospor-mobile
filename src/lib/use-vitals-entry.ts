@@ -100,8 +100,10 @@ export function useVitalsEntry(
   })
   const vitalFeedback = vitalEntryFeedback(vitalEntry)
 
-  function openVitals(mode: "full"|"bp" = "full", ts?: string) {
-    const { existing: existingAtCol, carryForward } = pickVitalsForColumn(log, startRef.current, ts)
+  /** `eventId`: that reading, from its own menu; without it, the reading of the cell. */
+  function openVitals(mode: "full"|"bp" = "full", ts?: string, eventId?: string) {
+    const { existing: inCell, carryForward } = pickVitalsForColumn(log, startRef.current, ts)
+    const existingAtCol = log.find(event => event.id === eventId && event.type === "vital") ?? inCell
     // "120/70" from the row panel's search. Charted at once and alone: the earlier heart rate or SpO2 is not repeated as
     // if it were read now. Over a pressure or a copied reading already in this cell the sheet opens instead, to confirm.
     const pressure = quickPick.take("vital")?.pressure

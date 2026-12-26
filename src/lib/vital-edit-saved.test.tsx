@@ -107,6 +107,17 @@ describe("a corrected reading", () => {
   })
 })
 
+describe("a reading edited from its own menu", () => {
+  it("opens that reading with its values, also when another one shares its cell", async () => {
+    const { logRef, got } = await mount([vital("a", 1), vital("b", 3, { systolic: 95, diastolic: 55 })])
+    await act(async () => { got.entry.openVitals("full", vital("b", 3).ts, "b") })
+    expect([got.entry.vitOpen, got.entry.vSys, got.entry.vDia]).toEqual([true, "95", "55"])
+    await act(async () => { got.entry.setVSys("105") })
+    await act(async () => { got.entry.confirmVitals() })
+    expect(logRef.current.map(event => event.systolic)).toEqual([120, 105])
+  })
+})
+
 describe("a removed reading", () => {
   it("takes its copies along, and Undo brings all of them back", async () => {
     const source = vital("a", 0)

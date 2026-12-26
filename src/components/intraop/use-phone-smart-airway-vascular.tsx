@@ -67,8 +67,8 @@ export function usePhoneAirwaySmart({ airwayScreen, isWatching, airwayExchange, 
     if (nextLog.length !== log.length || nextLog.some((event, index) => event !== log[index])) void syncLog(nextLog)
     airwayExchange.clear()
   }
-  const { t, tc } = usePreferences()
-  const describeEntry = (entry: AirwayDeviceEntry) => airwayDeviceSummary(entry.device, entry.details, { device: airwayLabel, attribute: code => code }) ?? airwayLabel(entry.device)
+  const { t, tc, language } = usePreferences()
+  const describeEntry = (entry: AirwayDeviceEntry) => airwayDeviceSummary(entry.device, entry.details, { device: airwayLabel, attribute: code => displayClinicalCode("clinicalAttribute", code, language) }) ?? airwayLabel(entry.device)
   const removeSmartAirwayEntry = (entry: AirwayDeviceEntry, next: AirwayDeviceEntry[]) => {
     void confirmAction(tc("asmRemove"), formatMessage(tc("removeEventQuestion"), { name: describeEntry(entry) }), { destructive: true, confirmLabel: tc("deleteLabel"), cancelLabel: t("cancel") }).then(ok => {
       if (!ok) return

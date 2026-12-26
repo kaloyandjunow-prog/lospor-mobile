@@ -141,6 +141,7 @@ export default function LoginScreen() {
                   onPress={() => void selectLoginLanguage(locale)}
                   style={{
                     minWidth: 96,
+                    paddingHorizontal: 14,
                     borderRadius: 12,
                     borderWidth: 2,
                     borderColor: selected ? colors.primary : colors.border,

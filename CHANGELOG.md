@@ -1,5 +1,17 @@
 # Changelog - LOSPOR Mobile
 
+## [10.18.1] - 2026-12-26
+
+Released with Core 10.18.1, API 10.18.1 and Web 10.18.1.
+
+### Fixed
+
+- **Edit on a vital-signs reading opens the entry sheet with its values.** Before, it opened an editor without them.
+- **Editing a reading no longer brings back values corrected on another screen**, and the undo bar shows the corrected
+  values.
+- Medicines saved as plain text are shown as a list, and the airway device in words instead of "8 cuffed".
+- The language button on the sign-in screen is wider.
+
 ## [10.18.0] - 2026-12-26
 
 Released with Core 10.18.0, API 10.18.0 and Web 10.18.0.
