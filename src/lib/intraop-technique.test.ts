@@ -1,3 +1,4 @@
+import { techniqueName } from "@lospor/core/technique-name"
 import { describe, expect, it } from "vitest"
 import type { LibraryOption } from "@/lib/use-option-library"
 import { buildTechniqueTree, techniqueColor, techniqueDisplayLabel, techniqueValuePath } from "./intraop-technique"
@@ -36,14 +37,14 @@ describe("techniqueDisplayLabel", () => {
       "Upper extremity",
       "Interscalene",
     ])
-    expect(techniqueDisplayLabel("GENERAL_INHALATION", tree)).toBe("General Inhalational")
-    expect(techniqueDisplayLabel("BLOCK_INTERSCALENE", tree)).toBe("Regional Interscalene")
-    expect(techniqueDisplayLabel("SPINAL_SINGLE_SHOT", tree)).toBe("Regional Spinal")
+    expect(techniqueDisplayLabel("GENERAL_INHALATION", tree, "en")).toBe("General Anaesthesia: inhalational")
+    expect(techniqueDisplayLabel("BLOCK_INTERSCALENE", tree, "en")).toBe(techniqueName("BLOCK_INTERSCALENE", "en"))
+    expect(techniqueDisplayLabel("SPINAL_SINGLE_SHOT", tree, "bg")).toBe("Regional Spinal")
   })
 
   it("handles custom and unknown values", () => {
-    expect(techniqueDisplayLabel("OTHER:Awake fiberoptic", [])).toBe("Awake fiberoptic")
-    expect(techniqueDisplayLabel("UNKNOWN", [])).toBe("UNKNOWN")
+    expect(techniqueDisplayLabel("OTHER:Awake fiberoptic", [], "en")).toBe("Awake fiberoptic")
+    expect(techniqueDisplayLabel("UNKNOWN", [], "en")).toBe("UNKNOWN")
   })
 })
 

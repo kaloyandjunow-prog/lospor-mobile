@@ -1,4 +1,5 @@
 ﻿import React from "react"
+import { riskBandReady } from "@lospor/core/risk"
 import { View, Text } from "react-native"
 import { colors, withAlpha } from "@/theme/colors"
 import { usePreferences, type ClinicalStringKey, type TranslationKey } from "@/lib/preferences-context"
@@ -135,7 +136,9 @@ export function PreopCard({ preop, clinicalMode, tc, t }: { preop: CaseData["pre
           ) : null}
 
           {riskItems.map(it => {
-            const c = riskColor(it.level)
+            // Unanswered questions count as "no": no band and no colour until all are answered, unless it is already high.
+            const ready = riskBandReady({ severity: it.level }, it.answered, it.criteria)
+            const c = ready ? riskColor(it.level) : colors.textMuted
             return (
               <View key={it.label} style={{ alignItems: "center", marginBottom: 8, width: "100%" }}>
                 <View style={{
@@ -150,9 +153,9 @@ export function PreopCard({ preop, clinicalMode, tc, t }: { preop: CaseData["pre
                 <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: "center", marginTop: 2 }}>
                   {it.label}
                 </Text>
-                <Text style={{ color: c, fontSize: 12, textAlign: "center" }}>
+                {ready ? <Text style={{ color: c, fontSize: 12, textAlign: "center" }}>
                   {it.risk}
-                </Text>
+                </Text> : null}
                 {it.answered < it.criteria ? (
                   <Text style={{ color: colors.warning, fontSize: 12, textAlign: "center" }}>
                     {`${it.answered}/${it.criteria} ${tc("riskCriteriaAnswered")}`}

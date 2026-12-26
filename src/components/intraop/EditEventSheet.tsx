@@ -1,3 +1,5 @@
+import { useState } from "react"
+import { doseEntryNotice, doseEntryRefusal } from "@lospor/core/dose-entry"
 import { Text, TextInput, TouchableOpacity, View } from "react-native"
 import type { LogEvent } from "@/lib/intraop-log-event"
 import { Sheet } from "./Sheet"
@@ -10,6 +12,8 @@ type Props = {
   event: LogEvent | null
   dose: string
   time: string
+  /** This patient's range for the drug and route, to warn beside a dose outside it; saving stays possible. */
+  doseRange?: { min: number; max: number; unit: string } | null
   onClose: () => void
   onDoseChange: (value: string) => void
   onTimeChange: (value: string) => void
@@ -21,13 +25,25 @@ export function EditEventSheet({
   event,
   dose,
   time,
+  doseRange,
   onClose,
   onDoseChange,
   onTimeChange,
   onConfirm,
 }: Props) {
   const shade = useShade()
-  const { tc } = usePreferences()
+  const { tc, language } = usePreferences()
+  const doseNotice = doseRange && event?.unit
+    ? doseEntryNotice({ dose, unit: event.unit, min: doseRange.min, max: doseRange.max, rangeUnit: doseRange.unit, locale: language })?.text
+    : undefined
+  // Said for as long as the box holds what it held when the text was refused.
+  const [refused, setRefused] = useState<{ eventId?: string; dose: string; text: string } | null>(null)
+  const refusal = refused && refused.dose === dose && refused.eventId === event?.id ? refused.text : null
+  function typeDose(text: string) {
+    const problem = doseEntryRefusal({ text, unit: event?.unit, locale: language })
+    setRefused(problem ? { eventId: event?.id, dose, text: problem.text } : null)
+    if (!problem) onDoseChange(text)
+  }
   const eventName = event?.name ?? tc("eventFallback")
   return (
     <Sheet visible={visible} onClose={onClose} title={formatMessage(tc("editEventTitle"), { name: eventName })}>
@@ -43,8 +59,10 @@ export function EditEventSheet({
                     fontSize:22, borderWidth:1, borderColor:shade("#3e3e3e"), textAlign:"center" }}
                   keyboardType="decimal-pad"
                   value={dose}
-                  onChangeText={onDoseChange}
+                  onChangeText={typeDose}
                 />
+                {refusal ? <Text testID="dose-refused" accessibilityRole="alert" style={{ color:shade("#fbbf24"), fontSize:13, lineHeight:18, fontWeight:"700", marginTop:8 }}>{refusal}</Text> : null}
+                {doseNotice ? <Text testID="dose-range-notice" accessibilityRole="alert" style={{ color:shade("#fbbf24"), fontSize:13, lineHeight:18, fontWeight:"700", marginTop:8 }}>{doseNotice}</Text> : null}
               </>
             )}
           </View>

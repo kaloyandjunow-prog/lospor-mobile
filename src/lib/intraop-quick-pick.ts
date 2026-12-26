@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react"
  * sheet at the row's time as its own button would, and the sheet, once shown, chooses the item through the same path as
  * a tap in its own list, so doses, child bands and allergy checks are the sheet's own. One pick at a time.
  */
-export type QuickPickKind = "drug" | "infusion" | "fluid" | "agent" | "event" | "gas" | "jet" | "shock"
+export type QuickPickKind = "drug" | "infusion" | "fluid" | "agent" | "event" | "gas" | "jet" | "shock" | "vital"
 export type QuickPick = {
   kind: QuickPickKind
   name: string
@@ -19,8 +19,12 @@ export type QuickPick = {
   concentration?: string
   /** The infusion box's unit when it is not the drug's own: the pump rate. */
   entryUnit?: string
+  /** The amount typed was refused in the search: what to say, with the box left empty instead of a suggested dose. */
+  notEntered?: string
   /** Which setting the amount is, for the gas, jet and shock sheets. */
   field?: SettingField
+  /** A blood pressure typed in the search ("120/70"), charted without opening the vitals sheet. */
+  pressure?: { systolic: number; diastolic: number }
 }
 
 export type SettingField = "fgf" | "fio2" | "pressure" | "rate" | "energy"

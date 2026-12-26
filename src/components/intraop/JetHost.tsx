@@ -7,7 +7,8 @@ import type { LogEvent } from "@/lib/intraop-log-event"
 import type { SaveIntraopEvent } from "@/lib/intraop-stamp"
 import { usePreferences } from "@/lib/preferences-context"
 import { useShade } from "@/theme/shade"
-import { usePendingQuickPick } from "@/lib/intraop-quick-pick"
+import { useSettingQuickPick } from "@/components/intraop/use-sheet-quick-pick"
+import { NotEnteredNote } from "@/components/intraop/NotEnteredNote"
 import { Sheet } from "./Sheet"
 
 /** The jet sheet, opened from a column's Jet button at that column's time (10.2.0). */
@@ -35,7 +36,7 @@ export function JetSheet({ ts, running, initial, save, clockOf }: {
   const [settings, setSettings] = useState<JetSettings>(initial)
   const set = (patch: Partial<JetSettings>) => setSettings(prev => ({ ...prev, ...patch }))
   // A pressure, rate or FiO2 typed in the row panel's search (new layout).
-  usePendingQuickPick("jet", true, ({ amount, field }) => { if (amount != null) set(field === "rate" ? { rate: amount } : field === "fio2" ? { fio2: amount } : { pressureBar: amount }) })
+  const notEntered = useSettingQuickPick("jet", true, ({ amount, field }) => { if (amount != null) set(field === "rate" ? { rate: amount } : field === "fio2" ? { fio2: amount } : { pressureBar: amount }) })
   const close = () => jetSheet.close()
   const label = { color: shade("#94a3b8"), fontSize: 12, fontWeight: "700" as const, marginBottom: 4, marginTop: 10 }
 
@@ -56,6 +57,7 @@ export function JetSheet({ ts, running, initial, save, clockOf }: {
         </TouchableOpacity>
       </View>
     }>
+      <NotEnteredNote text={notEntered} />
       <Text style={label}>{tc("jetPressure")}</Text>
       <VitalStepper value={settings.pressureBar} onChange={value => set({ pressureBar: value ?? 0 })} min={JET_VENTILATION.pressure.min}
         max={JET_VENTILATION.pressure.sliderMax} manualMax={JET_VENTILATION.pressure.typedMax} step={JET_VENTILATION.pressure.step} precision={1} unit="bar" />

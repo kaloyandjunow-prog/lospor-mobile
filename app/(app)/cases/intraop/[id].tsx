@@ -55,7 +55,6 @@ import { usePhoneSuggestionFacts } from "@/lib/use-phone-suggestion-facts"
 import { PhoneSuggestionSheetsHost } from "@/components/intraop/PhoneSuggestionSheetsHost"
 import { usePhoneTaggedSave } from "@/lib/use-phone-tagged-save"
 import { intraopReadinessInput } from "@/lib/intraop-readiness-input"
-import { useVitalInputRefs } from "@/lib/use-vital-input-refs"
 import { useIntraopFavourites } from "@/lib/use-intraop-favourites"
 
 import { useIntraopEventPersistence } from "@/lib/use-intraop-event-persistence"
@@ -98,6 +97,7 @@ export default function IntraopLiveScreen() {
     error: clinicalRulesError,
     prospectiveGuidanceEnabled,
   } = useClinicalRules(clinicalMode, preop !== null)
+  const [techniques, setTechniques] = useState<string[]>([])
   const {
     DRUG_CATS, INF_DRUGS, SEARCH_ONLY_DRUGS, SEARCH_ONLY_INFUSIONS, FLUID_LIST, FLUID_QUICK_VOLUMES, FLUID_CONCENTRATIONS,
     FLUID_DEFAULT_CONCENTRATIONS, FLUID_ROUTES, VOLATILE_AGENTS, DRUG_QUICK_DOSES, DRUG_ROUTES,
@@ -119,7 +119,7 @@ export default function IntraopLiveScreen() {
     pediatricAgeFromPreop(preop),
     preop?.weight ?? null,
     clinicalRulesSnapshot?.preset ?? null,
-    prospectiveGuidanceEnabled,
+    prospectiveGuidanceEnabled, techniques,
   )
   const { id, focus } = useLocalSearchParams<{ id: string; focus?: string }>()
   const router  = useRouter()
@@ -186,7 +186,6 @@ export default function IntraopLiveScreen() {
   [id])
   // Vitals sheet — text input refs for auto-advance focus chaining (state +
   // logic now in useVitalsEntry, called further down once setTimetable exists)
-  const { vSysRef, vDiaRef, vHRRef, vSpO2Ref, vEtco2Ref, vTempRef, vBisRef, vTofRef, vCvpRef } = useVitalInputRefs()
   const [timetable,  setTimetable]  = useState<TimetableData>(emptyTimetable())
   const [ttColCount, setTtColCount] = useState(12)
   const [chartPage,  setChartPage]  = useState(0)
@@ -230,7 +229,7 @@ export default function IntraopLiveScreen() {
   } = useDrugEntry(
     saveTagged, setEntryTs, DRUG_CATS, INF_DRUGS, setInfDrug, setInfRate, setInfOpen, DRUG_CODES,
     pediatricMode ? {} : INFUSION_QUICK_RATES,
-    pediatricMode ? {} : DRUG_DOSE_CALCS, allergyCheck,
+    allergyCheck,
   )
 
   // Fluid sheet + end options
@@ -305,7 +304,6 @@ export default function IntraopLiveScreen() {
   // Position / Monitoring / Techniques tab state
   const [positions,      setPositions]      = useState<string[]>([])
   const [monitoring,     setMonitoring]     = useState<string[]>([])
-  const [techniques,     setTechniques]     = useState<string[]>([])
   // The side of a block or unilateral spinal, by technique code (10.2.0).
   const [techniqueSides, setTechniqueSides] = useState<Record<string, TechniqueSide>>({})
   const {
@@ -354,7 +352,7 @@ export default function IntraopLiveScreen() {
     endCaseOpen, endCaseAsked, endCasePreset, setEndCaseOpen, startAtOpen, setStartAtOpen, startAtInput, setStartAtInput,
     startAtDay, openStartAt,
     endCaseDecisions, setEndCaseDecisions, continuedPostopItems, caseEnded, resumeSecsLeft, startCaseNow, startCaseAt, openEndCase, finaliseCase,
-    resumeCase, resumeUnlimited, restoreEndedCase,
+    resumeCase, resumeUnlimited, restoreEndedCase, showResumedElsewhere,
     endCaseRunningItems, afterEndItems, resolveAfterEnd, setChosenEndTs, attention,
   } = useIntraopCaseLifecycle({
     startRef, setElapsedMs, setCaseInfo, setCaseStartTime, setCaseEndTime, setCaseEndNextDay, caseTimezone, save, saveTiming, patchIntraopSection,
@@ -387,7 +385,7 @@ export default function IntraopLiveScreen() {
   const onAirwayInterventionSelected = () => { if (awNotApplicable) setAwNotApplicable(() => false) }
   const clinicalModeTyped = clinicalMode as "ADULT" | "PEDIATRIC"
   const { saveAirwayEntries, onNoAirwayInterventionSelected, airwaySmart, smartCase, smartClock, airwayLabel } = usePhoneAirwaySmart({
-    airwayScreen, isWatching, airwayExchange, setAwNotApplicable, log, syncLog, removeEvent, chartAirwayEvent, preop, clinicalMode: clinicalModeTyped,
+    airwayScreen, isWatching, airwayExchange, setAwNotApplicable, log, syncLog, deleteEvent, chartAirwayEvent, preop, clinicalMode: clinicalModeTyped,
     techniques, startRef, AIRWAY_DEVICES, AIRWAY_TOOLS, clockOf: attention?.clockOf,
   })
 
@@ -407,7 +405,7 @@ export default function IntraopLiveScreen() {
   })
   const techniqueSmart = usePhoneTechniqueSmart({
     techniqueScreen, isWatching, caseLoaded, log, techniques, setTechniques, techniqueSides, setTechniqueSides, saveTechniques,
-    TECHNIQUE_TREE, techniqueLabel, plannedTechniques: preop?.plannedTechniques, fieldSaving, fieldSaveError,
+    TECHNIQUE_TREE, techniqueLabel, plannedTechniques: preop?.plannedTechniques, preop, fieldSaving, fieldSaveError,
   })
 
   // The events likely to come next (10.2.0), in the event selector: only ones not charted yet. What is likely is Core's (event-succession).
@@ -428,11 +426,11 @@ export default function IntraopLiveScreen() {
     vitOpen, setVitOpen, vitMode, vitScanBusy, editingVitalId, setEditingVitalId,
     vSys, setVSys, vDia, setVDia, vHR, setVHR, vSpO2, setVSpO2, vEtco2, setVEtco2, vTemp, setVTemp,
     vBis, setVBis, vTof, setVTof, vCvp, setVCvp, vIbp, setIbp,
-    vitalFeedback, openVitals, confirmVitals, scanVitalsFromCamera, setAndAdvance,
+    vitalFeedback, openVitals, confirmVitals, scanVitalsFromCamera,
   } = useVitalsEntry(save, syncLog, setEntryTs, entryTs, log, logRef, setLog, startRef, setTimetable, projectTimetable, roundDown5Min, id, tc("errorLabel"), etco2Unit, temperatureUnit, cvpUnit)
 
   useIntraopCaseLoader({
-    caseId: id, onEndedLoaded: restoreEndedCase,
+    caseId: id, onEndedLoaded: restoreEndedCase, onResumedElsewhere: showResumedElsewhere,
     monitoringOptions: MONITORING_OPTS,
     complicationItems: COMPLICATION_ITEMS,
     errorLabel: tc("errorLabel"),
@@ -480,7 +478,7 @@ export default function IntraopLiveScreen() {
     log, timeZone: caseTimezone,
     save,
     syncLog,
-    removeEvent: deleteEvent, // a clinician's delete offers Undo (9.14.2)
+    removeEvent: ev => deleteEvent(ev), // a clinician's delete offers Undo (9.14.2)
     eventLabel,
     cancelLabel: tc("cancelLabel"),
     instantOf: attention.instantOf, instantNear: attention.instantNear, chartStart, openVitals, openDrug, openInfusion, openFluid, openAgent, openGasSettings, openLabs, setSlotTs, slotTs, setSlotOpen,
@@ -519,7 +517,7 @@ export default function IntraopLiveScreen() {
             timeStr,
             started: !!startRef.current,
             elapsedMs,
-            onStartNow: startCaseNow,
+            onStartNow: () => { void startCaseNow(); selectTab("log") },
             onStartAt: () => openStartAt(startAtHhmm(caseTimezone, serverNow())),
             syncStatusStore,
             onRetrySync: retryPendingEvents,
@@ -534,7 +532,7 @@ export default function IntraopLiveScreen() {
           activeAgent, activeAgents, activeGas, startRef, isWatching, verticalTimetableRef, undoLastEvent,
           setUndoEv, removalUndo, setExpandedRow, eventLabel, setInfActTgt, setInfActRate, setInfActTs,
           openFluidEnd, openGasSettings, tc, stopAgent, openRowQuickAdd, jumpVerticalTimetableToNow,
-          openEndCase, openChartView, preop, labResults, openLabs,
+          openEndCase, openChartView, onStarted: () => selectTab("log"), preop, labResults, openLabs,
           pediatricDrugProfiles: PEDIATRIC_DRUG_PROFILES,
           pediatricDoseProfiles: prospectiveGuidanceEnabled ? clinicalRulesSnapshot?.doseProfiles ?? [] : [],
           prospectiveGuidanceEnabled,
@@ -576,11 +574,10 @@ export default function IntraopLiveScreen() {
           drugCustomConcentration, setDrugCustomConcentration, drugFormulation, setDrugFormulation,
           drugRule, applyDrugSelection, DRUG_BASE_PROFILES,
           DRUG_ROUTE_PROFILES, DRUG_DOSE_CALCS, vitOpen, vitMode, editingVitalId, vitScanBusy,
-          vitalVisibility, etco2Unit, temperatureUnit, cvpUnit, vSysRef, vDiaRef, vHRRef, vSpO2Ref,
-          vEtco2Ref, vTempRef, vBisRef, vTofRef, vCvpRef,
+          vitalVisibility, etco2Unit, temperatureUnit, cvpUnit,
           vSys, vDia, vHR, vSpO2, vEtco2, vTemp, vBis, vTof, vCvp, vIbp, setIbp, vitalFeedback,
           setVBis, setVTof, setVCvp, confirmVitals,
-          setVitOpen, setEditingVitalId, scanVitalsFromCamera, setAndAdvance, setVSys, setVDia,
+          setVitOpen, setEditingVitalId, scanVitalsFromCamera, setVSys, setVDia,
           setVHR, setVSpO2, setVEtco2, setVTemp, infOpen, setInfOpen,
           setInfDrug, setInfRate, setInfRoute, setInfConcentration,
           setInfCustomConcentration, setInfFormulation, setInfRule, SEARCH_ONLY_INFUSIONS, INFUSION_SCENARIOS,

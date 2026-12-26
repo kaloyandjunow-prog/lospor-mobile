@@ -1,3 +1,5 @@
+import { techniqueContextWarnings, type WarningPatient } from "@lospor/core/drug-context-warnings"
+import { ContextWarnings } from "@/components/ContextWarnings"
 import React, { useEffect, useRef } from "react"
 import { MonitoringSmart } from "@/components/intraop/MonitoringSmart"
 import { TechniqueSmart } from "@/components/intraop/TechniqueSmart"
@@ -154,7 +156,7 @@ export function usePhoneEquipmentSmart({ equipmentScreen, isWatching, monitoring
  * Also the TCI rule: starting TCI Propofol or Remifentanil documents the technique too. Core owns which TCI models
  * qualify; the effect only applies the rule to a newly saved start event.
  */
-export function usePhoneTechniqueSmart({ techniqueScreen, isWatching, caseLoaded, log, techniques, setTechniques, techniqueSides, setTechniqueSides, saveTechniques, TECHNIQUE_TREE, techniqueLabel, plannedTechniques, fieldSaving, fieldSaveError }: {
+export function usePhoneTechniqueSmart({ techniqueScreen, isWatching, caseLoaded, log, techniques, setTechniques, techniqueSides, setTechniqueSides, saveTechniques, TECHNIQUE_TREE, techniqueLabel, plannedTechniques, preop, fieldSaving, fieldSaveError }: {
   techniqueScreen: string
   isWatching: boolean
   caseLoaded: boolean
@@ -167,6 +169,7 @@ export function usePhoneTechniqueSmart({ techniqueScreen, isWatching, caseLoaded
   TECHNIQUE_TREE: React.ComponentProps<typeof TechniqueSmart>["tree"]
   techniqueLabel: React.ComponentProps<typeof TechniqueSmart>["label"]
   plannedTechniques: string[] | undefined
+  preop: WarningPatient | null
   fieldSaving: string | null
   fieldSaveError: string | null
 }) {
@@ -197,8 +200,8 @@ export function usePhoneTechniqueSmart({ techniqueScreen, isWatching, caseLoaded
     void saveTechniques(next, nextSides)
   }, [caseLoaded, isWatching, log, saveTechniques, setTechniques, setTechniqueSides, techniqueSides, techniques])
   return techniqueScreen === "smart" && !isWatching ? (
-    <TechniqueSmart techniques={techniques} sides={techniqueSides} onChange={applyTechniques} tree={TECHNIQUE_TREE} label={techniqueLabel} color={techniqueColor}
+    <><ContextWarnings warnings={techniqueContextWarnings(techniques, preop)} /><TechniqueSmart techniques={techniques} sides={techniqueSides} onChange={applyTechniques} tree={TECHNIQUE_TREE} label={techniqueLabel} color={techniqueColor}
       planned={plannedTechniques ?? []} recents={recentTechniques.recents}
-      saving={fieldSaving === "techniques"} saveError={fieldSaveError === "techniques"} />
+      saving={fieldSaving === "techniques"} saveError={fieldSaveError === "techniques"} /></>
   ) : undefined
 }

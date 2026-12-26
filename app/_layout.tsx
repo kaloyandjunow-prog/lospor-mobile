@@ -18,6 +18,7 @@ import { useQueuedSaveFlusher } from "@/lib/use-queued-save-flusher"
 import { PreferencesProvider, usePreferences } from "@/lib/preferences-context"
 import { configureForeground } from "@/lib/notifications"
 import { BootAnimation } from "@/components/BootAnimation"
+import { ServerUnreachable } from "@/components/ServerUnreachable"
 import { ActionSheetHost } from "@/components/ActionSheetHost"
 import { allowsContextMenu } from "@/lib/context-menu"
 import { bootSplashPending, markBootSplashPlayed, replaysBootSplash } from "@/lib/boot-splash"
@@ -118,6 +119,12 @@ function SignOutAnimation() {
   return playing ? <LocalizedBootAnimation onComplete={() => setPlaying(false)} /> : null
 }
 
+/** The app itself, once it is known whether anyone is signed in; until the server answers, only the waiting screen. */
+function SignedInOrLogin() {
+  const { state } = useAuth()
+  return state === "unreachable" ? <ServerUnreachable /> : <Guard />
+}
+
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     Roboto_400Regular,
@@ -139,7 +146,7 @@ export default function RootLayout() {
           <LocalizedBootAnimation onComplete={() => { markBootSplashPlayed(); setBootDone(true) }} />
         ) : (
           <>
-            <Guard />
+            <SignedInOrLogin />
             <ActionSheetHost />
             <SignOutAnimation />
           </>

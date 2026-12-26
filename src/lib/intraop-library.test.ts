@@ -82,7 +82,7 @@ describe("intraop-library builders", () => {
     const cats = groupDrugCategories(opts, c => (c === "Induction" ? "#00f" : "#888"))
     expect(cats.map(c => c.cat)).toEqual(["Induction", "Relaxants"])
     expect(cats[0]).toMatchObject({ color: "#00f" })
-    expect(cats[0].drugs).toEqual([{ name: "Propofol", unit: "mg" }, { name: "Midazolam", unit: "mg" }]) // unit falls back to mg
+    expect(cats[0].drugs).toEqual([{ name: "Propofol", unit: "mg" }, { name: "Midazolam", unit: "" }]) // no unit is never called mg
   })
 
   it("groups clinical events with category colour + complication flag", () => {

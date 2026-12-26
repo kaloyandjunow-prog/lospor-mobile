@@ -172,3 +172,21 @@ describe("the Airway tab setting on the phone", () => {
     expect(setAirwayScreen).toHaveBeenCalledWith("legacy")
   })
 })
+
+describe("tube depth on the phone (10.18.0)", () => {
+  it("is filled in with this patient's depth, turned on the wheel, and left out at 0", () => {
+    for (const [picked, saved] of [[null, 22], [24, 24], [0, undefined]] as const) {
+      const { tree, onChange } = setup()
+      act(() => { byId(tree, "airway-smart-card-ORAL_ETT")!.props.onPress() })
+      if (picked != null) {
+        act(() => { tree.root.findAll(node => node.props?.testID === "airway-smart-depth" && typeof node.props.onPress === "function")[0]!.props.onPress() })
+        const column = tree.root.findAll(node => node.props?.testID === "depth-wheel" && typeof node.props.onChange === "function")[0]!
+        expect(column.props.value).toBe(22)
+        act(() => { column.props.onChange(picked) })
+        act(() => { byId(tree, "airway-smart-depth-ok")!.props.onPress() })
+      }
+      act(() => { byId(tree, "airway-smart-add")!.props.onPress() })
+      expect((onChange.mock.calls[0]![0] as AirwayDeviceEntry[])[0]!.details.tubeDepthCm).toBe(saved)
+    }
+  })
+})

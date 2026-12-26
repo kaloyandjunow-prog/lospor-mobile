@@ -113,7 +113,7 @@ export function useIntraopCellMenu({ log, syncLog, chartStart, startedAt, endedA
     const start = chartStart.getTime() + col * INTRAOP_COLUMN_MS
     return { start, end: start + INTRAOP_COLUMN_MS }
   }, [chartStart])
-  const stampAt = useCallback((col: number) => intraopStampForColumn({ chartStart, column: col, now: now() }), [chartStart, now])
+  const stampAt = useCallback((col: number) => intraopStampForColumn({ chartStart, column: col, now: now(), startedAt }), [chartStart, now, startedAt])
   const editContext = useCallback(() => ({ now: now(), startedAt, endedAt }), [endedAt, now, startedAt])
 
   const refuse = useCallback((code: IntraopEditRefusal) => showBar(copy.refusals[code] ?? copy.refusals.TIMELINE), [copy, showBar])

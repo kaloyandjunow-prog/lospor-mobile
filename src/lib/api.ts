@@ -305,13 +305,24 @@ export async function apiJson<T>(path: string, init?: ApiRequestInit): Promise<T
   return res.json()
 }
 
-export async function hasAuthenticatedSession(): Promise<boolean> {
+export type StoredSession =
+  | { status: "authenticated"; accountId: string }
+  | { status: "signed-out" }
+  /** The server did not answer: neither signed in nor signed out. The PWA only. */
+  | { status: "unreachable" }
+
+const SESSION_CHECK_TIMEOUT_MS = 15_000
+
+/** What the app starts with: the session this device still has, if the server can be asked about it. */
+export async function readStoredSession(): Promise<StoredSession> {
   if (!IS_WEB_SESSION) {
     const token = await getToken()
-    return Boolean(token && !isTokenExpired(token))
+    const accountId = token && !isTokenExpired(token) ? await getAuthenticatedAccountId() : null
+    return accountId ? { status: "authenticated", accountId } : { status: "signed-out" }
   }
+  let response: Response
   try {
-    const response = await fetch(apiUrl("/api/auth/session"), {
+    response = await fetchBounded(apiUrl("/api/auth/session"), {
       method: "GET",
       credentials: "same-origin",
       headers: {
@@ -319,21 +330,22 @@ export async function hasAuthenticatedSession(): Promise<boolean> {
         "X-LOSPOR-Client": "pwa",
         "X-LOSPOR-Client-Version": LOSPOR_MOBILE_CLIENT_VERSION,
       },
-    })
-    if (!response.ok) return false
-
-    // A reverse-proxy or development-server fallback can return the PWA HTML
-    // with HTTP 200 for an unknown /v1 route. Treat authentication as proven
-    // only when the API returns the same minimal user identity required after
-    // sign-in; status alone is not an authentication assertion.
-    const body = await response.json().catch(() => null)
-    return Boolean(body?.user?.id)
+    }, SESSION_CHECK_TIMEOUT_MS)
   } catch {
-    // A reloaded offline PWA cannot prove that its HttpOnly session is still
-    // valid. Fail closed without deleting drafts; an already-open authenticated
-    // app remains usable until it receives an authoritative 401.
-    return false
+    // A reloaded offline PWA cannot prove that its HttpOnly session is still valid, so nothing opens; but it is not
+    // signed out either (10.18.0): the login screen here meant a password for a session that was still good.
+    return { status: "unreachable" }
   }
+  if (response.status >= 500 || response.status === 408 || response.status === 429) return { status: "unreachable" }
+  if (!response.ok) return { status: "signed-out" }
+
+  // A reverse-proxy or development-server fallback can return the PWA HTML
+  // with HTTP 200 for an unknown /v1 route. Treat authentication as proven
+  // only when the API returns the same minimal user identity required after
+  // sign-in; status alone is not an authentication assertion.
+  const body = await response.json().catch(() => null)
+  const accountId = body?.user?.id
+  return typeof accountId === "string" && accountId ? { status: "authenticated", accountId } : { status: "signed-out" }
 }
 
 // Login — Web/PWA receives an HttpOnly cookie; native stores a bearer token.
@@ -555,9 +567,9 @@ export async function endSessionKeepingLocalData(): Promise<void> {
 
 /** Sign-out requests made while the app starts or a tablet locks must not hang on a connection that goes nowhere. */
 const SIGNOUT_TIMEOUT_MS = 5_000
-async function fetchBounded(url: string, init: RequestInit): Promise<Response> {
+async function fetchBounded(url: string, init: RequestInit, timeoutMs = SIGNOUT_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), SIGNOUT_TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try { return await fetch(url, { ...init, signal: controller.signal }) } finally { clearTimeout(timer) }
 }
 

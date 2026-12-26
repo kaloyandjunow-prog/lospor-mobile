@@ -9,7 +9,7 @@ import { PreopAnamnesisFields } from "./PreopAnamnesisFields"
 
 vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }))
 vi.mock("@/lib/haptic", () => ({ hapticTick: vi.fn() }))
-vi.mock("@/lib/preferences-context", () => ({ usePreferences: () => ({ language: "en", tc: (key: string) => key }) }))
+vi.mock("@/lib/preferences-context", () => ({ usePreferences: () => ({ language: "en", tc: (key: string) => key, t: (key: string) => key }) }))
 
 const tc = (key: string) => (CLINICAL_STRINGS.en as Record<string, string>)[key] ?? key
 
@@ -21,6 +21,30 @@ function Harness({ shown = true }: { shown?: boolean }) {
 }
 
 const text = (tree: ReturnType<typeof render>) => JSON.stringify(tree.toJSON())
+
+describe("the allergy field (10.18.0)", () => {
+  it("offers allergens that are not medicines and what was typed, and answers the latex question with latex", () => {
+    let values: () => Record<string, unknown> = () => ({})
+    function Allergies() {
+      const { control, setValue, getValues } = useForm<PreopFormInput>({ defaultValues: { allergies: true, allergyDetails: [], latexAllergy: null } as never })
+      values = getValues as never
+      return <PreopAnamnesisFields control={control} setValue={setValue} tc={tc as never} allergies familyAnesthesiaProblems={null}
+        pediatricMode rcriSuggested={{}} stopBangBPSuggested={false} RCRI_HINT="" sex={null} smoking={null} bmi={null} ageYears={null}
+        blockedErrorFor={() => undefined} scrollToSection={() => {}} shownField={field => field === "allergies" || field === "latexAllergy"} />
+    }
+    const tree = render(<Allergies />)
+    const input = () => tree.root.findAll(node => typeof node.props.onChangeText === "function" && typeof node.props.onSubmitEditing === "function")[0]!
+    const add = (typed: string) => { act(() => { input().props.onChangeText(typed) }); act(() => { input().props.onSubmitEditing() }) }
+    add("яйца")
+    expect(values().latexAllergy).toBeNull()
+    add("домати")
+    expect(text(tree)).toContain("домати · typed")
+    expect(text(tree)).not.toContain("Eggs · typed")
+    add("латекс")
+    expect((values().allergyDetails as { label: string }[]).map(item => item.label)).toEqual(["Eggs", "домати", "Latex"])
+    expect(values().latexAllergy).toBe(true)
+  })
+})
 
 describe("the anamnesis on the PWA (10.9.2)", () => {
   it("asks about a difficult airway before, with its notes only after a Yes", () => {

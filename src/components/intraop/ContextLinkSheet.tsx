@@ -92,6 +92,10 @@ export function ContextLinkSheet({ entry, attention, sheets, onClose }: {
     if (replace) setStep("airway-device")
     else if (technique) commit({ type: "induction", code: technique, at: at ?? undefined, timeConfirmed, replaceArrivalTube: false })
   }
+  const chooseDevice = (airwayDevice: string, withSuggestedSize?: boolean) => commit({
+    type: "induction", code: technique!, airwayDevice, ...(withSuggestedSize ? { withSuggestedSize } : {}),
+    at: at ?? undefined, timeConfirmed, ...(replaceArrivalTube === true ? { replaceArrivalTube: true } : {}),
+  })
   const label = (choice: { label: string; labelBg: string }) => lang === "bg" ? choice.labelBg : choice.label
   const sideLabel: Record<TechniqueSide, string> = lang === "bg" ? { LEFT: "Лява", RIGHT: "Дясна", BOTH: "И двете" } : { LEFT: "Left", RIGHT: "Right", BOTH: "Bilateral" }
   const title = lang === "bg" ? link.titleBg : link.titleEn
@@ -141,7 +145,11 @@ export function ContextLinkSheet({ entry, attention, sheets, onClose }: {
         <Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", letterSpacing: 1, marginBottom: 7 }}>{link.presentsIntubated ? tc("contextReplaceArrival") : tc("contextReplaceRecorded")}</Text>
         <View style={{ flexDirection: "row", gap: 7 }}><TouchableOpacity style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => chooseAirwayReplacement(true)}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{tc("contextYes")}</Text></TouchableOpacity><TouchableOpacity style={button} onPress={() => chooseAirwayReplacement(false)}><Text style={{ color: shade("#e2e8f0"), fontWeight: "800" }}>{tc("contextNo")}</Text></TouchableOpacity></View>
       </>}
-      {step === "airway-device" && <><Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", letterSpacing: 1, marginBottom: 7 }}>{tc("contextChooseAirway")}</Text><View style={{ gap: 7 }}>{link.airwayChoices.map(choice => <TouchableOpacity key={choice.value} style={{ ...button, borderColor: shade("#818cf888") }} onPress={() => commit({ type: "induction", code: technique!, airwayDevice: choice.value, at: at ?? undefined, timeConfirmed, ...(replaceArrivalTube === true ? { replaceArrivalTube: true } : {}) })}><Text style={{ color: shade("#c7d2fe"), fontWeight: "700" }}>{label(choice)}</Text></TouchableOpacity>)}</View></>}
+      {step === "airway-device" && <><Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", letterSpacing: 1, marginBottom: 7 }}>{tc("contextChooseAirway")}</Text><View style={{ gap: 7 }}>{link.airwayChoices.map(choice => <View key={choice.value} style={{ flexDirection: "row", gap: 7 }}>
+        <TouchableOpacity style={{ ...button, flex: 1, borderColor: shade("#818cf888") }} onPress={() => chooseDevice(choice.value)}><Text style={{ color: shade("#c7d2fe"), fontWeight: "700" }}>{label(choice)}</Text></TouchableOpacity>
+        {/* The size suggested for this patient: one tap records the device with it. */}
+        {choice.suggestedSize ? <TouchableOpacity testID={`context-link-size-${choice.value}`} accessibilityLabel={`${label(choice)} ${label(choice.suggestedSize)}`} style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => chooseDevice(choice.value, true)}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{label(choice.suggestedSize)}</Text></TouchableOpacity> : null}
+      </View>)}</View></>}
       {awaitingTime && at ? <View testID="context-link-confirm-time" style={{ marginTop: 12, borderRadius: 10, borderWidth: 1, borderColor: shade("#f59e0b88"), backgroundColor: shade("#3b2f12"), padding: 10, gap: 8 }}>
         <Text style={{ color: shade("#fde68a"), fontSize: 14 }}>{tc("contextConfirmTimePrompt")} {time}</Text>
         <TouchableOpacity testID="context-link-confirm-time-save" style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => { void attention.applyOps(contextLinkAnswerOps(link, { ...awaitingTime, timeConfirmed: true } as ContextLinkAnswer, sheets.nowIso())); onClose() }}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{tc("contextConfirmTimeAndSave")}</Text></TouchableOpacity>

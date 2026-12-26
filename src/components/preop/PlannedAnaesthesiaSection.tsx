@@ -1,3 +1,5 @@
+import { techniqueContextWarnings, type WarningPatient } from "@lospor/core/drug-context-warnings"
+import { ContextWarnings } from "@/components/ContextWarnings"
 import { useMemo, useState } from "react"
 import { Text, TouchableOpacity, View } from "react-native"
 import { normalizePlannedAnaesthesia, type PlannedAnaesthesia } from "@lospor/core/preop-plan"
@@ -40,8 +42,10 @@ function Chips({ options, chosen, onChange, testID }: {
  * airway devices and instruments, and ventilation after the operation. The
  * summary prints it; layout C of the consent starts from it.
  */
-export function PlannedAnaesthesiaSection({ value, onChange, language, tc, bare = false }: {
+export function PlannedAnaesthesiaSection({ value, onChange, medications, language, tc, bare = false }: {
   value: unknown
+  /** What the patient takes: an anticoagulant is said beside a planned spinal or epidural, while it can still be stopped (10.18.0). */
+  medications: WarningPatient["currentMedications"]
   onChange: (next: PlannedAnaesthesia) => void
   language: string
   tc: (key: ClinicalStringKey) => string
@@ -74,10 +78,11 @@ export function PlannedAnaesthesiaSection({ value, onChange, language, tc, bare 
         <TechniqueTab
           techPath={techPath} setTechPath={setTechPath} techniqueTree={techniqueTree}
           techniques={plan.techniques} setTechniques={techniques => set({ techniques })} saveTechniques={() => {}}
-          techniqueColor={techniqueColor} techniqueLabel={code => techniqueDisplayLabel(code, techniqueTree)}
+          techniqueColor={techniqueColor} techniqueLabel={code => techniqueDisplayLabel(code, techniqueTree, language)}
           otherTechText={otherTechText} setOtherTechText={setOtherTechText} tc={tc}
         />
       </View>
+      <ContextWarnings warnings={techniqueContextWarnings(plan.techniques, { currentMedications: medications })} />
       <Text style={heading}>{tc("summaryAirwayDevice")}</Text>
       <Chips options={devices} chosen={plan.airwayDevices} onChange={airwayDevices => set({ airwayDevices })} testID="preop-planned-device" />
       <Text style={heading}>{tc("summaryAirwayTools")}</Text>

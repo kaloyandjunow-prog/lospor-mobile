@@ -43,21 +43,17 @@ export function calmPhaseAt(log: readonly LogEvent[], at: number): CalmPhase {
   return phase
 }
 
-const PHASE_FIRST: Record<CalmPhase, CalmAddAction[]> = {
-  pre: ["vital", "drug", "fluid", "event"],
-  induction: ["drug", "vital", "agent", "event"],
-  maintenance: ["vital", "drug", "fluid", "event"],
-  emergence: ["drug", "vital", "event", "fluid"],
-}
+const MAIN_ACTIONS: CalmAddAction[] = ["vital", "drug", "fluid", "event"]
 
 const ALL_ACTIONS: CalmAddAction[] = ["vital", "drug", "infusion", "fluid", "agent", "gas", "jet", "lab", "event"]
 
 /**
- * The four add buttons the phase most likely needs, and the rest behind "More" in the classic order. Nothing is
- * ever hidden: every action is in one of the two lists. Jet only when its sheet is switched on.
+ * The four add buttons, always the same and in the same place whatever the phase, so the thumb learns them (10.18.0),
+ * and the rest behind "More" in the classic order. Nothing is ever hidden: every action is in one of the two lists.
+ * Jet only when its sheet is switched on.
  */
-export function calmAddActions(phase: CalmPhase, jetOn: boolean): { main: CalmAddAction[]; more: CalmAddAction[] } {
-  const main = PHASE_FIRST[phase]
+export function calmAddActions(jetOn: boolean): { main: CalmAddAction[]; more: CalmAddAction[] } {
+  const main = MAIN_ACTIONS
   const more = ALL_ACTIONS.filter(action => !main.includes(action) && (action !== "jet" || jetOn))
   return { main, more }
 }

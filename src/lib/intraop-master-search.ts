@@ -1,5 +1,12 @@
+import { catalogueNameBg, soundScore } from "@lospor/core/bulgarian-search"
 import { eventSearchScore } from "@lospor/core/event-synonyms"
 import { DEFIBRILLATION_MAX_J, DEFIBRILLATION_MIN_J } from "@lospor/core/defibrillation"
+import { agentEntry } from "@lospor/core/agent-entry"
+import { otherUnitReason } from "@lospor/core/dose-entry"
+import {
+  amountProposals, mistypedAmount as mistypedAmountOf, overLimitUnit, parseAmountQuery, typedAmount,
+  type AmountProposal, type ProposalProfile, type ProposalSource,
+} from "@lospor/core/quick-amount"
 import { FIO2, FRESH_GAS_FLOW, JET_VENTILATION } from "@lospor/core/gas-ranges"
 import type { CalmAddAction } from "@/lib/intraop-calm"
 import type { QuickPickKind, SettingField } from "@/lib/intraop-quick-pick"
@@ -40,7 +47,10 @@ export function latinQueries(query: string): string[] {
   return latin.includes("k") ? [latin, latin.replace(/k/g, "c")] : [latin]
 }
 
-const KIND_ORDER: Record<MasterEntry["kind"], number> = { action: 0, drug: 1, infusion: 2, fluid: 3, agent: 4, event: 5, gas: 0, jet: 0, shock: 0 }
+const KIND_ORDER: Record<MasterEntry["kind"], number> = { action: 0, drug: 1, infusion: 2, fluid: 3, agent: 4, event: 5, gas: 0, jet: 0, shock: 0, vital: 0 }
+
+// How a match by sound ranks beside eventSearchScore's: a name's start, a word's start, inside a word, none.
+const SOUND_SCORE = [1, 2, 3, null] as const
 
 export function masterSearch(query: string, entries: readonly MasterEntry[], limit = 20): MasterHit[] {
   if (!query.trim()) return []
@@ -50,7 +60,13 @@ export function masterSearch(query: string, entries: readonly MasterEntry[], lim
   for (const entry of entries) {
     const key = `${entry.kind}:${entry.complication ? "c" : ""}:${entry.name}`
     if (seen.has(key)) continue
-    const scores = queries.map(text => eventSearchScore(text, entry.name, [entry.label, ...(entry.keywords ?? [])])).filter((value): value is number => value != null)
+    // A medicine is found by its Bulgarian name too, whichever language names are shown in (10.18.0).
+    const medicine = entry.kind === "drug" || entry.kind === "infusion" || entry.kind === "fluid" || entry.kind === "agent"
+    const bg = medicine ? catalogueNameBg(entry.name) : undefined
+    const scores = [
+      ...queries.map(text => eventSearchScore(text, entry.name, [entry.label, ...(bg ? [bg] : []), ...(entry.keywords ?? [])])),
+      medicine ? SOUND_SCORE[soundScore(query, entry.name) ?? 3] : null,
+    ].filter((value): value is number => value != null)
     if (scores.length === 0) continue
     const score = Math.min(...scores)
     seen.add(key)
@@ -66,75 +82,46 @@ export function masterSearch(query: string, entries: readonly MasterEntry[], lim
 
 // ── a typed number: ready-made entries ("nor 8", "lido 2%", "RL 500") ─────────────────────────────────────────────────
 
-/** The search split into its words and a trailing number, with the unit typed after it, if any. */
-export function parseAmountQuery(query: string): { text: string; amount: number; unitHint: string | null } | null {
-  const match = /^(.*?\S)\s*(\d+(?:[.,]\d+)?)\s*(%|[a-zа-яµμ][a-zа-яµμ/]*)?\s*$/iu.exec(query.trim())
-  if (!match || !/\p{L}/u.test(match[1])) return null
-  const amount = Number(match[2].replace(",", "."))
-  return Number.isFinite(amount) && amount > 0 ? { text: match[1].trim(), amount, unitHint: match[3]?.toLowerCase() ?? null } : null
+// The reading of a typed number and the entries it makes for a medicine are Core's, shared with the web's menus.
+export { amountProposals, overLimitUnit, parseAmountQuery, typedAmount }
+export type { ProposalProfile, ProposalSource }
+
+/** An entry a typed number makes; for the gas, jet and shock sheets, with the setting it is. */
+export type Proposal = AmountProposal & { field?: SettingField }
+
+/** A name found, followed by something meant as a number that is not one: see Core. */
+export const mistypedAmount = (query: string, entries: readonly MasterEntry[]) =>
+  mistypedAmountOf(query, text => masterSearch(text, entries, 1).length > 0)
+
+/** The most an inhaled agent's box takes: a percent. Above the agent's own range it is offered with the usual warning. */
+const AGENT_TYPED_MAX = 100
+
+/** A number after an inhaled agent, in percent; nothing for another unit or more than 100 %. */
+export function agentProposals(name: string, amount: number, unitHint: string | null): Proposal[] {
+  if ((unitHint && unitHint !== "%") || amount > AGENT_TYPED_MAX) return []
+  return [{ amount, unit: "%", outOfRange: amount > agentEntry(name).max }]
 }
 
-export type ProposalProfile = { unit: string; min: number; max: number; concentrationOptions?: readonly string[] }
-
-/** One medicine's ways of being given, as the sheets offer them: each route with its rules, in the library's order. */
-export type ProposalSource = {
-  unit?: string
-  routes?: readonly string[]
-  profiles?: Readonly<Record<string, ProposalProfile>>
-  base?: ProposalProfile
-}
-
-export type Proposal = {
-  amount?: number
-  unit: string
-  route?: string
-  concentration?: string
-  entryUnit?: string
-  /** For the gas, jet and shock sheets: which setting. */
-  field?: SettingField
-  /** Outside the range the library sets for this route. */
-  outOfRange: boolean
-}
-
-const PUMP = "mL/hr"
-const norm = (unit: string) => unit.toLowerCase().replace(/\s+/g, "").replace(/hour$/, "hr").replace(/\/h$/, "/hr")
-const percent = (value: string) => value.replace(/\s+/g, "").replace(",", ".")
-
-/**
- * The entries a number makes for one medicine: the amount in each unit it is given in (the first route of each unit), a
- * strength where the library lists that %, and for an infusion the pump rate in mL/hr too. Nothing is invented: a unit
- * or strength the library does not give this medicine is not offered. A unit typed after the number keeps only the
- * entries in that unit.
- */
-export function amountProposals(kind: "drug" | "infusion", source: ProposalSource, amount: number, unitHint: string | null): Proposal[] {
-  const routes = source.routes?.length ? source.routes : Object.keys(source.profiles ?? {})
-  const ways = (routes.length ? routes : [undefined]).map(route => {
-    const profile = (route ? source.profiles?.[route] : undefined) ?? source.base
-    return { route, profile, unit: profile?.unit ?? source.unit ?? "" }
-  }).filter(way => way.unit)
-  const out: Proposal[] = []
-  const units = new Set<string>()
-  const wantsPercent = unitHint === "%"
-  for (const way of ways) {
-    const range = way.profile
-    const outOfRange = !!range && range.max > 0 && (amount < range.min || amount > range.max)
-    if (!wantsPercent && !units.has(norm(way.unit))) {
-      units.add(norm(way.unit))
-      out.push({ amount, unit: way.unit, route: way.route, outOfRange })
-    }
-    const strength = way.profile?.concentrationOptions?.find(option => percent(option) === `${amount}%`)
-    if (strength && !out.some(item => item.concentration === strength)) {
-      out.push({ unit: "%", route: way.route, concentration: strength, outOfRange: false })
-    }
+/** Why an inhaled agent, FGF, Jet or Shock offers nothing for the number typed: what it does take. */
+export function settingRefusal(kind: "agent" | "gas" | "jet" | "shock", unitHint: string | null, locale: string): string {
+  const bg = locale === "bg"
+  const { pressure, rate } = JET_VENTILATION
+  switch (kind) {
+    case "agent": return unitHint && unitHint !== "%" ? otherUnitReason({ unit: "%", locale }) : bg ? `Най-много може да се въведе ${AGENT_TYPED_MAX}%.` : `The most that can be entered is ${AGENT_TYPED_MAX}%.`
+    case "gas": return bg
+      ? `Потокът е най-много ${FRESH_GAS_FLOW.typedMax} L/min, а FiO₂ е от ${FIO2.min} до ${FIO2.max}%.`
+      : `The flow is at most ${FRESH_GAS_FLOW.typedMax} L/min, and FiO₂ is ${FIO2.min} to ${FIO2.max}%.`
+    case "jet": return bg
+      ? `Налягането е най-много ${pressure.typedMax} bar, честотата е цяло число от ${JET_RATE_FROM} до ${rate.typedMax}/min, а FiO₂ е от ${FIO2.min} до ${FIO2.max}%.`
+      : `The pressure is at most ${pressure.typedMax} bar, the rate a whole number from ${JET_RATE_FROM} to ${rate.typedMax}/min, and FiO₂ ${FIO2.min} to ${FIO2.max}%.`
+    case "shock": return bg
+      ? `Енергията е цяло число от ${DEFIBRILLATION_MIN_J} до ${DEFIBRILLATION_MAX_J} J.`
+      : `The energy is a whole number from ${DEFIBRILLATION_MIN_J} to ${DEFIBRILLATION_MAX_J} J.`
   }
-  // The pump rate on the first route, unless that route is already charted in mL/hr (an epidural, say).
-  if (kind === "infusion" && !wantsPercent && ways[0] && norm(ways[0].unit) !== norm(PUMP)) {
-    out.push({ amount, unit: PUMP, route: ways[0]?.route, entryUnit: PUMP, outOfRange: false })
-  }
-  if (!unitHint || wantsPercent) return out
-  const hint = norm(unitHint).replace(/^мл/, "ml").replace(/^мг/, "mg").replace(/^мкг/, "mcg")
-  return out.filter(item => norm(item.unit).startsWith(hint))
 }
+
+/** Below this a number after Jet is a pressure, not a rate. */
+const JET_RATE_FROM = 10
 
 /**
  * A number after FGF, Jet or Shock: the settings it can be, within the ranges the sheets accept (Core's gas-ranges and
@@ -149,7 +136,7 @@ export function settingProposals(action: "gas" | "jet" | "shock", amount: number
     fio2()
   } else if (action === "jet") {
     if (amount <= JET_VENTILATION.pressure.typedMax) out.push({ amount, unit: JET_VENTILATION.pressure.unit, field: "pressure", outOfRange: amount > JET_VENTILATION.pressure.sliderMax })
-    if (Number.isInteger(amount) && amount >= 10 && amount <= JET_VENTILATION.rate.typedMax) out.push({ amount, unit: JET_VENTILATION.rate.unit, field: "rate", outOfRange: false })
+    if (Number.isInteger(amount) && amount >= JET_RATE_FROM && amount <= JET_VENTILATION.rate.typedMax) out.push({ amount, unit: JET_VENTILATION.rate.unit, field: "rate", outOfRange: false })
     fio2()
   } else if (Number.isInteger(amount) && amount >= DEFIBRILLATION_MIN_J && amount <= DEFIBRILLATION_MAX_J) {
     out.push({ amount, unit: "J", field: "energy", outOfRange: false })

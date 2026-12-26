@@ -1,3 +1,4 @@
+import { routeMapForTechniques } from "@lospor/core/technique-routes"
 import { useMemo } from "react"
 import { usePublishQuickPickCatalog } from "@/lib/intraop-quick-pick"
 import { useOptionLibrary, type LibraryOption } from "@/lib/use-option-library"
@@ -46,6 +47,8 @@ export function useIntraopOptions(
   patientWeightKg: number | null = null,
   activePreset: ActiveClinicalPreset = null,
   prospectiveGuidanceEnabled = false,
+  /** A local anaesthetic opens on the technique's own route (10.18.0). */
+  techniques: readonly string[] = [],
 ) {
   const shade = useShade()
   const scheme = useThemeScheme()
@@ -113,7 +116,7 @@ export function useIntraopOptions(
     patientAge,
     patientWeightKg,
     activePreset,
-    fallbackUnit: "mg",
+    fallbackUnit: "",
     fallbackColor: option => MOBILE_DRUG_CAT_COLOR[option.group ?? "Other"] ?? shade("#64748b"),
   }), [activePreset, adultDoseProfiles, drugColors, drugLibOpts, patientAge, patientWeightKg, pediatricDrugProfiles, shade])
   const SEARCH_ONLY_INFUSIONS = useMemo(() => hiddenInfusionSearchOptions({
@@ -205,7 +208,7 @@ export function useIntraopOptions(
     () => prospectiveGuidanceEnabled ? quickNumberMap(drugLibOpts) : {},
     [drugLibOpts, prospectiveGuidanceEnabled],
   )
-  const DRUG_ROUTES = useMemo(() => routesMap(drugLibOpts), [drugLibOpts])
+  const DRUG_ROUTES = useMemo(() => routeMapForTechniques(routesMap(drugLibOpts), techniques), [drugLibOpts, techniques])
   const DRUG_LA_CONCENTRATIONS = useMemo(
     () => prospectiveGuidanceEnabled ? concentrationsMap(drugLibOpts) : {},
     [drugLibOpts, prospectiveGuidanceEnabled],
@@ -242,7 +245,7 @@ export function useIntraopOptions(
     () => prospectiveGuidanceEnabled ? suggestedRateMap(infusionLibOpts) : {},
     [infusionLibOpts, prospectiveGuidanceEnabled],
   )
-  const INFUSION_ROUTES = useMemo(() => routesMap(infusionLibOpts), [infusionLibOpts])
+  const INFUSION_ROUTES = useMemo(() => routeMapForTechniques(routesMap(infusionLibOpts), techniques, "infusion"), [infusionLibOpts, techniques])
   const INFUSION_LA_CONCENTRATIONS = useMemo(
     () => prospectiveGuidanceEnabled ? concentrationsMap(infusionLibOpts) : {},
     [infusionLibOpts, prospectiveGuidanceEnabled],

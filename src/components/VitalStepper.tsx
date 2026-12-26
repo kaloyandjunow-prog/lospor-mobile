@@ -9,6 +9,7 @@ import { usePreferences } from "@/lib/preferences-context"
 import { formatMessage } from "@/i18n/locale"
 import { colors, withAlpha } from "@/theme/colors"
 import { pressKeypadKey } from "@/lib/keypad-entry"
+import { doseEntryRefusal, stepDose, typedDose } from "@lospor/core/dose-entry"
 import { HoldRepeatPressable } from "./HoldRepeatPressable"
 
 // Shared clinical vitals stepper — identical UX to the preop exam vitals
@@ -27,7 +28,7 @@ function formatClinicalValue(value: number | undefined, precision: number) {
   return precision > 0 ? value.toFixed(precision).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "") : String(Math.round(value))
 }
 
-export function VitalStepper({ value, onChange, min, max, manualMax = max, step = 1, sliderStep, precision = 0, unit, placeholder = "-", disabled = false, snap, stepBy, hideTrack = false }: {
+export function VitalStepper({ value, onChange, min, max, manualMax = max, step = 1, sliderStep, precision = 0, unit, placeholder = "-", disabled = false, snap, stepBy, hideTrack = false, freeTyping = false }: {
   value?: number | null
   onChange: (value: number | null) => void
   min: number
@@ -47,10 +48,13 @@ export function VitalStepper({ value, onChange, min, max, manualMax = max, step 
   stepBy?: (value: number, direction: 1 | -1) => number
   /** No slider: a dose with no range to guide it keeps only - / number / + and the keypad. */
   hideTrack?: boolean
+  /** A drug dose (core dose-entry): the number typed is kept exactly, outside the range too; the range is the slider's. */
+  freeTyping?: boolean
 }) {
-  const { t } = usePreferences()
+  const { t, language } = usePreferences()
   const [keypadOpen, setKeypadOpen] = useState(false)
-  const [keypadText, setKeypadText] = useState("")
+  // The refusal stays with the text it was about: the next key taken clears it.
+  const [{ text: keypadText, refusal }, setKeypad] = useState<{ text: string; refusal: string | null }>({ text: "", refusal: null })
   // The numpad opens on the field's value; the first digit typed replaces it.
   const keypadFreshRef = useRef(false)
   // A typed number outside the limits is brought to the nearest one, and says so.
@@ -73,6 +77,12 @@ export function VitalStepper({ value, onChange, min, max, manualMax = max, step 
   }, [disabled, max, min, onChange, precision, step, snap])
 
   function nudge(direction: -1 | 1) {
+    if (freeTyping) {
+      if (disabled) return
+      hapticTick()
+      onChange(stepDose({ value, direction, step, min, max }))
+      return
+    }
     commit(stepBy ? stepBy(value ?? min, direction) : (value ?? min) + direction * step)
   }
 
@@ -97,9 +107,13 @@ export function VitalStepper({ value, onChange, min, max, manualMax = max, step 
     onPanResponderTerminate: () => hold.end(),
   }), [hold, setFromPageX])
 
+  // A typed dose is shown as it was typed; the point is always there for it.
+  const shownValue = (shown: number) => freeTyping ? String(shown) : formatClinicalValue(shown, precision)
+  const keypadPrecision = freeTyping ? Math.max(precision, 1) : precision
+
   function openKeypad() {
     if (disabled) return
-    setKeypadText(value != null ? formatClinicalValue(value, precision) : "")
+    setKeypad({ text: value != null ? shownValue(value) : "", refusal: null })
     keypadFreshRef.current = value != null
     fieldRef.current?.measureInWindow((x, y, width, height) => {
       setAnchor({ x, y, width, height })
@@ -108,6 +122,12 @@ export function VitalStepper({ value, onChange, min, max, manualMax = max, step 
   }
 
   function closeKeypad() {
+    if (freeTyping) {
+      const dose = typedDose(keypadText)
+      if (dose != null) { hapticTick(); onChange(dose) }
+      setKeypadOpen(false)
+      return
+    }
     const parsed = Number(keypadText.replace(",", "."))
     if (keypadText.trim() && Number.isFinite(parsed)) {
       hapticTick()
@@ -125,8 +145,12 @@ export function VitalStepper({ value, onChange, min, max, manualMax = max, step 
     const replace = keypadFreshRef.current
     // Ended here, not inside the updater: two quick taps must not both replace.
     // A point where there are no decimals changes nothing and keeps it ready.
-    if (!(key === "." && precision === 0)) keypadFreshRef.current = false
-    setKeypadText((current) => pressKeypadKey(current, key, { precision, replace }))
+    if (!(key === "." && keypadPrecision === 0)) keypadFreshRef.current = false
+    setKeypad((current) => {
+      const text = pressKeypadKey(current.text, key, { precision: keypadPrecision, replace })
+      const refused = freeTyping ? doseEntryRefusal({ text, unit, locale: language }) : null
+      return refused ? { text: current.text, refusal: refused.text } : { text, refusal: null }
+    })
   }
 
   const ratio = value == null ? 0 : (clampNumber(value, min, max) - min) / (max - min)
@@ -138,7 +162,7 @@ export function VitalStepper({ value, onChange, min, max, manualMax = max, step 
       ? anchor.x
       : Math.max(8, Math.min(anchor.x, screenWidth - keypadWidth - 8))
     : 8
-  const keypadTop = anchor ? Math.max(8, Math.min(anchor.y, screenHeight - 330)) : 0
+  const keypadTop = anchor ? Math.max(8, Math.min(anchor.y, screenHeight - (freeTyping ? 375 : 330))) : 0
 
   return (
     <View style={{ gap: 9 }}>
@@ -157,7 +181,7 @@ export function VitalStepper({ value, onChange, min, max, manualMax = max, step 
         <View ref={fieldRef} collapsable={false} style={{ flex: 1 }}>
           <Pressable disabled={disabled} onPress={openKeypad} style={{ minHeight: 44, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: colors.borderStrong, opacity: disabled ? 0.65 : 1 }}>
             <Text testID="stepper-value" numberOfLines={1} style={{ color: value == null ? colors.textMuted : colors.textPrimary, fontSize: 19, fontWeight: "900", fontVariant: ["tabular-nums"] }}>
-              {value == null ? placeholder : formatClinicalValue(value, precision)}
+              {value == null ? placeholder : shownValue(value)}
             </Text>
           </Pressable>
           {unit ? (
@@ -204,8 +228,9 @@ export function VitalStepper({ value, onChange, min, max, manualMax = max, step 
                   {keypadText || "-"}{unit && keypadText ? <Text style={{ color: colors.textMuted, fontSize: 13 }}> {unit}</Text> : null}
                 </Text>
               </View>
+              {refusal ? <Text testID="dose-refused" accessibilityRole="alert" style={{ color: colors.warning, fontSize: 12, fontWeight: "700", textAlign: "center", marginBottom: 8 }}>{refusal}</Text> : null}
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {["1", "2", "3", "4", "5", "6", "7", "8", "9", precision > 0 ? "." : "clear", "0", "back"].map((key) => (
+                {["1", "2", "3", "4", "5", "6", "7", "8", "9", keypadPrecision > 0 ? "." : "clear", "0", "back"].map((key) => (
                   <Pressable key={key} onPress={() => pressKey(key)} style={{ width: "31.5%", minHeight: 48, borderRadius: 14, borderCurve: "continuous", alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border }}>
                     <Text style={{ color: colors.textPrimary, fontSize: key.length === 1 ? 21 : 13, fontWeight: "900" }}>
                       {key === "back" ? t("back") : key === "clear" ? t("keypadClear") : key}

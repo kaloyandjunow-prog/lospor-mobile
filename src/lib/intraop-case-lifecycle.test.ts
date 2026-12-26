@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildFinaliseCaseState, buildReopenedEndedState, buildResumeCaseState, CASE_RESUME_WINDOW_SECONDS } from "./intraop-case-lifecycle"
+import { buildFinaliseCaseState, buildReopenedEndedState, buildResumeCaseState, endNewsFromServer, CASE_RESUME_WINDOW_SECONDS } from "./intraop-case-lifecycle"
 
 describe("buildFinaliseCaseState", () => {
   it("builds end-case state with local end time and continued items", () => {
@@ -75,5 +75,21 @@ describe("what keeps End case from opening (10.9.0)", () => {
     const { endCaseOpeningBlockers } = await import("./intraop-case-lifecycle")
     const readiness = evaluateIntraopReadiness({ techniques: ["GENERAL"], endedAt: "2026-11-29T10:00:00.000Z" })
     expect(endCaseOpeningBlockers(readiness.blockers).map(issue => issue.code)).toContain("missing_start_time")
+  })
+})
+
+describe("endNewsFromServer (10.18.0)", () => {
+  const end = new Date("2026-12-25T10:00:00.000Z")
+  it("hears of a case ended or resumed on another device", () => {
+    expect(endNewsFromServer({ lastFromServer: null, fromServer: end, onScreen: null })).toBe("ended")
+    expect(endNewsFromServer({ lastFromServer: end.getTime(), fromServer: null, onScreen: end })).toBe("resumed")
+  })
+  it("ignores a read from before this screen's own Resume or End case was saved", () => {
+    expect(endNewsFromServer({ lastFromServer: end.getTime(), fromServer: end, onScreen: null })).toBeNull()
+    expect(endNewsFromServer({ lastFromServer: null, fromServer: null, onScreen: end })).toBeNull()
+  })
+  it("has no news on the first read, or when this screen already shows the end", () => {
+    expect(endNewsFromServer({ lastFromServer: undefined, fromServer: end, onScreen: null })).toBeNull()
+    expect(endNewsFromServer({ lastFromServer: null, fromServer: end, onScreen: end })).toBeNull()
   })
 })

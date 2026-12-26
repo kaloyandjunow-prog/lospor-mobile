@@ -37,7 +37,7 @@ export function InfusionSheet({
   infCustomConcentration, setInfCustomConcentration, infFormulation, setInfFormulation,
   infRule, setInfRule,
   ranges = {}, suggestedRates = {}, baseProfiles = {}, routeProfiles = {}, pediatricMode = false,
-  pediatricInfusionProfiles = [], patientAge = null, patientWeightKg, patientIdealWeightKg, weightBasis, tciPatient = null,
+  pediatricInfusionProfiles = [], techniques, patientAge = null, patientWeightKg, patientIdealWeightKg, weightBasis, tciPatient = null,
   prospectiveGuidanceEnabled = true,
 }: {
   visible: boolean
@@ -71,6 +71,7 @@ export function InfusionSheet({
   routeProfiles?: Record<string, Record<string, InfProfile>>
   pediatricMode?: boolean
   pediatricInfusionProfiles?: readonly PediatricInfusionProfileRule[]
+  techniques?: readonly string[]
   patientAge?: PediatricAgeInput | null
   patientWeightKg?: number | null
   /** Ideal weight, for an adult drug dosed on it; the pump rate uses the drug's own basis. */
@@ -101,17 +102,15 @@ export function InfusionSheet({
   const availabilityByName = useMemo(() => new Map(
     pediatricMode
       ? infDrugs.map(drug => [drug.name, resolvePediatricInfusionAvailability({
-          itemKey: drug.name,
-          age: patientAge,
-          weightKg: patientWeightKg,
-          profiles: pediatricInfusionProfiles,
+          itemKey: drug.name, age: patientAge, weightKg: patientWeightKg,
+          profiles: pediatricInfusionProfiles, techniques,
         })] as const)
       : [],
-  ), [pediatricMode, infDrugs, patientAge, patientWeightKg, pediatricInfusionProfiles])
+  ), [pediatricMode, infDrugs, patientAge, patientWeightKg, pediatricInfusionProfiles, techniques])
 
   function availabilityFor(name: string): PediatricInfusionAvailability | undefined {
     if (!pediatricMode) return undefined
-    return availabilityByName.get(name) ?? resolvePediatricInfusionAvailability({ itemKey: name, age: patientAge, weightKg: patientWeightKg, profiles: pediatricInfusionProfiles })
+    return availabilityByName.get(name) ?? resolvePediatricInfusionAvailability({ itemKey: name, age: patientAge, weightKg: patientWeightKg, profiles: pediatricInfusionProfiles, techniques })
   }
 
   function pediatricSurfaceFor(name: string, route?: string): PediatricInfusionSelectionResolution | undefined {
@@ -194,9 +193,10 @@ export function InfusionSheet({
     customConcentration: infCustomConcentration, setConcentration: setInfConcentration, color: infDrug?.color, syringeLabel: tc("infusionSyringe") })
   const rateWeightKg = pediatricMode ? patientWeightKg : infusionEntryWeightKg({
     basis: infDrug ? infusionCalculationBasis(infDrug.name, weightBasis) : null, idealWeightKg: patientIdealWeightKg, actualWeightKg: patientWeightKg })
-  const quickEntryUnit = useInfusionQuickPick({ visible, searchOnly: searchOnlyInfusions, infusions: infDrugs, selectSearchOnly, selectInfusion, picked: infDrug?.name, route: activeRoute, unit: activeUnit, changeRoute, setRate: setInfRate, setConcentration: setInfConcentration }) // the row panel's search
+  const { entryUnit: quickEntryUnit, notEntered } = useInfusionQuickPick({ visible, searchOnly: searchOnlyInfusions, infusions: infDrugs, selectSearchOnly, selectInfusion, picked: infDrug?.name, route: activeRoute, unit: activeUnit, changeRoute, rate: infRate, setRate: setInfRate, setConcentration: setInfConcentration }) // the row panel's search
   const fields = useInfusionRateFields({ initialEntryUnit: quickEntryUnit, resetKey: `${infDrug?.name}|${activeRoute}`, name: infDrug?.name, unit: activeUnit, ...activeRange, quickValues: activeQuickValues,
-    doseLimit: activeProfile?.doseLimit, concentration: infConcentration, weightKg: rateWeightKg, rate: infRate, setRate: setInfRate })
+    doseLimit: activeProfile?.doseLimit, concentration: infConcentration, weightKg: rateWeightKg, rate: infRate, setRate: setInfRate,
+    noticeRange: prospectiveGuidanceEnabled && !searchOnlySelection && infDrug && (activeProfile || (!pediatricMode && ranges[infDrug.name])) ? { ...activeRange, unit: activeUnit } : null })
   // Why Start is off, said above it rather than refused in silence.
   const blocked = infusionConfirmProblem({ rate: infRate, strengthMissing: !!activeProfile?.concentrationUnit && !infConcentration, formulationMissing: !!activeProfile?.formulationOptions?.length && !infFormulation })
   const blockedReason = blocked ? tc(blocked === "rate" ? "infusionNeedsRate" : blocked === "strength" ? "infusionNeedsStrength" : "infusionNeedsFormulation") : undefined
@@ -322,6 +322,7 @@ export function InfusionSheet({
                 color={infDrug.color}
                 value={infRate}
                 onValueChange={setInfRate}
+                freeTyping notice={notEntered}
                 {...activeRange}
                 valuePlaceholder={tc("dsOrTypeCustom")}
                 manualEntryOnly
@@ -347,6 +348,7 @@ export function InfusionSheet({
           <DoseSelector
             color={infDrug.color}
             {...fields.selector}
+            notice={fields.selector.notice ?? notEntered}
             valuePlaceholder={tc("dsOrTypeCustom")}
             manualEntryOnly={!prospectiveGuidanceEnabled || activeProfile?.manualEntryOnly}
             routes={activeProfile?.routes ?? routes[infDrug.name]} route={activeRoute} onRouteChange={changeRoute}

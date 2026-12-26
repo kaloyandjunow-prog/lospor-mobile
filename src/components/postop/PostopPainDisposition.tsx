@@ -15,7 +15,7 @@ type ScoredItem = FlaccField | NipsField | PaedField
 type PainItems = Partial<Record<ScoredItem | "fpsrScore" | "painScoreNRS", number | null>>
 type PostopSectionKey = "vitals" | "score" | "pain" | "discharge"
 
-export function PostopPainDisposition({ control, setValue, tc, handoverNotesPlaceholder, items, painLanguage, painScales, legacyPain, flacc, nips, paed, showPainSection, showDischargeSection, showPain, showDelirium, showPonv, ponv, disposition, procedureUndetermined, showHandover, blockedDispositionMessage, markY }: {
+export function PostopPainDisposition({ wardWarning, control, setValue, tc, handoverNotesPlaceholder, items, painLanguage, painScales, legacyPain, flacc, nips, paed, showPainSection, showDischargeSection, showPain, showDelirium, showPonv, ponv, disposition, procedureUndetermined, showHandover, blockedDispositionMessage, markY }: {
   control: Control<FormInput>
   setValue: UseFormSetValue<FormInput>
   tc: (key: ClinicalStringKey) => string
@@ -34,6 +34,8 @@ export function PostopPainDisposition({ control, setValue, tc, handoverNotesPlac
   showPonv: boolean
   ponv: boolean | null | undefined
   disposition: FormData["disposition"]
+  /** To the ward before the recovery score says ready: said, never refused (10.18.0). */
+  wardWarning?: string
   procedureUndetermined: boolean
   showHandover: boolean
   blockedDispositionMessage?: string
@@ -67,6 +69,7 @@ export function PostopPainDisposition({ control, setValue, tc, handoverNotesPlac
       <SectionHeader title={`${tc("dispositionLabel")} *`} />
       <Field label={`${tc("performedProcedureLabel")}${procedureUndetermined ? " *" : ""}`}><Text style={{ color: colors.textMuted, fontSize: 12, marginBottom: 6 }}>{procedureUndetermined ? tc("performedProcedureUndetermined") : tc("performedProcedureHint")}</Text><Controller control={control} name="performedProcedures" render={({ field }) => <><SearchTagInput kind="procedure" label={tc("performedProcedureLabel")} value={(field.value ?? []).map(item => ({ ...item, code: (item as { code?: string }).code ?? item.label }))} onChange={items => field.onChange(items)} endpoint="/api/search/procedures" placeholder={tc("procedureSearchPlaceholder")} /><ProcedureOperationPicker value={(field.value ?? []).map(item => ({ ...item, code: (item as { code?: string }).code ?? item.label }))} onChange={items => field.onChange(items)} /></>} /></Field>
       <View className="mb-4"><Controller control={control} name="disposition" render={({ field: { onChange, value } }) => <DispositionPicker value={value} onChange={next => { onChange(next); if (next !== "WARD" && next !== "PACU") { setValue("handoverItems", [], { shouldDirty: true }); setValue("dispositionNotes", "", { shouldDirty: true }) } }} wardLabel={tc("dispWard")} pacuLabel={tc("dispPACU")} icuLabel={tc("dispICU")} />} /></View>
+      {wardWarning ? <Text testID="postop-ward-warning" accessibilityRole="alert" style={{ color: colors.warning, fontSize: 13, lineHeight: 18, fontWeight: "700", marginBottom: 12 }}>⚠ {wardWarning}</Text> : null}
       {showWard && (
         <Field label={tc("dispNotes")}>
           <Controller

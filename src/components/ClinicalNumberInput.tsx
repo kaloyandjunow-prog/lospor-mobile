@@ -8,6 +8,8 @@ import { usePreferences } from "@/lib/preferences-context"
 import { OverflowCueScrollView } from "@/components/intraop/OverflowCueScrollView"
 import { parseClinicalNumber } from "@/lib/clinical-number"
 import { pressKeypadKey } from "@/lib/keypad-entry"
+import { nearestWheelIndex, numberWheelValues } from "@/lib/number-wheel-values"
+import { loadNumberEntryMode, numberEntryMode, rememberNumberEntryMode } from "@/lib/number-entry-mode"
 import { HoldRepeatPressable } from "./HoldRepeatPressable"
 import { clamp, formatValue } from "@/lib/clinical-number-format"
 export { parseClinicalNumber } from "@/lib/clinical-number"
@@ -24,6 +26,8 @@ type Props = {
   quickValues?: number[]
   placeholder?: string
   showSteppers?: boolean
+  /** Where the wheel stands when nothing is entered: the usual value. Only a value chosen is recorded, never this one. */
+  startAt?: number | null
 }
 
 const WHEEL_ROW_HEIGHT = 42
@@ -45,10 +49,11 @@ export function ClinicalNumberInput({
   quickValues = [],
   placeholder = "-",
   showSteppers = true,
+  startAt = null,
 }: Props) {
   const { t, tc } = usePreferences()
   const [wheelOpen, setWheelOpen] = useState(false)
-  const [entryMode, setEntryMode] = useState<"wheel" | "keypad">("wheel")
+  const [entryMode, setEntryMode] = useState(numberEntryMode)
   const [keypadText, setKeypadText] = useState("")
   // The keypad shows the field's value; the first digit typed replaces it.
   const keypadFreshRef = useRef(false)
@@ -62,59 +67,31 @@ export function ClinicalNumberInput({
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const latestOffsetRef = useRef(0)
   const dragRunRef = useRef(0)
+  // Something was chosen since the wheel opened. Without it closing records nothing.
+  const touchedRef = useRef(false)
+  // The wheel has reached its starting row: what it scrolls through on the way there is nobody's choice.
+  const readyRef = useRef(false)
 
-  const wheelValues = useMemo(() => {
-    const values: number[] = []
-    const round = (next: number) => Number(next.toFixed(Math.max(precision, 2)))
+  useEffect(() => { void loadNumberEntryMode() }, [])
 
-    // Weight is deliberately non-uniform, because the granularity a clinician
-    // needs tracks the size of the patient. A neonate is weighed to a tenth of
-    // a kilogram; nobody records a 60 kg adolescent as 60.4.
-    //
-    // The bands are driven by the caller's step so the adult ladder is
-    // unchanged (0.5 kg to 20, then whole kilograms), while a paediatric one
-    // asking for 0.1 gets tenths only where they mean something. Generating
-    // 0.1 across the whole range instead produced about seven thousand rows,
-    // every one of them rendered eagerly into a ScrollView.
-    if (unit === "kg" && step < 1 && max > 20) {
-      const bands: [number, number, number][] = [
-        [min, Math.min(10, max), step],
-        [Math.max(min, 10), Math.min(20, max), Math.max(step, 0.5)],
-        [Math.max(min, 20), max, 1],
-      ]
-      for (const [from, to, increment] of bands) {
-        for (let next = from; next <= to; next += increment) values.push(round(next))
-      }
-      return Array.from(new Set(values)).sort((left, right) => left - right)
-    }
-
-    const count = Math.floor((max - min) / step)
-    for (let i = 0; i <= count; i += 1) values.push(round(min + i * step))
-    return values
-  }, [max, min, precision, step, unit])
+  const wheelValues = useMemo(() => numberWheelValues({ min, max, step, precision, unit }), [max, min, precision, step, unit])
 
   const selectedIndex = useMemo(() => {
-    if (value == null) return 0
-    const safe = clamp(value, min, max)
-    let nearestIndex = 0
-    let nearestDistance = Number.POSITIVE_INFINITY
-    wheelValues.forEach((candidate, index) => {
-      const distance = Math.abs(candidate - safe)
-      if (distance < nearestDistance) {
-        nearestDistance = distance
-        nearestIndex = index
-      }
-    })
-    return nearestIndex
-  }, [max, min, value, wheelValues])
+    const shown = value ?? startAt
+    if (shown == null) return 0
+    return nearestWheelIndex(wheelValues, clamp(shown, min, max))
+  }, [max, min, startAt, value, wheelValues])
 
   useEffect(() => {
-    if (!wheelOpen) return
+    if (!wheelOpen || entryMode !== "wheel") return
+    readyRef.current = false
+    let settled: ReturnType<typeof setTimeout> | undefined
     const timeout = setTimeout(() => {
       wheelRef.current?.scrollTo({ y: wheelIndexRef.current * WHEEL_ROW_HEIGHT, animated: false })
+      settled = setTimeout(() => { readyRef.current = true }, 80)
     }, 40)
-    return () => clearTimeout(timeout)
-  }, [wheelOpen])
+    return () => { clearTimeout(timeout); clearTimeout(settled) }
+  }, [entryMode, wheelOpen])
 
   useEffect(() => {
     return () => {
@@ -137,9 +114,10 @@ export function ClinicalNumberInput({
     wheelIndexRef.current = index
     latestOffsetRef.current = index * WHEEL_ROW_HEIGHT
     setVisualIndex(index)
-    setKeypadText(value != null ? formatValue(value, precision) : formatValue(wheelValues[index] ?? min, precision))
+    setKeypadText(value != null ? formatValue(value, precision) : "")
     keypadFreshRef.current = true
-    setEntryMode("wheel")
+    touchedRef.current = false
+    setEntryMode(numberEntryMode())
     fieldRef.current?.measureInWindow((x, y, width, height) => {
       setAnchor({ x, y, width, height })
       setWheelOpen(true)
@@ -149,6 +127,7 @@ export function ClinicalNumberInput({
   function previewIndex(index: number, haptic = true) {
     const safeIndex = clamp(index, 0, wheelValues.length - 1)
     if (safeIndex === wheelIndexRef.current) return
+    touchedRef.current = true
     wheelIndexRef.current = safeIndex
     setVisualIndex(safeIndex)
     if (!haptic) return
@@ -156,16 +135,7 @@ export function ClinicalNumberInput({
   }
 
   function previewValue(next: number) {
-    const safe = clamp(next, min, max)
-    let nearestIndex = 0
-    let nearestDistance = Number.POSITIVE_INFINITY
-    wheelValues.forEach((candidate, index) => {
-      const distance = Math.abs(candidate - safe)
-      if (distance < nearestDistance) {
-        nearestDistance = distance
-        nearestIndex = index
-      }
-    })
+    const nearestIndex = nearestWheelIndex(wheelValues, clamp(next, min, max))
     wheelIndexRef.current = nearestIndex
     latestOffsetRef.current = nearestIndex * WHEEL_ROW_HEIGHT
     setVisualIndex(nearestIndex)
@@ -184,7 +154,7 @@ export function ClinicalNumberInput({
   }
 
   function commitAndClose() {
-    const next = resolveNumberEntry({
+    const next = !touchedRef.current ? undefined : resolveNumberEntry({
       entryMode,
       keypadText,
       wheelValue: wheelValues[wheelIndexRef.current],
@@ -207,8 +177,20 @@ export function ClinicalNumberInput({
     }, 180)
   }
 
+  function chooseMode(mode: "wheel" | "keypad") {
+    if (mode === entryMode) return
+    if (mode === "keypad") {
+      keypadFreshRef.current = true
+      // What the wheel was turned to; an empty field stays empty.
+      if (touchedRef.current) setKeypadText(formatValue(wheelValues[wheelIndexRef.current] ?? min, precision))
+    }
+    setEntryMode(mode)
+    rememberNumberEntryMode(mode)
+  }
+
   function pressKey(key: string) {
     hapticKey()
+    touchedRef.current = true
     if (key === "clear") {
       keypadFreshRef.current = false
       setKeypadText("")
@@ -310,7 +292,8 @@ export function ClinicalNumberInput({
                 {(["wheel", "keypad"] as const).map((mode) => (
                   <Pressable
                     key={mode}
-                    onPress={() => { if (mode === "keypad") keypadFreshRef.current = true; setEntryMode(mode) }}
+                    testID={`number-entry-${mode}`}
+                    onPress={() => chooseMode(mode)}
                     style={{
                       flex: 1,
                       minHeight: 34,
@@ -361,11 +344,13 @@ export function ClinicalNumberInput({
                   snapToInterval={WHEEL_ROW_HEIGHT}
                   decelerationRate="fast"
                   onScroll={(event) => {
+                    if (!readyRef.current) return
                     latestOffsetRef.current = event.nativeEvent.contentOffset.y
                     previewIndex(Math.round(event.nativeEvent.contentOffset.y / WHEEL_ROW_HEIGHT))
                   }}
                   scrollEventThrottle={16}
                   onScrollBeginDrag={() => {
+                    readyRef.current = true
                     dragRunRef.current += 1
                     momentumActiveRef.current = false
                     if (settleTimerRef.current) {
@@ -402,9 +387,9 @@ export function ClinicalNumberInput({
                       <Pressable
                         key={`${next}-${index}`}
                         onPress={() => {
+                          // Tapped: chosen, also when it is the row the wheel started on.
+                          touchedRef.current = true
                           previewIndex(index)
-                          setNumber(next)
-                          wheelRef.current?.scrollTo({ y: index * WHEEL_ROW_HEIGHT, animated: true })
                           commitAndClose()
                         }}
                         style={{ height: WHEEL_ROW_HEIGHT, alignItems: "center", justifyContent: "center" }}

@@ -59,4 +59,12 @@ describe("a value typed in the row panel's search", () => {
     quickPick.set({ kind: "gas", name: "FGF", amount: 50, field: "fio2" })
     expect(sheet().onFio2Change).toHaveBeenCalledWith(50)
   })
+
+  it("says what was not entered, and changes nothing", () => {
+    quickPick.set({ kind: "gas", name: "FGF", notEntered: "500 was not entered." })
+    const { find, onFgfChange, onFio2Change } = sheet()
+    expect(find("not-entered")[0]!.props.children).toBe("500 was not entered.")
+    expect(onFgfChange).not.toHaveBeenCalled()
+    expect(onFio2Change).not.toHaveBeenCalled()
+  })
 })

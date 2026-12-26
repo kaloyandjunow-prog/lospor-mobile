@@ -122,12 +122,13 @@ export function RecordVitalsTable({ keyEvents, clock, defaultOpen = false }: { k
             const low = typeof v.systolic === "number" && v.systolic < 90
             return (
               <View key={v.col} style={{ flexDirection: "row", paddingVertical: 2 }}>
-                {cell(model.time(v.col), 46, low)}
+                {cell(`${model.time(v.col)}${v.autoFilled ? "*" : ""}`, 46, low)}
                 {cell(v.systolic != null && v.diastolic != null ? `${v.systolic}/${v.diastolic}` : undefined, 62, low)}
                 {cell(v.heartRate, 46, low)}{cell(v.spO2, 46)}{cell(v.etco2, 46)}{cell(v.temp != null ? Math.round(v.temp * 10) / 10 : undefined, 46)}
               </View>
             )
           })}
+          {model.vitals.some(v => v.autoFilled) ? <Text testID="record-vitals-copied" style={{ color: P.muted, fontSize: 12, marginTop: 4 }}>{R.copiedVitals}</Text> : null}
         </View>
       ) : null}
     </View>

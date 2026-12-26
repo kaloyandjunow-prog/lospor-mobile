@@ -181,7 +181,7 @@ export function IntraopCard({ intraop, preop, clinicalMode, tc, t }: { intraop: 
           </Text>
           <ChipRow>
             {intraop.techniques!.map((t, i) => (
-              <Chip key={`tech-${i}`} label={techniqueLabel(t, language)} color={colors.primary} />
+              <Chip key={`tech-${i}`} label={techniqueLabel(t, language, (intraop as { techniqueSides?: unknown }).techniqueSides)} color={colors.primary} />
             ))}
           </ChipRow>
         </View>
@@ -277,7 +277,7 @@ export function IntraopCard({ intraop, preop, clinicalMode, tc, t }: { intraop: 
           </Text>
           {drugTotals.map((d, i) => (
             <View key={`dt-${i}`} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: withAlpha(colors.border, "66") }}>
-              <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{displayClinicalCode("option:INTRAOP_DRUG", d.name, language, { label: d.name })}</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{displayClinicalCode("option:INTRAOP_DRUG", d.name, language, { label: d.name })}{d.concentration ? ` ${d.concentration}` : ""}</Text>
               <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: "700" }}>{d.total} {d.unit}</Text>
             </View>
           ))}

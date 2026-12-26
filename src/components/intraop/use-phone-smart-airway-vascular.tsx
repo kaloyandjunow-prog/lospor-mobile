@@ -9,9 +9,13 @@ import type { SaveIntraopEvent } from "@/lib/intraop-stamp"
 import type { VascularEntry } from "@/lib/intraop-types"
 import { airwayDeviceSummary } from "@lospor/core/intraop"
 import { clinicalTimeZone } from "@lospor/core/clinical-zone"
+import { confirmAction } from "@/lib/notify"
+import { formatMessage } from "@/i18n/locale"
+import { usePreferences } from "@/lib/preferences-context"
+import type { BeforeRestore } from "@/lib/use-intraop-event-persistence"
 import { serverNow } from "@/lib/server-clock"
 import { clinicalRelationForEventLabel } from "@lospor/core/intraop-automation-actions"
-import { AIRWAY_RECORD_PATCH_KEYS, stripAirwayRecordPatch } from "@lospor/core/airway-smart"
+import { AIRWAY_RECORD_PATCH_KEYS, airwayRecordFields, stripAirwayRecordPatch } from "@lospor/core/airway-smart"
 import type { AirwayDeviceEntry } from "@lospor/core/airway-device-entries"
 import type { VascularLine } from "@lospor/core/vascular-access-lines"
 import type { IntraopPreopSummary } from "@/lib/intraop-preop-summary"
@@ -27,14 +31,14 @@ type Charted = (event: { id?: string; label: string; ts: string; suggestion?: st
  * What it offers and how it saves is Core's (airway-smart); this hands it the
  * case and writes the result.
  */
-export function usePhoneAirwaySmart({ airwayScreen, isWatching, airwayExchange, setAwNotApplicable, log, syncLog, removeEvent, chartAirwayEvent, preop, clinicalMode, techniques, startRef, AIRWAY_DEVICES, AIRWAY_TOOLS, clockOf }: {
+export function usePhoneAirwaySmart({ airwayScreen, isWatching, airwayExchange, setAwNotApplicable, log, syncLog, deleteEvent, chartAirwayEvent, preop, clinicalMode, techniques, startRef, AIRWAY_DEVICES, AIRWAY_TOOLS, clockOf }: {
   airwayScreen: string
   isWatching: boolean
   airwayExchange: Exchange
   setAwNotApplicable: (updater: (prev: boolean) => boolean) => void
   log: LogEvent[]
   syncLog: (next: LogEvent[]) => Promise<unknown>
-  removeEvent: (event: LogEvent) => unknown
+  deleteEvent: (event: LogEvent, beforeRestore?: BeforeRestore) => unknown
   chartAirwayEvent: Charted
   preop: Preop
   clinicalMode: "ADULT" | "PEDIATRIC"
@@ -63,12 +67,21 @@ export function usePhoneAirwaySmart({ airwayScreen, isWatching, airwayExchange, 
     if (nextLog.length !== log.length || nextLog.some((event, index) => event !== log[index])) void syncLog(nextLog)
     airwayExchange.clear()
   }
+  const { t, tc } = usePreferences()
+  const describeEntry = (entry: AirwayDeviceEntry) => airwayDeviceSummary(entry.device, entry.details, { device: airwayLabel, attribute: code => code }) ?? airwayLabel(entry.device)
   const removeSmartAirwayEntry = (entry: AirwayDeviceEntry, next: AirwayDeviceEntry[]) => {
-    saveAirwayEntries(next)
-    if (entry.sourceEventId) {
-      const linked = log.find(event => event.id === entry.sourceEventId)
-      if (linked) void removeEvent(linked)
-    }
+    void confirmAction(tc("asmRemove"), formatMessage(tc("removeEventQuestion"), { name: describeEntry(entry) }), { destructive: true, confirmLabel: tc("deleteLabel"), cancelLabel: t("cancel") }).then(ok => {
+      if (!ok) return
+      const before = airwayExchange.entries()
+      saveAirwayEntries(next)
+      const linked = entry.sourceEventId ? log.find(event => event.id === entry.sourceEventId) : undefined
+      // Deleted as any entry is, with Undo on the timeline. The entry comes back under a new id, and the device follows it.
+      if (linked) void deleteEvent(linked, (restored, newIds) => {
+        const back = before.map(item => item.sourceEventId && newIds.has(item.sourceEventId) ? { ...item, sourceEventId: newIds.get(item.sourceEventId)! } : item)
+        saveAirwayEntries(back)
+        return restored.map(event => event.intraopPatch?.airwayDeviceEntries ? { ...event, intraopPatch: { ...event.intraopPatch, ...airwayRecordFields(back) } } : event)
+      })
+    })
   }
   const airwayLabel = (code: string) => [...AIRWAY_DEVICES, ...AIRWAY_TOOLS].find(option => option.code === code)?.label ?? code
   const smartCase = {
@@ -82,7 +95,7 @@ export function usePhoneAirwaySmart({ airwayScreen, isWatching, airwayExchange, 
   const airwaySmart = airwayScreen === "smart" && !isWatching ? (
     <AirwaySmart {...smartCase} entries={airwayExchange.entries()} onChange={saveAirwayEntries} onRemove={removeSmartAirwayEntry} onEvent={chartAirwayEvent}
       onAtomicSave={(next, event) => saveAirwayEntries(next, event)}
-      describe={entry => airwayDeviceSummary(entry.device, entry.details, { device: airwayLabel, attribute: code => code }) ?? airwayLabel(entry.device)}
+      describe={describeEntry}
       timeOf={smartClock} />
   ) : undefined
   return { saveAirwayEntries, onNoAirwayInterventionSelected, airwaySmart, smartCase, smartClock, airwayLabel }

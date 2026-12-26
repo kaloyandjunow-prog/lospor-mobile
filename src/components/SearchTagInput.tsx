@@ -41,6 +41,8 @@ type Props = {
    * in the list can be added as written (10.6.0, current medications). Its
    * chip carries `typedMark`.
    */
+  /** Results known without asking the server, shown above its own (10.18.0: allergens that are not medicines). */
+  extraResults?: (query: string) => TagItem[]
   freeTextRow?: { label: (typed: string) => string; typedMark: string; isTyped: (item: TagItem) => boolean }
 }
 
@@ -57,17 +59,20 @@ export function SearchTagInput({
   onFocus,
   required = false,
   error,
+  extraResults,
   freeTextRow,
 }: Props) {
   const { language, t } = usePreferences()
   const [query, setQuery] = useState("")
-  const [results, setResults] = useState<TagItem[]>([])
+  const [found, setResults] = useState<TagItem[]>([])
   const [loading, setLoading] = useState(false)
   // Where the current results came from, so the field can say so.
   const [source, setSource] = useState<"live" | "offline" | "unavailable">("live")
   const [open, setOpen] = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const minQueryLength = CLINICAL_SEARCH_MIN_LENGTH[kind]
+  const known = query.trim().length >= minQueryLength ? extraResults?.(query.trim()) ?? [] : []
+  const results = known.length ? [...known, ...found] : found
 
   useEffect(() => {
     return () => {
@@ -161,7 +166,7 @@ export function SearchTagInput({
   function submitFromKeyboard() {
     if (query.trim().length < minQueryLength) return
     const first = results.find(item => !value.some(v => (v.code || v.label) === (item.code || item.label)))
-    if (first && !loading) { addItem(first); return }
+    if (first && (!loading || known.includes(first))) { addItem(first); return }
     if (freeTextRow) addTyped()
   }
 

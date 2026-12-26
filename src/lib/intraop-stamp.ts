@@ -24,12 +24,15 @@ export function resolveRowStamp(
   rowTs: string | null | undefined,
   chartStart: Date | null,
   now: Date = serverNow(),
+  /** The start of anaesthesia: an entry in its own column is never dated before it. */
+  startedAt: Date | null = null,
 ): string {
   if (!rowTs || !chartStart) return new Date(Math.floor(now.getTime() / 60_000) * 60_000).toISOString()
   return intraopStampForColumn({
     chartStart,
     column: intraopColumnForInstant(rowTs, chartStart),
     now,
+    startedAt,
   })
 }
 

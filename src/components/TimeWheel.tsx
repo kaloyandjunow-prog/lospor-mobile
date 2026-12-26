@@ -1,8 +1,9 @@
 import { caseClockParts } from "@/lib/case-clock"
 import { serverNow } from "@/lib/server-clock"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Platform, Pressable, ScrollView, Text, TouchableOpacity, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native"
 import { AppModal as Modal } from "@/components/AppModal"
+import { tubeDepthFromDigits, type TubeDepthWheel } from "@lospor/core/airway-smart"
 import { formatClockTime, parseTypedTime } from "@lospor/core/time-entry"
 import { useShade } from "@/theme/colors"
 import { hapticTick } from "@/lib/haptic"
@@ -114,6 +115,27 @@ export function typedTimeStep(state: { digits: string; at: number }, key: string
   return null
 }
 
+/** The digits typed on a keyboard while a wheel is open, as they grow; typing in another field of the sheet is left alone. */
+function useTypedDigits(onDigits: (digits: string) => void) {
+  const latest = useRef(onDigits)
+  useEffect(() => { latest.current = onDigits }, [onDigits])
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return
+    let typed = { digits: "", at: 0 }
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return
+      const next = typedTimeStep(typed, event.key, Date.now())
+      if (!next) return
+      event.preventDefault()
+      typed = next
+      latest.current(next.digits)
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [])
+}
+
 /**
  * The one time entry of the PWA (10.8.0): hours 00-23 and minutes 00-59, looping, the same wheels as the web's.
  *
@@ -128,30 +150,45 @@ export function TimeWheel({ hour, minute, onChange, labels }: {
   labels: { hours: string; minutes: string; typed?: string }
 }) {
   const shade = useShade()
-  const latest = useRef(onChange)
-  useEffect(() => { latest.current = onChange }, [onChange])
-  useEffect(() => {
-    if (Platform.OS !== "web" || typeof document === "undefined") return
-    let typed = { digits: "", at: 0 }
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return
-      const next = typedTimeStep(typed, event.key, Date.now())
-      if (!next) return
-      event.preventDefault()
-      typed = next
-      const parsed = next.digits.length >= 3 ? parseTypedTime(next.digits) : null
-      if (parsed) latest.current(parsed)
-    }
-    document.addEventListener("keydown", onKey)
-    return () => document.removeEventListener("keydown", onKey)
-  }, [])
+  useTypedDigits(digits => {
+    const parsed = digits.length >= 3 ? parseTypedTime(digits) : null
+    if (parsed) onChange(parsed)
+  })
   return (
     <View testID="time-wheel" accessibilityLabel={labels.typed ?? labels.hours} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }}>
       <WheelColumn values={HOURS} value={hour} format={two} label={labels.hours} testID="time-wheel-hours" onChange={next => onChange({ hour: next, minute })} />
       <Text style={{ color: shade("#94a3b8"), fontSize: 24, fontWeight: "800" }}>:</Text>
       <WheelColumn values={MINUTES} value={minute} format={two} label={labels.minutes} testID="time-wheel-minutes" onChange={next => onChange({ hour, minute: next })} />
     </View>
+  )
+}
+
+/** The sheet a wheel opens in, with Cancel and OK. */
+function WheelSheet({ labels, testID, onClose, onConfirm, children }: {
+  labels: { cancel: string; confirm: string }
+  testID?: string
+  onClose: () => void
+  onConfirm: () => void
+  children: ReactNode
+}) {
+  const shade = useShade()
+  return (
+    <Modal transparent animationType="fade" visible onRequestClose={onClose}>
+      <Pressable style={{ flex: 1, backgroundColor: shade("#000000") + "88", justifyContent: "flex-end" }} onPress={onClose}>
+        <Pressable style={{ backgroundColor: shade("#0f172a"), borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32 }} onPress={() => {}}>
+          {children}
+          <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
+            <TouchableOpacity onPress={onClose} style={{ flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: shade("#334155"), alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: shade("#cbd5e1"), fontWeight: "700", fontSize: 15 }}>{labels.cancel}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity testID={testID ? `${testID}-ok` : undefined} onPress={onConfirm}
+              style={{ flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: shade("#2563eb"), alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: shade("#ffffff"), fontWeight: "800", fontSize: 15 }}>{labels.confirm}</Text>
+            </TouchableOpacity>
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
   )
 }
 
@@ -181,22 +218,56 @@ export function TimeWheelField({ value, placeholder, onCommit, labels, testID }:
         <Text style={{ fontSize: 22, fontWeight: "700", fontVariant: ["tabular-nums"], color: value ? shade("#f8fafc") : shade("#475569") }}>{value || placeholder}</Text>
       </TouchableOpacity>
       {open ? (
-        <Modal transparent animationType="fade" visible onRequestClose={() => setOpen(false)}>
-          <Pressable style={{ flex: 1, backgroundColor: shade("#000000") + "88", justifyContent: "flex-end" }} onPress={() => setOpen(false)}>
-            <Pressable style={{ backgroundColor: shade("#0f172a"), borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32 }} onPress={() => {}}>
-              <TimeWheel hour={draft.hour} minute={draft.minute} onChange={setDraft} labels={labels} />
-              <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
-                <TouchableOpacity onPress={() => setOpen(false)} style={{ flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: shade("#334155"), alignItems: "center", justifyContent: "center" }}>
-                  <Text style={{ color: shade("#cbd5e1"), fontWeight: "700", fontSize: 15 }}>{labels.cancel}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity testID={testID ? `${testID}-ok` : undefined} onPress={() => { onCommit(formatClockTime(draft)); setOpen(false) }}
-                  style={{ flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: shade("#2563eb"), alignItems: "center", justifyContent: "center" }}>
-                  <Text style={{ color: shade("#ffffff"), fontWeight: "800", fontSize: 15 }}>{labels.confirm}</Text>
-                </TouchableOpacity>
-              </View>
-            </Pressable>
-          </Pressable>
-        </Modal>
+        <WheelSheet labels={labels} testID={testID} onClose={() => setOpen(false)} onConfirm={() => { onCommit(formatClockTime(draft)); setOpen(false) }}>
+          <TimeWheel hour={draft.hour} minute={draft.minute} onChange={setDraft} labels={labels} />
+        </WheelSheet>
+      ) : null}
+    </>
+  )
+}
+
+/** The depth wheel itself: one column, in cm, turned by a finger or by typed digits. */
+function DepthWheel({ values, value, onChange, label }: { values: number[]; value: number; onChange: (value: number) => void; label: string }) {
+  const shade = useShade()
+  useTypedDigits(digits => {
+    const typed = tubeDepthFromDigits(digits, values)
+    if (typed != null) onChange(typed)
+  })
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }}>
+      <WheelColumn values={values} value={value} label={label} testID="depth-wheel" onChange={onChange} />
+      <Text style={{ color: shade("#94a3b8"), fontSize: 20, fontWeight: "800" }}>cm</Text>
+    </View>
+  )
+}
+
+/** A tube's depth (10.18.0), entered as a time is: a field that opens the wheel in a sheet. 0 on the wheel leaves it empty. */
+export function DepthWheelField({ wheel, value, onCommit, label, suggestedLabel, labels, testID }: {
+  wheel: TubeDepthWheel
+  value: number | null
+  onCommit: (value: number | null) => void
+  label: string
+  suggestedLabel: string
+  labels: { cancel: string; confirm: string }
+  testID?: string
+}) {
+  const shade = useShade()
+  const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState(0)
+  const start = () => { setDraft(value ?? wheel.suggested ?? 0); setOpen(true) }
+  return (
+    <>
+      <TouchableOpacity testID={testID} onPress={start} accessibilityRole="button"
+        style={{ flex: 1, minWidth: 0, minHeight: 48, borderRadius: 10, borderWidth: 1, borderColor: shade("#2a3a4a"), backgroundColor: shade("#111111"), alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ fontSize: 22, fontWeight: "700", fontVariant: ["tabular-nums"], color: value ? shade("#f8fafc") : shade("#475569") }}>
+          {value ? `${value} cm` : "–"}
+          {value && value === wheel.suggested ? <Text style={{ fontSize: 14, color: shade("#94a3b8") }}>{`  ${suggestedLabel}`}</Text> : null}
+        </Text>
+      </TouchableOpacity>
+      {open ? (
+        <WheelSheet labels={labels} testID={testID} onClose={() => setOpen(false)} onConfirm={() => { onCommit(draft || null); setOpen(false) }}>
+          <DepthWheel values={wheel.values} value={draft} label={label} onChange={setDraft} />
+        </WheelSheet>
       ) : null}
     </>
   )

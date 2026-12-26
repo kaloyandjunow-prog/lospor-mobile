@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from "react-native"
 import { calendarDayKey } from "@lospor/core/dashboard-date-scope"
 import { calendarDateKey, parseCalendarDateKey, type CalendarDate } from "@lospor/core/time-entry"
+import { usePreferences } from "@/lib/preferences-context"
 import { apiFetch } from "@/lib/api"
 import { refusalReason } from "@/lib/server-message"
 import { DateWheel } from "@/components/DateWheel"
@@ -148,6 +149,7 @@ type StaffRow = {
 
 /** The anaesthesia team of the case over time (2026-11-23): who joined and left, and when. Read-only; never changed. */
 export function CaseTeamStep({ caseId, tc, onBack }: { caseId: string; tc: (key: ClinicalStringKey) => string; onBack: () => void }) {
+  const { language } = usePreferences()
   const [rows, setRows] = useState<StaffRow[] | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   useEffect(() => {
@@ -163,7 +165,7 @@ export function CaseTeamStep({ caseId, tc, onBack }: { caseId: string; tc: (key:
     const text = tc(key)
     return text === key ? code : text
   }
-  const when = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" }).format(new Date(value))
+  const when = (value: string) => new Intl.DateTimeFormat(language === "bg" ? "bg-BG" : "en-GB", { dateStyle: "short", timeStyle: "short" }).format(new Date(value))
   return (
     <View>
       <Text style={{ color: colors.textPrimary, fontSize: 15, fontWeight: "800", marginBottom: 12 }}>{tc("dmTeam")}</Text>

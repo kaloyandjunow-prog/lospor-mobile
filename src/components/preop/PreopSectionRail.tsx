@@ -1,3 +1,4 @@
+import { usePreferences } from "@/lib/preferences-context"
 import { Animated, Pressable, Text, View, type LayoutChangeEvent, type ScrollViewInstance } from "react-native"
 import type { RefObject } from "react"
 import Ionicons from "@expo/vector-icons/Ionicons"
@@ -26,6 +27,7 @@ export function PreopSectionRail({ labels, activeSection, sectionRailRef, header
 }) {
   // Editing cues (10.15.0): who else is on each section, as a chip on its tab.
   const here = useCaseActivityHere()
+  const { language } = usePreferences()
   const activity = useCaseActivity(here.part === "preop" ? here.caseId : null)
   return <>
     <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 30, height: primaryHeaderHeight, overflow: "hidden", backgroundColor: colors.background, opacity: headerAnim.interpolate({ inputRange: [0, 0.75, 1], outputRange: [1, 0.2, 0] }), transform: [{ translateY: headerAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -primaryHeaderHeight] }) }] }}>
@@ -61,8 +63,8 @@ export function PreopSectionRail({ labels, activeSection, sectionRailRef, header
           style={{ flex: 1 }}
           edgeColor={colors.background}
           cueColor={colors.textSecondary}
-          startLabel="Scroll sections left"
-          endLabel="Scroll sections right"
+          startLabel={language === "bg" ? "Разделите наляво" : "Scroll sections left"}
+          endLabel={language === "bg" ? "Разделите надясно" : "Scroll sections right"}
           contentContainerStyle={{ paddingRight: 20, gap: 10 }}
         >
         {labels.map(section => {

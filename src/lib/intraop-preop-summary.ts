@@ -49,6 +49,7 @@ export type IntraopPreopSummary = {
   /** The preop BP: the hypertension baseline when it was entered. */
   bpSystolic?: number | null
   bpDiastolic?: number | null
+  asaScore?: string | null
   apfelScore?: number | null
   apfelPONVHistory?: boolean | null
 }
@@ -107,6 +108,7 @@ export function buildIntraopPreopSummary(
     latexAllergy: typeof pd.latexAllergy === "boolean" ? pd.latexAllergy : null,
     bpSystolic: typeof pd.bpSystolic === "number" ? pd.bpSystolic : null,
     bpDiastolic: typeof pd.bpDiastolic === "number" ? pd.bpDiastolic : null,
+    asaScore: typeof pd.asaScore === "string" ? pd.asaScore : null,
     apfelScore: numberOrUndefined(pd.apfelScore) ?? null,
     apfelPONVHistory: typeof pd.apfelPONVHistory === "boolean" ? pd.apfelPONVHistory : null,
   }

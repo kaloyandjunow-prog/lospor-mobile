@@ -1,10 +1,11 @@
-import React, { createContext, useContext, useEffect, useState } from "react"
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
 import type { AppLanguage } from "@/i18n/locale"
 import {
   clearToken,
   getToken,
   getAuthenticatedAccountId,
-  hasAuthenticatedSession,
+  readStoredSession,
+  type StoredSession,
   finishPendingSignOut,
   login as apiLogin,
   completeAdministratorMfa as apiCompleteAdministratorMfa,
@@ -22,7 +23,10 @@ import type {
 import type { LoginCredential } from "./login-identifier"
 import { clearTabletActivity } from "./tablet-activity"
 
-type AuthState = "loading" | "unauthenticated" | "authenticated"
+/** "unreachable": the app was opened while the server did not answer, so whether there is a session is not known yet. */
+type AuthState = "loading" | "unreachable" | "unauthenticated" | "authenticated"
+
+const SESSION_RETRY_MS = 4_000
 
 type AuthContextValue = {
   state: AuthState
@@ -41,6 +45,8 @@ type AuthContextValue = {
   /** Name + PIN on a registered tablet (2026-12-11). Throws QuickLoginError. */
   quickLogin: (userId: string, pin: string) => Promise<void>
   logout: () => Promise<void>
+  /** Asks about the session again now, while the state is "unreachable". */
+  retrySession: () => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -48,6 +54,8 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AuthState>("loading")
   const [accountId, setAccountId] = useState<string | null>(null)
+  const retryRef = useRef<(() => void) | null>(null)
+  const retrySession = useCallback(() => retryRef.current?.(), [])
 
   useEffect(() => {
     // An expired session never reaches logout(), so the device would otherwise
@@ -64,35 +72,54 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .then(({ clearMobileClinicalPreferences }) => clearMobileClinicalPreferences())
         .catch(() => {})
     })
-    // A sign-out that never reached the server (an idle tablet that was offline) is finished first, or the still
-    // valid cookie would sign the previous person straight back in.
-    void finishPendingSignOut().then(finished => Promise.all([getToken(), finished ? hasAuthenticatedSession() : false])).then(async ([token, authenticated]) => {
-      if (!authenticated) {
-        // Expiry is not explicit sign-out: remove only the session and
-        // per-account preferences. Drafts and queued clinical writes may be
-        // unsynced and must survive until that clinician authenticates again.
-        if (token) await clearToken()
-        await import("./clinical-preferences-mobile")
-          .then(({ clearMobileClinicalPreferences }) => clearMobileClinicalPreferences())
-          .catch(() => {})
-        setState("unauthenticated")
-        setAccountId(null)
-        return
+    let stopped = false
+    let running = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    async function restore() {
+      if (stopped || running) return
+      running = true
+      clearTimeout(timer)
+      try {
+        // A sign-out that never reached the server (an idle tablet that was offline) is finished first, or the still
+        // valid cookie would sign the previous person straight back in.
+        const session: StoredSession = await finishPendingSignOut() ? await readStoredSession() : { status: "signed-out" }
+        if (stopped) return
+        if (session.status === "unreachable") {
+          // Nothing is cleared: the session may still be good, and is asked about again.
+          setState("unreachable")
+          timer = setTimeout(() => void restore(), SESSION_RETRY_MS)
+          return
+        }
+        retryRef.current = null
+        if (session.status === "signed-out") {
+          // Expiry is not explicit sign-out: remove only the session and
+          // per-account preferences. Drafts and queued clinical writes may be
+          // unsynced and must survive until that clinician authenticates again.
+          if (await getToken()) await clearToken()
+          await import("./clinical-preferences-mobile")
+            .then(({ clearMobileClinicalPreferences }) => clearMobileClinicalPreferences())
+            .catch(() => {})
+          setClinicalSyncOwner(null)
+          setLocalCaseStoreOwner(null)
+          setState("unauthenticated")
+          setAccountId(null)
+          return
+        }
+        setClinicalSyncOwner(session.accountId)
+        setLocalCaseStoreOwner(session.accountId)
+        setAccountId(session.accountId)
+        setState("authenticated")
+      } finally {
+        running = false
       }
-      const accountId = await getAuthenticatedAccountId()
-      if (!accountId) {
-        setClinicalSyncOwner(null)
-        setLocalCaseStoreOwner(null)
-        setState("unauthenticated")
-        setAccountId(null)
-        return
-      }
-      setClinicalSyncOwner(accountId)
-      setLocalCaseStoreOwner(accountId)
-      setAccountId(accountId)
-      setState("authenticated")
-    })
-    return unsubscribe
+    }
+    retryRef.current = () => void restore()
+    void restore()
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+      unsubscribe()
+    }
   }, [])
 
   async function login(
@@ -179,6 +206,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       finishAdministratorMfaLogin,
       quickLogin,
       logout,
+      retrySession,
     }}>
       {children}
     </AuthContext.Provider>

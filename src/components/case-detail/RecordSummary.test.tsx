@@ -44,6 +44,14 @@ describe("the record on the phone", () => {
     expect(render(<RecordEventLog keyEvents={{ log: [] }} />).toJSON()).toBeNull()
   })
 
+  it("marks copied vitals (10.18.0)", () => {
+    const copied = { vitals: [{ heartRate: 70 }, { heartRate: 70, autoFilled: true }], log: [] }
+    const all = texts(render(<RecordVitalsTable keyEvents={copied} clock={{ startedAt: "2026-11-07T08:00:00.000Z", timezone: "UTC" }} defaultOpen />))
+    expect(all).toContain("08:00")
+    expect(all).toContain("08:05*")
+    expect(all.some(text => text.startsWith("* "))).toBe(true)
+  })
+
   it("keeps the vitals shut behind a button until it is pressed", () => {
     const tree = render(<RecordVitalsTable keyEvents={keyEvents} clock={{ startedAt: "2026-11-07T08:00:00.000Z", timezone: "UTC" }} />)
     expect(texts(tree).join(" ")).toContain("View table · 2 readings")

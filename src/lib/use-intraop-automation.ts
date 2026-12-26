@@ -139,7 +139,7 @@ export function useSuggestionContext(preop: IntraopPreopSummary | null, facts: S
   const user = useMemo(() => ({ ...automationGroups, automationLines }), [automationGroups, automationLines])
   const base = useMemo(() => suggestionFactsFromPreop(preop ? {
     ageValue: preop.ageValue, ageUnit: preop.ageUnit, ageYears: preop.age, ageApproxDays: preop.ageApproxDays,
-    weightKg: preop.weight, sex: preop.sex,
+    weightKg: preop.weight, heightCm: preop.height, clinicalMode: preop.clinicalMode, sex: preop.sex,
     malignantHyperthermiaHistory: preop.malignantHyperthermiaHistory, familyAnesthesiaProblems: preop.familyAnesthesiaProblems,
     latexAllergy: preop.latexAllergy, apfelScore: preop.apfelScore, apfelPONVHistory: preop.apfelPONVHistory,
     comorbidities: preop.comorbidities, currentMedications: preop.currentMedications,

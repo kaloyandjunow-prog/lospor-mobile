@@ -26,7 +26,8 @@ export function buildEventLabel(
     drugCategoryLabel: colors.drugCategoryLabel,
   })
   return {
-    text: descriptor.text,
+    // The strength and the route with the dose: "2 mL" alone does not say what was given (10.18.0).
+    text: descriptor.detail ? `${descriptor.text} (${descriptor.detail})` : descriptor.text,
     color: descriptor.color,
     sub: descriptor.sub,
   }

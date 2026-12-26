@@ -1,10 +1,10 @@
+import { techniqueName } from "@lospor/core/technique-name"
 import { useCallback, useEffect, useState } from "react"
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from "react-native"
 import { Stack } from "expo-router"
 import type { IndicatorConfig, IndicatorsReport, IndicatorTrends, Share, Spread } from "@lospor/core/indicators"
 import { calendarDayKey } from "@lospor/core/dashboard-date-scope"
 import { apiJson } from "@/lib/api"
-import { displayClinicalCode } from "@/lib/clinical-display"
 import { usePreferences } from "@/lib/preferences-context"
 import { AppHeader } from "@/components/AppHeader"
 import { WorkflowPill } from "@/components/clinical-ui"
@@ -95,7 +95,7 @@ export default function IndicatorsScreen() {
             <Section title={t("indActivity")}>
               <Row label={t("indChildrenShare")} value={share(report.caseMix.pediatric)} />
               <Row label={t("indCancelled")} value={share(report.activity.cancelled)} />
-              <Row label={t("indTopTechnique")} value={report.activity.byTechnique[0] ? `${displayClinicalCode("option:TECHNIQUE", report.activity.byTechnique[0].key, language, { label: report.activity.byTechnique[0].key })} · ${report.activity.byTechnique[0].count ?? fewer}` : "—"} />
+              <Row label={t("indTopTechnique")} value={report.activity.byTechnique[0] ? `${techniqueName(report.activity.byTechnique[0].key, language)} · ${report.activity.byTechnique[0].count ?? fewer}` : "—"} />
               {report.activity.byTheatre.some(row => row.id) ? (
                 <Row label={t("indBusiestTheatre")} value={(() => { const top = report.activity.byTheatre.find(row => row.id); return top ? `${top.name} · ${top.cases ?? fewer}` : "—" })()} />
               ) : null}

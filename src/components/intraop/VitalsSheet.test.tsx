@@ -1,5 +1,4 @@
-import { createRef, type ComponentProps } from "react"
-import { type TextInputInstance } from "react-native"
+import { type ComponentProps } from "react"
 import { describe, expect, it, vi } from "vitest"
 
 vi.mock("@/lib/haptic", () => ({ hapticTick: vi.fn() }))
@@ -14,7 +13,6 @@ import { getByText, pressByText } from "@/test/render"
 import { renderWithPreferences } from "./fluid-sheet-test-fixtures"
 import { VitalsSheet } from "./VitalsSheet"
 
-const inputRef = () => createRef<TextInputInstance>()
 
 function props(): ComponentProps<typeof VitalsSheet> {
   return {
@@ -31,15 +29,6 @@ function props(): ComponentProps<typeof VitalsSheet> {
     etco2Unit: "mmHg",
     temperatureUnit: "C",
     cvpUnit: "mmHg",
-    sysRef: inputRef(),
-    diaRef: inputRef(),
-    hrRef: inputRef(),
-    spo2Ref: inputRef(),
-    etco2Ref: inputRef(),
-    tempRef: inputRef(),
-    bisRef: inputRef(),
-    tofRatioRef: inputRef(),
-    cvpRef: inputRef(),
     systolic: "",
     diastolic: "",
     heartRate: "",

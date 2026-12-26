@@ -24,6 +24,7 @@ export function BulgarianNamesCard() {
         <SettingsRow
           key={key}
           label={t(LABEL[key])}
+          onPress={() => void setBulgarianNames({ [key]: !bulgarianNames[key] })}
           last={index === BULGARIAN_NAME_SWITCH_KEYS.length - 1}
           rightElement={
             <BooleanSwitch

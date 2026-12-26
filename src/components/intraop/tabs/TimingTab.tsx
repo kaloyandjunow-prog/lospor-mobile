@@ -41,7 +41,7 @@ import { CaseNotesField } from "../CaseNotesField"
  */
 export function TimingTab({
   caseStartTime, setCaseStartTime, caseEndTime, setCaseEndTime,
-  caseEndNextDay, setCaseEndNextDay, timingSaving, saveTiming, startRef, endedAtRef, caseTimezone, tc, onEndCase,
+  caseEndNextDay, setCaseEndNextDay, timingSaving, saveTiming, startRef, endedAtRef, caseTimezone, tc, onEndCase, onStarted,
 }: {
   caseMonthYear: string
   setCaseMonthYear: (v: string) => void
@@ -65,6 +65,8 @@ export function TimingTab({
    * everything still running, and the stops then fell after the end.
    */
   onEndCase?: (preset?: EndCasePreset | null) => void
+  /** The case was started now: the timeline is what is needed next. */
+  onStarted?: () => void
 }) {
   const shade = useShade()
   const { language } = usePreferences()
@@ -150,6 +152,7 @@ export function TimingTab({
     setStartDayKey(null)
     const hhmm = clockNow()
     applyStart({ startTime: hhmm }, null, hhmm)
+    onStarted?.()
   }
   const startAt = () => {
     const hhmm = formatClockTime(wheel)

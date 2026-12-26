@@ -57,6 +57,19 @@ describe("the date beside the start and end of surgery on the PWA", () => {
     expect(has(tree, "intraop-start-popover")).toBe(false)
   })
 
+  it("leads to the timeline after Start now, and not after a start entered for earlier", () => {
+    const onStarted = vi.fn()
+    const later = tab({ onStarted })
+    press(later.tree, "intraop-start-case")
+    press(later.tree, "intraop-start-confirm")
+    expect(onStarted).not.toHaveBeenCalled()
+    const now = tab({ onStarted })
+    press(now.tree, "intraop-start-case")
+    press(now.tree, "intraop-start-now")
+    expect(now.saveTiming).toHaveBeenCalledWith({ startTime: "10:00" })
+    expect(onStarted).toHaveBeenCalledTimes(1)
+  })
+
   it("a tab left open over midnight starts on the new day, not the day it was opened", () => {
     vi.setSystemTime(new Date("2026-10-16T20:50:00Z")) // 23:50 in Sofia
     const { tree, saveTiming } = tab({})

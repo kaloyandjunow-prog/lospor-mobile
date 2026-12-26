@@ -17,6 +17,13 @@ describe("row stamps", () => {
     expect(resolveRowStamp(null, chartStart, now)).toBe("2026-09-26T21:37:00.000Z")
   })
 
+  it("never dates an entry before the start of anaesthesia, in the column the start is in", () => {
+    const now = new Date("2026-09-26T22:19:27.000Z")
+    const startedAt = new Date("2026-09-26T21:03:00.000Z")
+    expect(resolveRowStamp(chartStart.toISOString(), chartStart, now, startedAt)).toBe("2026-09-26T21:03:00.000Z")
+    expect(resolveRowStamp("2026-09-26T21:30:00.000Z", chartStart, now, startedAt)).toBe("2026-09-26T21:30:00.000Z")
+  })
+
   it("never carries a stale sheet time: an explicit no-row stamp means now", () => {
     expect(atRow(undefined)).toEqual({ rowTs: null })
   })

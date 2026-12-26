@@ -51,8 +51,10 @@ export const VitalsGrid = memo(function VitalsGrid({ signs, chartRows, vitalAt, 
               }
               return (
                 <View key={sign} style={{ position: "absolute", left: 1, top, width: colW - 2, height: rowH - 2, borderRadius: 3,
+                  // A reading copied from the one before is drawn faded, in italics.
+                  opacity: vital?.autoFilled ? 0.55 : 1,
                   alignItems: "center", justifyContent: "center", backgroundColor: shade(FILL[vitalsGridTone(sign, value)]) }}>
-                  <Text numberOfLines={1} style={{ color: shade("#f1f5f9"), fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
+                  <Text numberOfLines={1} style={{ color: shade("#f1f5f9"), fontSize: 12, fontWeight: "700", fontStyle: vital?.autoFilled ? "italic" : "normal", fontVariant: ["tabular-nums"] }}>
                     {vitalsGridText(sign, value, units)}
                   </Text>
                 </View>

@@ -1,3 +1,4 @@
+import { chartedDoseRange } from "@/lib/charted-dose-range"
 import type { Dispatch, SetStateAction } from "react"
 
 import type { IntraopSheetsHostProps } from "@/components/intraop/IntraopSheetsHost"
@@ -106,6 +107,8 @@ export function buildIntraopSheetsProps(props: IntraopSheetsBuilderProps): Intra
     caseEnded, continuedPostopItems, tc, router, id,
   } = props
 
+  const medication = buildIntraopMedicationSheetProps(props)
+
   return {
     slot: {
       visible: slotOpen,
@@ -133,12 +136,13 @@ export function buildIntraopSheetsProps(props: IntraopSheetsBuilderProps): Intra
       onStopGas: () => { setSlotOpen(false); stopGasSettings(slotIsoTimestamp(slotTs)) },
       onOpenGas: () => { const ts = slotIsoTimestamp(slotTs); setSlotOpen(false); openGasSettings(ts) },
     },
-    ...buildIntraopMedicationSheetProps(props),
+    ...medication,
     editEvent: {
       visible: editOpen,
       event: editEv,
       dose: editDose,
       time: editTime,
+      doseRange: chartedDoseRange(editEv, medication.drug),
       onClose: () => setEditOpen(false),
       onDoseChange: setEditDose,
       onTimeChange: setEditTime,

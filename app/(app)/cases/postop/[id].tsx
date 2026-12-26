@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, Animated, useWindowDimensions, type ScrollViewInstance } from "react-native"
+import { caseClockOf } from "@/lib/case-clock"
 import { useLocalSearchParams, useRouter, Stack } from "expo-router"
 import { notify } from "@/lib/notify"
 import { useForm, useWatch } from "react-hook-form"
@@ -16,6 +17,7 @@ import { colors, withAlpha } from "@/theme/colors"
 import { useCaseLock } from "@/lib/use-case-lock"
 import { CaseLockLayer } from "@/components/CaseLockLayer"
 import { usePreferences } from "@/lib/preferences-context"
+import { usePostopAutosaveTimer } from "@/lib/use-postop-autosave-timer"
 import { usePostopProcedurePrefill } from "@/lib/use-postop-procedure-prefill"
 import { useRangeSpec } from "@/lib/use-option-library"
 import { normaliseHandoverCodes, postopFormSchema, type PostopFormData as FormData, type PostopFormInput as FormInput } from "@/lib/postop-form-schema"
@@ -250,7 +252,7 @@ export default function PostopFormScreen() {
     blocked?: BlockedSaveIssue,
   ) => {
     if (result === "saved") {
-      setLastSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))
+      setLastSavedAt(caseClockOf(new Date()))
       setAutosaveState("saved")
       setAutosaveErrMsg(null)
       setBlockedIssue(null)
@@ -348,31 +350,20 @@ export default function PostopFormScreen() {
   }, [continuedItems, id, markSaveResult, payloadFrom, reset, t, tc, valuesFromPostop])
 
   usePostopProcedurePrefill({ loading, plannedProcedures, getValues, setValue })
-  useEffect(() => {
-    if (loading) return
-    if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current)
-
-    autosaveTimerRef.current = setTimeout(async () => {
-      const parsed = postopFormSchema.safeParse(getValues())
-      if (!parsed.success) return
-      const payload = payloadFrom(parsed.data)
-      const nextJson = JSON.stringify(payload)
-      if (nextJson === lastSavedJsonRef.current) return
-
-      setAutosaveState("saving")
-      setAutosaveErrMsg(null)
-      try {
-        await persistPostop(parsed.data)
-      } catch {
-        setAutosaveErrMsg(tc("autosaveError"))
-        setAutosaveState("error")
-      }
-    }, 900)
-
-    return () => {
-      if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current)
+  const autosave = useCallback(async () => {
+    const parsed = postopFormSchema.safeParse(getValues())
+    if (!parsed.success) return
+    if (JSON.stringify(payloadFrom(parsed.data)) === lastSavedJsonRef.current) return
+    setAutosaveState("saving")
+    setAutosaveErrMsg(null)
+    try {
+      await persistPostop(parsed.data)
+    } catch {
+      setAutosaveErrMsg(tc("autosaveError"))
+      setAutosaveState("error")
     }
-  }, [formValues, getValues, loading, persistPostop, payloadFrom, tc])
+  }, [getValues, payloadFrom, persistPostop, tc])
+  usePostopAutosaveTimer({ timerRef: autosaveTimerRef, autosave, loading, values: formValues })
 
   useLiveRefresh(async () => {
     await autosaveManager.flushCase(id)
@@ -523,7 +514,7 @@ export default function PostopFormScreen() {
           <Animated.View style={pager.style} onLayout={event => { blockY.current = event.nativeEvent.layout.y }}>
           {(pager.shown("vitals") || pager.shown("score")) && <PostopVitalsAndScore control={control} pediatricMode={pediatricMode} screenWidth={screenWidth} unitPrefs={unitPrefs} tc={tc} recoveryBpSystolicRange={recoveryBpSystolicRange} recoveryBpDiastolicRange={recoveryBpDiastolicRange} recoveryHeartRateRange={recoveryHeartRateRange} recoverySpo2Range={recoverySpo2Range} recoveryTemperatureRange={recoveryTemperatureRange} aldreteCriteria={ALDRETE_CRITERIA} stewardCriteria={STEWARD_CRITERIA} suggestions={suggestions} markY={markY} />}
 
-          <PostopPainDisposition control={control} setValue={setValue} tc={tc} handoverNotesPlaceholder={t("handoverNotesPlaceholder")} items={items} painLanguage={painLanguage} painScales={painScales} legacyPain={legacyPain} flacc={flacc} nips={nips} paed={paed} showPainSection={pager.shown("pain")} showDischargeSection={pager.shown("discharge")} showPain={showPain} showDelirium={showDelirium} showPonv={showPonv} ponv={ponv} disposition={disposition} procedureUndetermined={procedureUndetermined} showHandover={showHandover} blockedDispositionMessage={blockedIssue?.field === "dispositionNotes" && blockedIssue ? blockedMessage(blockedIssue) : undefined} markY={markY} />
+          <PostopPainDisposition wardWarning={disposition === "WARD" && aldreteStatus !== "ready" ? aldreteTotal == null ? tc("postopWardNoScore") : tc("postopWardNotReady").replace("{score}", `${pediatricMode ? "Steward" : "Aldrete"} ${aldreteTotal}`) : undefined} control={control} setValue={setValue} tc={tc} handoverNotesPlaceholder={t("handoverNotesPlaceholder")} items={items} painLanguage={painLanguage} painScales={painScales} legacyPain={legacyPain} flacc={flacc} nips={nips} paed={paed} showPainSection={pager.shown("pain")} showDischargeSection={pager.shown("discharge")} showPain={showPain} showDelirium={showDelirium} showPonv={showPonv} ponv={ponv} disposition={disposition} procedureUndetermined={procedureUndetermined} showHandover={showHandover} blockedDispositionMessage={blockedIssue?.field === "dispositionNotes" && blockedIssue ? blockedMessage(blockedIssue) : undefined} markY={markY} />
 
           {nextSection ? (
             <TouchableOpacity

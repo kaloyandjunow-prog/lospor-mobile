@@ -9,7 +9,7 @@ type TechniqueNode = { v: string; label: string; isOther?: boolean; children?: T
 
 export function TechniqueTab({
   techPath, setTechPath, techniqueTree, techniques, setTechniques, saveTechniques,
-  techniqueColor, techniqueLabel, otherTechText, setOtherTechText, tc, smart,
+  techniqueColor, techniqueLabel, otherTechText, setOtherTechText, tc, smart, warnings,
 }: {
   techPath: string[]
   setTechPath: (updater: (p: string[]) => string[]) => void
@@ -24,6 +24,8 @@ export function TechniqueTab({
   tc: (key: ClinicalStringKey) => string
   /** Smart selection (10.2.0). Without it this is the Legacy tab, the list you drill down through. */
   smart?: React.ReactNode
+  /** What the chosen techniques warn about in this patient; Smart selection shows its own. */
+  warnings?: React.ReactNode
 }) {
   const shade = useShade()
   const { onScroll, scrollEventThrottle } = useIntraopHeaderScroll()
@@ -41,6 +43,7 @@ export function TechniqueTab({
 
   return (
     <View style={{ flex:1 }}>
+      {warnings}
       {/* Selected chips */}
       {techniques.length > 0 && (
         <View style={{ paddingHorizontal:14, paddingTop:12, paddingBottom:10,

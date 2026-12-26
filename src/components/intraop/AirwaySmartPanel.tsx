@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { Text, TouchableOpacity, View } from "react-native"
-import { TimeWheelField } from "@/components/TimeWheel"
+import { DepthWheelField, TimeWheelField } from "@/components/TimeWheel"
 import { CELL_MENU_COPY } from "@/lib/intraop-cell-menu-copy"
 import { airwayPrimaryConflict, airwayDevicesInUse, hasActiveTrachealTube, type AirwayDeviceEntry, type AirwayExchangeReason } from "@lospor/core/airway-device-entries"
 import {
@@ -12,6 +12,7 @@ import {
   airwayRecordFields,
   resolveAirwayTime,
   suggestedAirwayDetails,
+  tubeDepthWheel,
   type AirwayPatient,
   type AirwayTimeChoice,
 } from "@lospor/core/airway-smart"
@@ -64,7 +65,9 @@ export function AirwaySmartPanel({
   const wheelLabels = { ...menuCopy.wheel, cancel: menuCopy.cancel, confirm: menuCopy.confirm }
   const suggested = useMemo(() => suggestedAirwayDetails(request.device, patient) as Details, [request.device, patient])
   const asks = airwayAsks(request.device)
+  const depths = tubeDepthWheel(request.device, patient)
   const [details, setDetails] = useState<Details>(suggested)
+  const [depth, setDepth] = useState<number | null>(depths?.suggested ?? null)
   const [how, setHow] = useState<string[]>([])
   const [reason, setReason] = useState<AirwayExchangeReason | null>(request.replaces?.reason ?? null)
   const [choice, setChoice] = useState<AirwayTimeChoice>(request.source === "timeline" ? "timeline" : request.replaces ? "now" : "start")
@@ -92,6 +95,7 @@ export function AirwaySmartPanel({
       : airwayClinicalEvent(request.device, { replaces: !!replacementId, priorTrachealTube })
     const eventId = eventLabel ? (request.eventId ?? clinicalRecordId("airway-event", at)) : undefined
     const kept = Object.fromEntries(asks.filter(ask => details[ask.field] !== undefined && details[ask.field] !== "").map(ask => [ask.field, details[ask.field]]))
+    if (depth) kept.tubeDepthCm = depth
     const next = addAirwayDevice(entries, {
       id: clinicalRecordId("airway", at), device: request.device, details: kept, insertedAt: at, instruments: how,
       ...(eventId ? { sourceEventId: eventId } : {}),
@@ -151,6 +155,15 @@ export function AirwaySmartPanel({
           </View>
         </View>
       ))}
+
+      {depths ? (
+        <View>
+          {label(tc("asmDepth"))}
+          <View style={row}>
+            <DepthWheelField testID="airway-smart-depth" wheel={depths} value={depth} onCommit={setDepth} label={tc("asmDepth")} suggestedLabel={tc("asmSuggested")} labels={wheelLabels} />
+          </View>
+        </View>
+      ) : null}
 
       {airwayAsksHow(request.device) ? (
         <View>

@@ -1,7 +1,9 @@
+import { catalogueNameMatches } from "@lospor/core/bulgarian-search"
+import type { ContextWarning } from "@lospor/core/drug-context-warnings"
 import { useEffect, useMemo, useState } from "react"
 import { Text, TouchableOpacity, View } from "react-native"
 import { Sheet } from "@/components/intraop/Sheet"
-import { FeedbackPressable } from "@/components/intraop/FeedbackPressable"
+import { DrugSheetFooter } from "@/components/intraop/DrugSheetFooter"
 import { usePreferences } from "@/lib/preferences-context"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import { DoseSelector } from "@/components/intraop/DoseSelector"
@@ -35,6 +37,7 @@ import { fallbackRange, pediatricSliderLimits, type DoseCalc, type DoseSurface, 
 import { createDrugDraftBuilders } from "@/components/intraop/drug-sheet-drafts"
 import { customStrengthLabel } from "@lospor/core/strength-entry"
 import { doseConfirmProblem } from "@lospor/core/infusion-entry"
+import { DOSE_UNITS, doseEntryNotice, UNRANGED_DOSE_MAX } from "@lospor/core/dose-entry"
 
 type DrugOption = DrugPickerOption
 type DrugCat = DrugPickerCategory
@@ -45,7 +48,7 @@ export function DrugSheet({
   drugCustomConcentration, setDrugCustomConcentration, drugFormulation, setDrugFormulation,
   drugRule, applyDrugSelection,
   ranges = {}, baseProfiles = {}, routeProfiles = {},
-  doseCalcs, patientWeightKg, patientHeightCm, patientSex, techniques, pediatricMode = false,
+  doseCalcs, patientWeightKg, patientHeightCm, patientSex, techniques, contextWarnings, pediatricMode = false,
   pediatricDrugProfiles = [], pediatricDoseProfiles = [], patientAge,
   pediatricRulesSource, pediatricRulesCachedAt, pediatricRulesLoading, pediatricRulesError,
   prospectiveGuidanceEnabled = true,
@@ -87,6 +90,8 @@ export function DrugSheet({
   patientSex?: string
   /** The case techniques; a unilateral spinal pre-sets the intrathecal dose to hyperbaric. */
   techniques?: readonly string[]
+  /** What the drug and route chosen warn about in this patient (Core drug-context-warnings). */
+  contextWarnings?: (drug: { name: string; route?: string }) => ContextWarning[]
   pediatricMode?: boolean
   pediatricDrugProfiles?: readonly PediatricDrugProfileRule[]
   pediatricDoseProfiles?: readonly PediatricDoseProfile[]
@@ -209,14 +214,14 @@ export function DrugSheet({
   const activeProfile = !searchOnlySelection && !pediatricMode && drugPick
     && prospectiveGuidanceEnabled ? profileForRoute(drugPick.name, activeRoute)
     : undefined
-  const activeUnit = canonicalUnit(
-    searchOnlySelection?.unit
-      ?? structuredPediatricSurface?.unit
-      ?? selectedPediatricProfile?.doseUnit
-      ?? activeProfile?.unit
-      ?? drugPick?.unit
-      ?? "mg",
-  )
+  const givenUnit = searchOnlySelection?.unit
+    || structuredPediatricSurface?.unit
+    || selectedPediatricProfile?.doseUnit
+    || activeProfile?.unit
+    || (drugPick ? byName.get(drugPick.name)?.unit ?? (searchOnlySelection ? "" : drugPick.unit) : "")
+  // Neither the rules nor the library give this drug a unit: the clinician picks it, nothing is assumed.
+  const unitChoice = !!drugPick && !givenUnit
+  const activeUnit = canonicalUnit(givenUnit || drugPick?.unit || "")
   const activeQuickValues = !prospectiveGuidanceEnabled || searchOnlySelection
     ? undefined
     : pediatricMode
@@ -266,6 +271,9 @@ export function DrugSheet({
       : activeProfile
         ? { min: activeProfile.min, max: activeProfile.max, step: activeProfile.step }
         : drugPick ? (ranges[drugPick.name] ?? fallbackRange(activeUnit)) : fallbackRange("mg")
+  // The unit's general range is not this drug's: no warning is made from it.
+  const rangeKnown = pediatricMode || !!activeProfile || !!(drugPick && ranges[drugPick.name])
+  const doseNotice = doseEntryNotice({ dose: drugDose, unit: activeUnit, min: activeRange.min, max: rangeKnown ? activeRange.max : UNRANGED_DOSE_MAX, locale: language })?.text
   function selectDrug(drug: DrugOption) {
     setSearchOnlySelection(null)
     const firstRoute = canonicalRoutes(drug.name)[0]
@@ -325,7 +333,7 @@ export function DrugSheet({
     })
   }
 
-  useDrugQuickPick({ visible, searchOnly: searchOnlyDrugs, selectSearchOnly, selectCanonical, picked: drugPick?.name, route: activeRoute, unit: activeUnit, changeRoute, setDose: setDrugDose, setConcentration: setDrugConcentration }) // the row panel's search
+  const notEntered = useDrugQuickPick({ visible, searchOnly: searchOnlyDrugs, selectSearchOnly, selectCanonical, picked: drugPick?.name, route: activeRoute, unit: activeUnit, changeRoute, dose: drugDose, setDose: setDrugDose, setConcentration: setDrugConcentration }) // the row panel's search
   function selectCanonical(canonical: string) {
     const found = byName.get(canonical)
     if (!found) return
@@ -365,15 +373,9 @@ export function DrugSheet({
   const normalizedQuery = query.trim().toLowerCase()
   const filtered: DrugPickerSearchResult[] = normalizedQuery
     ? [
-        ...allDrugs
-          .filter(drug => [drug.name, drugLabel(drug.name)]
-            .some(value => value.toLowerCase().includes(normalizedQuery)))
-          .map(drug => ({ ...drug, searchOnly: null as SearchOnlyMedicationOption | null })),
-        ...searchOnlyDrugs
-          .filter(drug => [drug.name, drugLabel(drug.name)]
-            .some(value => value.toLowerCase().includes(normalizedQuery)))
-          .map(drug => ({ ...drug, searchOnly: drug })),
-      ]
+        ...allDrugs.map(drug => ({ ...drug, searchOnly: null as SearchOnlyMedicationOption | null })),
+        ...searchOnlyDrugs.map(drug => ({ ...drug, searchOnly: drug })),
+      ].filter(drug => catalogueNameMatches(normalizedQuery, drug.name, [drugLabel(drug.name)]))
     : []
   const scenarioItems = scenario?.items
     .map(entry => ({ entry, drug: byName.get(entry.canonical) }))
@@ -385,17 +387,12 @@ export function DrugSheet({
   // credited, but a hand-entered dose can still be confirmed. Disabling confirm
   // instead left a live dose field above a button that could never enable.
   // Why Add is off, said above it (core doseConfirmProblem), never refused in silence.
-  const blocked = doseConfirmProblem({ dose: drugDose, strengthMissing: !!activeConcentrations?.length && !drugConcentration, formulationMissing: !!activeFormulations?.length && !drugFormulation })
+  const blocked = doseConfirmProblem({ dose: drugDose, unitMissing: !activeUnit, strengthMissing: !!activeConcentrations?.length && !drugConcentration, formulationMissing: !!activeFormulations?.length && !drugFormulation })
   const confirmDisabled = !!blocked || (!searchOnlySelection && pediatricMode && !structuredPediatricSurface && pediatricProfilesForDrug.length > 1 && !selectedPediatricProfile)
-  const footer = drugPick ? (<View>
-    {blocked ? <Text testID="dose-confirm-blocked" accessibilityRole="alert" style={{ color: shade("#f87171"), fontSize: 12, fontWeight: "600", marginBottom: 8 }}>{tc(blocked === "dose" ? "doseNeedsDose" : blocked === "strength" ? "infusionNeedsStrength" : "infusionNeedsFormulation")}</Text> : null}
-    <FeedbackPressable testID="drug-sheet-confirm" accessibilityState={{ disabled: confirmDisabled }} onPress={onConfirm} disabled={confirmDisabled}
-      style={{ backgroundColor: confirmDisabled ? shade("#1e2d40") : drugCat?.color ?? shade("#3b82f6"), borderRadius: 14, padding: 18, alignItems: "center" }}>
-      <Text style={{ color: shade("#fff"), fontSize: 16, fontWeight: "700" }}>
-        {tc("dsAdd")} {drugLabel(drugPick.name)} {drugDose} {activeUnit}
-      </Text>
-    </FeedbackPressable>
-  </View>) : undefined
+  const footer = drugPick ? (
+    <DrugSheetFooter warnings={contextWarnings?.({ name: drugPick.name, route: drugRoute })} notEntered={notEntered} notice={doseNotice} blocked={blocked} disabled={confirmDisabled}
+      onConfirm={onConfirm} color={drugCat?.color} label={`${drugLabel(drugPick.name)} ${drugDose} ${activeUnit}`} />
+  ) : undefined
 
   return (
     <Sheet visible={visible} onClose={onClose}
@@ -444,6 +441,9 @@ export function DrugSheet({
                 || (!structuredPediatricSurface && !selectedPediatricProfile)
               ))}
               value={drugDose} onValueChange={setDrugDose}
+              freeTyping
+              units={unitChoice ? [...DOSE_UNITS] : undefined} unit={activeUnit}
+              onUnitChange={unit => setDrugPick({ ...drugPick, unit })}
               {...activeRange}
               valuePlaceholder={`${tc("dsCustomUnit")} ${activeUnit}`}
               unitSuffix={activeUnit}

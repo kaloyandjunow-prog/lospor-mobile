@@ -23,6 +23,7 @@ import {
   type FastingCategory,
   type FastingPolicy,
 } from "@lospor/core/fasting"
+import { useClinicalModeSwitch } from "@/lib/use-clinical-mode-switch"
 import { ClinicalNumberInput } from "@/components/ClinicalNumberInput"
 import { HoursWheelField } from "@/components/HoursWheelField"
 import { Field } from "@/components/ui"
@@ -91,30 +92,7 @@ export function PediatricModeAgeFields({
       ? validateClinicalModeAge("PEDIATRIC", { value: ageValue, unit: ageUnit })
       : { valid: true as const }
 
-  function selectMode(next: ClinicalMode) {
-    if (next === "PEDIATRIC" && !pediatricModeEnabled) return
-    if (pediatricRecordLocked) return
-    setValue("clinicalMode", next, { shouldDirty: true })
-    setValue("aiOptIn", false, { shouldDirty: true })
-    if (next === "PEDIATRIC") {
-      const currentYears = ageYears != null && ageYears < 18 ? ageYears : undefined
-      setValue("ageUnit", "YEARS", { shouldDirty: true })
-      setValue("ageValue", currentYears, { shouldDirty: true })
-      setValue("ageYears", currentYears, { shouldDirty: true })
-      setValue("bpSystolic", undefined, { shouldDirty: true })
-      setValue("bpDiastolic", undefined, { shouldDirty: true })
-      setValue("heartRate", undefined, { shouldDirty: true })
-      setValue("spO2", undefined, { shouldDirty: true })
-      setValue("temperature", undefined, { shouldDirty: true })
-      setValue("respiratoryRate", undefined, { shouldDirty: true })
-      return
-    }
-    setValue("ageYears", ageValue != null && ageUnit === "YEARS" ? ageValue : null, { shouldDirty: true })
-    setValue("ageValue", null, { shouldDirty: true }) // null, never undefined: undefined is dropped from the patch
-    setValue("ageUnit", null, { shouldDirty: true })  // and the server then keeps the pediatric age it has
-    setValue("pediatricFasting", [], { shouldDirty: true })
-    setValue("coldsApplicable", false, { shouldDirty: true })
-  }
+  const selectMode = useClinicalModeSwitch({ control, setValue, mode, ageValue, ageUnit, ageYears, pediatricModeEnabled, pediatricRecordLocked })
 
   function updateAge(value: number | null | undefined, unit = ageUnit) {
     setValue("ageValue", value ?? null, { shouldDirty: true })

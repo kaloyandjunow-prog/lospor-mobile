@@ -72,3 +72,44 @@ describe("a scale whose step changes along it (10.2.0, fresh gas)", () => {
     expect(onChange).toHaveBeenLastCalledWith(4.8)
   })
 })
+
+describe("a drug dose typed by hand (core dose-entry)", () => {
+  const drug = { freeTyping: true, min: 1, max: 11, step: 1, precision: 0, unit: "mcg" }
+
+  it("keeps the number exactly: above the slider, between its steps, below its minimum", () => {
+    for (const text of ["100000", "12", "0.4"]) {
+      const { tree, onChange } = typed(text, drug)
+      expect(onChange).toHaveBeenLastCalledWith(Number(text))
+      expect(notice(tree)).toBeUndefined()
+    }
+  })
+
+  it("takes no digit past the most a box holds, and says why until the next key it takes", () => {
+    let tree!: TestRenderer.ReactTestRenderer
+    act(() => {
+      tree = TestRenderer.create(<VitalStepper value={5} onChange={() => {}} {...drug} />,
+        { createNodeMock: () => ({ measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => cb(0, 0, 120, 44) }) })
+    })
+    act(() => { tree.root.findAllByType(Pressable).find(node => node.findAllByProps({ children: "5" }).length > 0)!.props.onPress() })
+    const press = (k: string) => act(() => { tree.root.findAllByType(Pressable).filter(node => node.findAllByProps({ children: k }).length > 0).at(-1)!.props.onPress() })
+    const refused = () => tree.root.findAllByProps({ testID: "dose-refused" })[0]?.props.children
+    for (const k of "100000") press(k)
+    expect(refused()).toBeUndefined()
+    press("0")
+    expect(refused()).toBe("The most that can be entered is 100000 mcg. Check the dose and the unit.")
+    press("back")
+    expect(refused()).toBeUndefined()
+  })
+
+  it("shows a dose as it was typed and steps from it without jumping to the maximum", () => {
+    const onChange = vi.fn()
+    let tree!: TestRenderer.ReactTestRenderer
+    act(() => { tree = TestRenderer.create(<VitalStepper value={100000.5} onChange={onChange} {...drug} />) })
+    expect(tree.root.findAllByProps({ testID: "stepper-value" })[0]!.props.children).toBe("100000.5")
+    const step = (id: string) => act(() => { tree.root.findAllByProps({ testID: id }).find(node => node.props.onStep)!.props.onStep() })
+    step("stepper-minus")
+    expect(onChange).toHaveBeenLastCalledWith(99999.5)
+    step("stepper-plus")
+    expect(onChange).toHaveBeenLastCalledWith(100000.5)
+  })
+})

@@ -2,8 +2,10 @@ import { Controller, useWatch, type Control, type UseFormSetValue } from "react-
 import { ChecklistGroup, ChecklistRow, Field, SectionHeader, StyledInput } from "@/components/ui"
 import { ClinicalYesNoRow } from "@/components/ClinicalYesNoRow"
 import { SearchTagInput } from "@/components/SearchTagInput"
+import { namesLatex, searchAllergens } from "@lospor/core/allergens"
+import { usePreferences } from "@/lib/preferences-context"
 import type { ClinicalStringKey } from "@/i18n/clinical-strings"
-import type { PreopFormInput as FormInput, PreopSection } from "@/lib/preop-form-schema"
+import { allergyFreeTextRow, type PreopFormInput as FormInput, type PreopSection } from "@/lib/preop-form-schema"
 import { colors, useThemeRefresh } from "@/theme/colors"
 
 /**
@@ -36,6 +38,7 @@ export function PreopAnamnesisFields({
   mhQuestions?: React.ReactNode
 }) {
   useThemeRefresh()
+  const { language } = usePreferences()
   const difficultAirwayHistory = useWatch({ control, name: "difficultAirwayHistory" })
   return (
     <>
@@ -47,7 +50,12 @@ export function PreopAnamnesisFields({
         ) : null}
         {allergies ? (
           <Controller control={control} name="allergyDetails" render={({ field }) => (
-            <SearchTagInput kind="medication" label={tc("allergenSearch")} value={(field.value ?? []).map((item) => ({ code: item.atcCode ?? item.inn ?? item.label, label: item.label, inn: item.inn, atcCode: item.atcCode }))} onChange={(items) => field.onChange(items.map((item) => ({ label: item.label, inn: item.inn, atcCode: item.atcCode })))} endpoint="/api/search/drugs" placeholder={tc("allergenSearchPlaceholder")} onFocus={() => scrollToSection("history", 200)} error={blockedErrorFor("allergyDetails")} />
+            <SearchTagInput kind="medication" label={tc("allergenSearch")} value={(field.value ?? []).map((item) => ({ code: item.atcCode ?? item.inn ?? item.label, label: item.label, inn: item.inn, atcCode: item.atcCode }))} onChange={(items) => {
+              // Latex has its own question below, and the banner in theatre follows that one.
+              const added = items.length > (field.value ?? []).length
+              if (added && items.some(item => namesLatex(item.label)) && shownField("latexAllergy")) setValue("latexAllergy", true, { shouldDirty: true })
+              field.onChange(items.map((item) => ({ label: item.label, inn: item.inn, atcCode: item.atcCode })))
+            }} extraResults={query => searchAllergens(query, language).map(label => ({ code: label, label }))} freeTextRow={allergyFreeTextRow(tc)} endpoint="/api/search/drugs" placeholder={tc("allergenSearchPlaceholder")} onFocus={() => scrollToSection("history", 200)} error={blockedErrorFor("allergyDetails")} />
           )} />
         ) : null}
         {shownField("latexAllergy") ? <Controller control={control} name="latexAllergy" render={({ field }) => <ClinicalYesNoRow label={tc("latexAllergy")} value={field.value ?? null} onValueChange={field.onChange} activeColor={colors.danger} />} /> : null}

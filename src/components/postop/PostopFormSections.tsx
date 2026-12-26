@@ -180,8 +180,12 @@ export function DispositionPicker({
             key={opt.v}
             onPress={() => onChange(selected ? undefined : opt.v)}
             style={{
-              flex: 1,
-              minHeight: 72,
+              // Two to a row: the Bulgarian names do not fit four across a phone.
+              flexGrow: 1,
+              flexBasis: "40%",
+              minHeight: 64,
+              paddingHorizontal: 10,
+              paddingVertical: 8,
               borderRadius: 14,
               borderCurve: "continuous",
               borderWidth: 1,
@@ -191,7 +195,7 @@ export function DispositionPicker({
               justifyContent: "center",
             }}
           >
-            <Text style={{ color: selected ? opt.color : colors.textPrimary, fontSize: 16, fontWeight: "900" }}>
+            <Text style={{ color: selected ? opt.color : colors.textPrimary, fontSize: 16, fontWeight: "900", textAlign: "center" }}>
               {displayClinicalCode("option:DISPOSITION", opt.v, language, { label: opt.label })}
             </Text>
           </TouchableOpacity>

@@ -60,3 +60,20 @@ const SETTLED_IN_END_CASE: ReadonlySet<string> = new Set(["running_at_case_end",
 export function endCaseOpeningBlockers<T extends { code: string }>(blockers: readonly T[]): T[] {
   return blockers.filter(issue => !SETTLED_IN_END_CASE.has(issue.code))
 }
+
+/**
+ * What a silent refresh says about the case's end (10.18.0): "ended" or "resumed" when another device did it, else
+ * null. It is news only when the server's end differs from the last one it gave this screen, so a read that comes
+ * back before this screen's own End case or Resume has saved changes nothing.
+ */
+export function endNewsFromServer(input: {
+  /** The end the server gave last time; undefined before the first read. */
+  lastFromServer: number | null | undefined
+  fromServer: Date | null
+  onScreen: Date | null
+}): "ended" | "resumed" | null {
+  const next = input.fromServer?.getTime() ?? null
+  if (input.lastFromServer === undefined || input.lastFromServer === next) return null
+  if (next != null) return input.onScreen ? null : "ended"
+  return input.onScreen ? "resumed" : null
+}

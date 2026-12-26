@@ -1,7 +1,6 @@
 import type { SaveIntraopEvent } from "@/lib/intraop-stamp"
 import { useState } from "react"
 import { provenanceFromRule } from "@lospor/core/clinical-provenance"
-import { roundDoseToStep } from "@lospor/core/dosing"
 import { NO_ALLERGY_CHECK, whenGiven, type AllergyCheck } from "@/lib/use-allergy-check"
 import type {
   DrugFormulation,
@@ -53,7 +52,6 @@ export function useDrugEntry(
   // carries drugId/atcCode/inn into the saved event instead of dropping it.
   drugCodes: Record<string, CodedIdentity> = {},
   infusionRatePresets: Record<string, string[]> = {},
-  doseCalcs: Record<string, { roundTo?: number }> = {},
   /** The case's recorded allergies, checked before a bolus is saved (1.5.0). */
   allergyCheck: AllergyCheck = NO_ALLERGY_CHECK,
 ) {
@@ -108,13 +106,10 @@ export function useDrugEntry(
   // menu collapses immediately and a second tap can't add a duplicate while the
   // network save is in flight. `save` owns sync-state + offline queue + errors.
   function confirmDrug() {
-    if (!drugPick || !drugDose) return
+    if (!drugPick?.unit || !drugDose) return
     const codes = drugCodes[drugPick.name]
-    const rt = drugRule ? drugRule.roundTo ?? 0 : doseCalcs[drugPick.name]?.roundTo ?? 1
-    const shouldRound = drugRule ? rt > 0 : rt > 1
-    const finalDose = shouldRound && !isNaN(Number(drugDose))
-      ? String(roundDoseToStep(Number(drugDose), rt))
-      : drugDose
+    // The suggested dose is rounded where it is calculated; what is in the box is what was given.
+    const finalDose = drugDose
     const drug = drugPick, cat = drugCat, route = drugRoute, conc = drugConcentration
     const formulation = drugFormulation, rule = drugRule
     setDrugOpen(false)

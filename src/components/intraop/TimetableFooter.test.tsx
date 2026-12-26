@@ -46,6 +46,11 @@ describe("TimetableFooter chart button", () => {
     expect(labels).toEqual(["tfViewChart", "tfJumpToNow", "tfEndCase"])
   })
 
+  it("offers no End case once the case is ended, and again after it is resumed", () => {
+    expect(buttonLabels(render(<TimetableFooter {...base} ended onViewChart={() => {}} />))).toEqual(["tfViewChart", "tfJumpToNow"])
+    expect(buttonLabels(render(<TimetableFooter {...base} ended={false} />))).toContain("tfEndCase")
+  })
+
   it("opens the chart even while another clinician holds the case", () => {
     // isWatching disables editing, but looking is always allowed -- a read-only
     // view is exactly what an observer needs.

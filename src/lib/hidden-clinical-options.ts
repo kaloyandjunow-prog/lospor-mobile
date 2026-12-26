@@ -11,10 +11,9 @@ import {
 } from "@lospor/core/clinical-rules"
 import type { PediatricAgeInput } from "@lospor/core/pediatric"
 import {
-  metadataString,
   metadataStrings,
 } from "@lospor/core/option-contracts"
-import type { LibraryOption } from "@lospor/core/option-library"
+import { drugOptionUnit, type LibraryOption } from "@lospor/core/option-library"
 
 export type ActiveClinicalPreset = {
   id: string
@@ -97,9 +96,7 @@ function optionShape(
   const routes = metadataStrings(option.metadata, "routes")
   return {
     name: option.label,
-    unit: metadataString(option.metadata, "unit")
-      ?? metadataString(option.metadata, "defaultUnit")
-      ?? fallbackUnit,
+    unit: drugOptionUnit(option) || fallbackUnit,
     color: option.color ?? fallbackColor(option),
     category: option.group ?? "Other",
     routes: routes.length ? routes : ["IV"],

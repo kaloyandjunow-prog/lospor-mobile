@@ -1,7 +1,8 @@
-import type { SaveIntraopEvent } from "@/lib/intraop-stamp"
+import { atRow, type SaveIntraopEvent } from "@/lib/intraop-stamp"
+import { quickPick } from "@/lib/intraop-quick-pick"
 import { useState } from "react"
 import type { RefObject } from "react"
-import { Platform, type TextInputInstance } from "react-native"
+import { Platform } from "react-native"
 import { apiFetch } from "@/lib/api"
 import { aiScanFailureKey, type ScanFailure } from "@/lib/ai-scan-failure"
 import { notify } from "@/lib/notify"
@@ -100,9 +101,19 @@ export function useVitalsEntry(
   const vitalFeedback = vitalEntryFeedback(vitalEntry)
 
   function openVitals(mode: "full"|"bp" = "full", ts?: string) {
+    const { existing: existingAtCol, carryForward } = pickVitalsForColumn(log, startRef.current, ts)
+    // "120/70" from the row panel's search. Charted at once and alone: the earlier heart rate or SpO2 is not repeated as
+    // if it were read now. Over a pressure or a copied reading already in this cell the sheet opens instead, to confirm.
+    const pressure = quickPick.take("vital")?.pressure
+    const replaces = existingAtCol != null && (!!existingAtCol.autoFilled || existingAtCol.systolic != null || existingAtCol.diastolic != null)
+    if (pressure && !replaces) {
+      const reading = { systolic: pressure.systolic, diastolic: pressure.diastolic }
+      if (existingAtCol) void syncLog(replaceVitalEvent(log, existingAtCol.id, { ...existingAtCol, ...reading }, existingAtCol.ts).log)
+      else void save({ type: "vital", ...reading }, atRow(ts))
+      return
+    }
     setEntryTs(ts ?? null)
     setVitMode(mode)
-    const { existing: existingAtCol, carryForward } = pickVitalsForColumn(log, startRef.current, ts)
     setEditingVitalId(existingAtCol?.id ?? null)
     // Editing a cell shows that cell's own values; opening an empty cell carries
     // the previous cell's vitals forward, so the clinician only adjusts what
@@ -112,6 +123,7 @@ export function useVitalsEntry(
     const prefill = existingAtCol ?? carryForward
     setVSys(prefill?.systolic  != null ? String(prefill.systolic)  : "")
     setVDia(prefill?.diastolic != null ? String(prefill.diastolic) : "")
+    if (pressure) { setVSys(String(pressure.systolic)); setVDia(String(pressure.diastolic)) }
     setVHR( prefill?.heartRate != null ? String(prefill.heartRate) : "")
     setVSpO2(prefill?.spO2     != null ? String(prefill.spO2)      : "")
     setVEtco2(prefill?.etco2   != null ? String(etco2ToDisplay(prefill.etco2)) : "")
@@ -139,9 +151,7 @@ export function useVitalsEntry(
         entryTs ?? serverNow().toISOString(),
       )
       const newLog = edited.log
-      logRef.current = newLog
-      setLog(newLog)
-      if (startRef.current) setTimetable(eventsToTimetable(newLog, roundDown5Min(startRef.current), serverNow()))
+      // syncLog alone writes the log: it compares the edit with the ref, so writing the ref here first left nothing to send.
       // Optimistic close, same pattern as confirmInfusion/confirmFluid/confirmAgent —
       // don't block the sheet on the network round-trip.
       setEditingVitalId(null)
@@ -208,15 +218,10 @@ export function useVitalsEntry(
     }
   }
 
-  function setAndAdvance(value: string, setter: (v: string) => void, next?: RefObject<TextInputInstance | null>, maxLen = 3) {
-    setter(value)
-    if (value.length >= maxLen) next?.current?.focus()
-  }
-
   return {
     vitOpen, setVitOpen, vitMode, setVitMode, vitScanBusy, editingVitalId, setEditingVitalId,
     vSys, setVSys, vDia, setVDia, vHR, setVHR, vSpO2, setVSpO2, vEtco2, setVEtco2, vTemp, setVTemp,
     vBis, setVBis, vTof, setVTof, vCvp, setVCvp, vIbp, setIbp,
-    vitalFeedback, openVitals, confirmVitals, scanVitalsFromCamera, setAndAdvance,
+    vitalFeedback, openVitals, confirmVitals, scanVitalsFromCamera,
   }
 }

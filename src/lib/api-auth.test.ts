@@ -330,8 +330,8 @@ describe("auth API helpers", () => {
       json: async () => ({ user: { id: "account-1" } }),
     } as Response)
 
-    const { hasAuthenticatedSession } = await import("./api")
-    await expect(hasAuthenticatedSession()).resolves.toBe(true)
+    const { readStoredSession } = await import("./api")
+    await expect(readStoredSession()).resolves.toEqual({ status: "authenticated", accountId: "account-1" })
     expect(fetch).toHaveBeenCalledWith(
       "/v1/auth/session",
       expect.objectContaining({ method: "GET", credentials: "same-origin" }),
@@ -345,8 +345,8 @@ describe("auth API helpers", () => {
       json: async () => { throw new SyntaxError("Unexpected token '<'") },
     } as unknown as Response)
 
-    const { hasAuthenticatedSession } = await import("./api")
-    await expect(hasAuthenticatedSession()).resolves.toBe(false)
+    const { readStoredSession } = await import("./api")
+    await expect(readStoredSession()).resolves.toEqual({ status: "signed-out" })
   })
 
   it("does not authenticate the PWA when the session response has no user identity", async () => {
@@ -356,8 +356,23 @@ describe("auth API helpers", () => {
       json: async () => ({ user: null }),
     } as Response)
 
-    const { hasAuthenticatedSession } = await import("./api")
-    await expect(hasAuthenticatedSession()).resolves.toBe(false)
+    const { readStoredSession } = await import("./api")
+    await expect(readStoredSession()).resolves.toEqual({ status: "signed-out" })
+  })
+
+  it("tells a server that does not answer from a session that is over (10.18.0)", async () => {
+    ;(Platform as { OS: string }).OS = "web"
+    const { readStoredSession } = await import("./api")
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("offline"))
+    await expect(readStoredSession()).resolves.toEqual({ status: "unreachable" })
+    for (const status of [500, 502, 503]) {
+      vi.mocked(fetch).mockResolvedValueOnce({ ok: false, status, json: async () => ({}) } as Response)
+      await expect(readStoredSession()).resolves.toEqual({ status: "unreachable" })
+    }
+    for (const status of [401, 403]) {
+      vi.mocked(fetch).mockResolvedValueOnce({ ok: false, status, json: async () => ({}) } as Response)
+      await expect(readStoredSession()).resolves.toEqual({ status: "signed-out" })
+    }
   })
 
   it("preserves the stable clinical-app-forbidden error code", async () => {

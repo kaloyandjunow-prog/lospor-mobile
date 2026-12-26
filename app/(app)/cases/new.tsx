@@ -1,3 +1,4 @@
+import { mallampatiRequired } from "@lospor/core/clinical-validation"
 import { NilByMouthSection } from "@/components/preop/NilByMouthSection"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Animated, Easing, KeyboardAvoidingView, PanResponder, Platform, Text, TouchableOpacity, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native"
@@ -26,6 +27,9 @@ import { autosaveDelayMs, isDiscreteTapChange } from "@/lib/preop-autosave-caden
 import { coldsFieldLabels, PREOP_REQUIRED_FIELD_SECTION, preopInvalidSubmitMessage, preopMissingFieldKeys } from "@/lib/preop-validation-navigation"
 import { postPreopServerCase } from "@/lib/preop-server-create"
 import { suggestASAFromTags } from "@/lib/preop-asa-suggestion"
+import { suggestHighRiskSurgery } from "@lospor/core/risk"
+import { PreopBodySizeFields } from "@/components/preop/PreopBodySizeFields"
+import { USUAL_ADULT_AGE } from "@lospor/core/usual-values"
 import { startIntraop } from "@/lib/start-intraop"
 import { usePreopDocumentSettings } from "@/lib/preop-documents"
 import { ClinicalSwitchRow, Field, PrimaryButton, SectionHeader, StyledInput } from "@/components/ui"
@@ -221,11 +225,11 @@ export default function NewCaseScreen() {
   const [clinicalMode, sex, smoking, ageYears, heightCm, weightKg, bloodType, rhFactor,
          allergies, familyAnesthesiaProblems, airwayUnobtainable,
          labResults, aiOptIn, highRiskSurgery, emergencySurgery, comorbidities, currentMedications,
-         ageValue, ageUnit] =
+         ageValue, ageUnit, plannedDiagnoses, plannedProcedures] =
     useWatch({ control, name: ["clinicalMode", "sex", "smoking", "ageYears", "heightCm", "weightKg", "bloodType", "rhFactor",
                "allergies", "familyAnesthesiaProblems", "airwayUnobtainable",
                "labResults", "aiOptIn", "highRiskSurgery", "emergencySurgery", "comorbidities", "currentMedications",
-               "ageValue", "ageUnit"] })
+               "ageValue", "ageUnit", "diagnoses", "procedures"] })
 
   const pediatricMode = clinicalMode === "PEDIATRIC"
 
@@ -242,8 +246,10 @@ export default function NewCaseScreen() {
     comorbidities, currentMedications, labResults, sex, smoking, bmi, ageYears, highRiskSurgery,
     apfelPONVHistory, apfelPostopOpioids, rcriInputs, stopbangInputs,
   })
+  // Not asked of a child under 5 (Core).
+  const mallampatiNeeded = mallampatiRequired({ clinicalMode: pediatricMode ? "PEDIATRIC" : "ADULT", ageValue, ageUnit })
   const RCRI_HINT = tc("suggestionReviewHint")
-  const asaSuggestion = suggestASAFromTags(comorbidities ?? [], pediatricMode ? null : bmi) // no BMI rule for children, as on web and the server
+  const asaSuggestion = suggestASAFromTags(comorbidities ?? [], pediatricMode ? null : bmi, plannedDiagnoses ?? []) // no BMI rule for children, as on web and the server
   const ibwResolution = useMemo(() => resolveIdealBodyWeight({
     clinicalMode: pediatricMode ? "PEDIATRIC" : "ADULT",
     heightCm,
@@ -614,6 +620,8 @@ export default function NewCaseScreen() {
         runSectionEnterAnim(1)
         return
       }
+      // Already there: fading out would never fade back in, as nothing changes to bring it back (10.18.0).
+      if (section === activeSectionRef.current) { scrollRef.current?.scrollTo({ y: 0, animated: true }); return }
       Animated.parallel([
         Animated.timing(slideAnim,   { toValue: -dir * screenWidth * 0.25, duration: 160, useNativeDriver: true, easing: Easing.out(Easing.quad) }),
         Animated.timing(sectionFade, { toValue: 0, duration: 160, useNativeDriver: true, easing: Easing.in(Easing.quad) }),
@@ -906,25 +914,10 @@ export default function NewCaseScreen() {
               />
               {!pediatricMode ? (
                 <Field label={tc("ageYears")} required error={localizedPreopValidationMessage(errors.ageYears?.message, tc)}>
-                  <Controller control={control} name="ageYears" render={({ field }) => <ClinicalNumberInput value={field.value} onChange={field.onChange} min={ageRange?.min ?? 0} max={ageRange?.max ?? 149} step={ageRange?.step ?? 1} placeholder={tc("agePlaceholder")} showSteppers={false} />} />
+                  <Controller control={control} name="ageYears" render={({ field }) => <ClinicalNumberInput value={field.value} onChange={field.onChange} min={ageRange?.min ?? 0} max={ageRange?.max ?? 149} step={ageRange?.step ?? 1} placeholder={tc("agePlaceholder")} showSteppers={false} startAt={USUAL_ADULT_AGE} />} />
                 </Field>
               ) : null}
-              <Field label={tc("heightCm")} required error={localizedPreopValidationMessage(errors.heightCm?.message, tc)}>
-                <Controller control={control} name="heightCm" render={({ field }) => {
-                  const cv = convertedMeasurement("height", unitPrefs, field.value, field.onChange, pediatricMode ? 20 : heightRange?.min ?? 30, pediatricMode ? 280 : heightRange?.max ?? 250, heightRange?.step ?? 1)
-                  return <ClinicalNumberInput value={cv.value} onChange={cv.onChange} min={cv.min} max={cv.max} step={cv.step} precision={cv.precision} unit={cv.unit} placeholder={tc("heightPlaceholder")} showSteppers={false} />
-                }} />
-              </Field>
-              <Field label={tc("weightKg")} required error={localizedPreopValidationMessage(errors.weightKg?.message, tc)}>
-                <Controller control={control} name="weightKg" render={({ field }) => {
-                  // Paediatric weight starts at 0.1 kg and moves in tenths; the
-                  // ceiling stays the API's, as the web form does. It was 700 kg
-                  // here, which no child approaches and which made the wheel
-                  // seven times longer than it needed to be.
-                  const cv = convertedMeasurement("weight", unitPrefs, field.value, field.onChange, pediatricMode ? 0.1 : weightRange?.min ?? 0.5, weightRange?.max ?? 250, pediatricMode ? 0.1 : weightRange?.step ?? 1)
-                  return <ClinicalNumberInput value={cv.value} onChange={cv.onChange} min={cv.min} max={cv.max} step={cv.step} precision={cv.precision} unit={cv.unit} placeholder={tc("weightPlaceholder")} showSteppers={false} />
-                }} />
-              </Field>
+              <PreopBodySizeFields control={control} errors={errors} tc={tc} unitPrefs={unitPrefs} ageYears={ageYears} pediatricMode={pediatricMode} heightRange={heightRange} weightRange={weightRange} />
               {(bmi || ibw != null || abw) ? (
                 <View style={{ flexDirection: "row", gap: 8, marginBottom: 14 }}>
                   {bmi ? <MetricBadge label="BMI" value={bmi.toFixed(1)} unit="kg/m2" tone={bmi >= 35 ? colors.warning : colors.primary} /> : null}
@@ -963,6 +956,9 @@ export default function NewCaseScreen() {
                 </View>
               )} />
               {preopProfile.shownField("highRiskSurgery") ? <Controller control={control} name="highRiskSurgery" render={({ field }) => <ClinicalSwitchRow label={tc("highRiskSurgery")} value={!!field.value} onValueChange={field.onChange} activeColor={colors.warning} />} /> : null}
+              {/* Said, never switched on for them (10.18.0). */}
+              {preopProfile.shownField("highRiskSurgery") && !highRiskSurgery && suggestHighRiskSurgery(plannedProcedures)
+                ? <Text testID="high-risk-hint" style={{ color: colors.primary, fontSize: 12, fontWeight: "700" }}>{tc("highRiskSuggested")}</Text> : null}
               <Controller control={control} name="emergencySurgery" render={({ field }) => (
                 <ClinicalSwitchRow label={field.value ? tc("emergencySurgery") : tc("electiveSurgery")} value={!!field.value}
                   onValueChange={(v) => { field.onChange(v); setValue("elective", !v) }} activeColor={colors.danger} />
@@ -1051,7 +1047,7 @@ export default function NewCaseScreen() {
               <Controller control={control} name="airwayUnobtainable" render={({ field }) => <ClinicalSwitchRow label={field.value ? tc("airwayUnableToObtain") : tc("unableToObtain")} value={!!field.value} onValueChange={field.onChange} activeColor={colors.warning} />} />
               {!airwayUnobtainable ? (
                 <>
-                  <Field label={tc("mallampatiLabel")} required error={localizedPreopValidationMessage(errors.mallampati?.message, tc)}>
+                  <Field label={tc("mallampatiLabel")} required={mallampatiNeeded} error={localizedPreopValidationMessage(errors.mallampati?.message, tc)}>
                     <Controller control={control} name="mallampati" render={({ field }) => <SegmentedSelect value={field.value} onChange={field.onChange} options={mallampatiOptions.map(o => ({ value: o.value, label: o.value }))} />} />
                   </Field>
                   <Field label={tc("mouthOpeningLabel")}>
@@ -1112,13 +1108,13 @@ export default function NewCaseScreen() {
                     emergencySurgery={!!emergencySurgery}
                     suggestion={asaSuggestion} bmi={pediatricMode ? null : bmi}
                     labelSuggested={tc("asaSuggested")}
-                    labelSuggestedReview={tc("asaSuggestedReview")}
+                    labelSuggestedReview={tc("asaSuggestedReview")} labelConsiderV={tc("asaConsiderV")}
                     labelEmergencySuffix={tc("emergencySuffix")}
                   />
                 )} />
               </Field>
               {!pediatricMode ? (<>
-                <AdultScoreBadges rcriScore={rcriScore} apfelScore={apfelScore} stopBangScore={stopBangScore} available={preopProfile.scoreAvailable} language={language} tc={tc} />{questionList("risk_scores")}<GuptaRiskCard profile={preopProfile.profile} values={preopProfile.values} onAnswer={preopProfile.answerQuestion} tc={tc} language={language} />
+                <AdultScoreBadges rcriScore={rcriScore} apfelScore={apfelScore} stopBangScore={stopBangScore} answers={{ RCRI: rcriInputs, APFEL: [smoking, apfelPONVHistory, apfelPostopOpioids], STOPBANG: stopbangInputs }} available={preopProfile.scoreAvailable} language={language} tc={tc} />{questionList("risk_scores")}<GuptaRiskCard profile={preopProfile.profile} values={preopProfile.values} onAnswer={preopProfile.answerQuestion} tc={tc} language={language} />
               </>) : (
                 <PediatricRiskAndCalculators control={control} setValue={setValue} tc={tc} language={language} isShown={preopProfile.shownField} />
               )}
@@ -1127,7 +1123,7 @@ export default function NewCaseScreen() {
 
             {/* After the assessment, the plan and what is ordered (10.0.0). */}
             <SectionCard title={tc("plannedAnaesthesia")} activitySection="planned" onLayout={(y) => { sectionY.current.planned = y }} visible={showSection("planned")}>
-              <Controller control={control} name="plannedAnaesthesia" render={({ field }) => <PlannedAnaesthesiaSection bare value={field.value} onChange={field.onChange} language={language} tc={tc} />} />
+              <Controller control={control} name="plannedAnaesthesia" render={({ field }) => <PlannedAnaesthesiaSection bare medications={currentMedications} value={field.value} onChange={field.onChange} language={language} tc={tc} />} />
             </SectionCard>
 
             <SectionCard title={tc("sectionPremedication")} activitySection="premedication" onLayout={(y) => { sectionY.current.premedication = y }} visible={showSection("premedication")}>

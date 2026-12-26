@@ -1,3 +1,5 @@
+import { techniqueContextWarnings } from "@lospor/core/drug-context-warnings"
+import { ContextWarnings } from "@/components/ContextWarnings"
 import { fluidsTabTotals } from "./fluids-tab-totals"
 import { jetSheet } from "@/lib/jet-sheet"
 import type { ComponentProps, MutableRefObject } from "react"
@@ -74,6 +76,8 @@ export type IntraopTabContentBuilderProps = {
   jumpVerticalTimetableToNow: LogProps["onJumpToNow"]
   openEndCase: NonNullable<TimingProps["onEndCase"]>
   openChartView: LogProps["onViewChart"]
+  /** After Start now: the timeline opens. */
+  onStarted: TimingProps["onStarted"]
   preop: ContentFor<"equipment">["preop"]
   techPath: TechniqueProps["techPath"]
   setTechPath: TechniqueProps["setTechPath"]
@@ -201,7 +205,7 @@ export function buildIntraopTabContentProps(props: IntraopTabContentBuilderProps
     timetable, eventRows, activeInfusions, activeFluids, activeAgents, activeGas, startRef,
     isWatching, verticalTimetableRef, undoLastEvent, setUndoEv, removalUndo, setExpandedRow, eventLabel,
     setInfActTgt, setInfActRate, setInfActOpen, setInfActTs, openFluidEnd, openGasSettings, tc, stopAgent,
-    openRowQuickAdd, vitalVisibility, jumpVerticalTimetableToNow, openEndCase, openChartView, preop,
+    openRowQuickAdd, vitalVisibility, jumpVerticalTimetableToNow, openEndCase, openChartView, onStarted, preop,
     techPath, setTechPath,
     TECHNIQUE_TREE, techniques, setTechniques, saveTechniques, techniqueLabel, otherTechText,
     setOtherTechText, caseMonthYear, setCaseMonthYear, caseStartTime, setCaseStartTime,
@@ -249,7 +253,8 @@ export function buildIntraopTabContentProps(props: IntraopTabContentBuilderProps
       activeFluids,
       activeAgents,
       activeGas,
-      started: !!startRef.current, projectRunning: !caseEnded, tciPatient: tciPatientFromPreop(preop),
+      started: !!startRef.current, projectRunning: !caseEnded, caseEnded, tciPatient: tciPatientFromPreop(preop),
+      patient: preop,
       runTotals: { ibw: caseIbw, tbw: caseTbw, bodySurfaceAreaM2: caseBsa, weightBasis: infusionWeightBasis },
       isWatching,
       listRef: verticalTimetableRef,
@@ -298,6 +303,7 @@ export function buildIntraopTabContentProps(props: IntraopTabContentBuilderProps
       setOtherTechText,
       tc,
       smart: techniqueSmart,
+      warnings: <ContextWarnings warnings={techniqueContextWarnings(techniques, preop)} />,
     } }
 
     case "timing": return { tab, content: {
@@ -311,8 +317,7 @@ export function buildIntraopTabContentProps(props: IntraopTabContentBuilderProps
       setCaseEndNextDay,
       timingSaving,
       saveTiming, startRef, endedAtRef, caseTimezone,
-      tc,
-      onEndCase: openEndCase,
+      tc, onEndCase: openEndCase, onStarted,
     } }
 
     case "position": return { tab, content: {

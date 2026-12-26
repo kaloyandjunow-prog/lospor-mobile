@@ -7,6 +7,7 @@ import { useOnCaseActivityFreshEntries } from "@/lib/case-activity-store"
 import { loadPendingIntraopEvents } from "@/lib/pending-intraop-events"
 import { autosaveManager } from "@/lib/autosave-manager"
 import { buildLoadedIntraopCaseState } from "@/lib/intraop-case-hydration"
+import { endNewsFromServer } from "@/lib/intraop-case-lifecycle"
 import type { MonitoringOption } from "@/lib/intraop-option-mappers"
 import type { TimetableData } from "@/components/IntraopTimetable"
 import type { LogEvent } from "@/lib/intraop-log-event"
@@ -87,8 +88,10 @@ type UseIntraopCaseLoaderArgs = {
   applyActiveState: (active: ReturnType<typeof rebuildActiveState>) => void
   /** The case end once ended; the chart is read there. */
   endedAtRef: MutableRefObject<Date | null>
-  /** An ended case was opened: show it as ended (first load only, 9.12.1). */
+  /** An ended case was opened, or was ended on another device: show it as ended. */
   onEndedLoaded?: (endedAt: Date, autoEnded: boolean) => void
+  /** The case was resumed on another device: show it as running (10.18.0). */
+  onResumedElsewhere?: () => void
   setTimetable: Dispatch<SetStateAction<TimetableData>>
   setTtColCount: Dispatch<SetStateAction<number>>
   setCaseLoaded: Dispatch<SetStateAction<boolean>>
@@ -149,6 +152,7 @@ export function useIntraopCaseLoader({
   applyActiveState,
   endedAtRef,
   onEndedLoaded,
+  onResumedElsewhere,
   setTimetable,
   setTtColCount,
   setCaseLoaded,
@@ -156,6 +160,9 @@ export function useIntraopCaseLoader({
   // Held in a ref: loadCase must keep its identity, or its effect reloads the case.
   const onEndedLoadedRef = useRef(onEndedLoaded)
   useEffect(() => { onEndedLoadedRef.current = onEndedLoaded }, [onEndedLoaded])
+  const onResumedElsewhereRef = useRef(onResumedElsewhere)
+  useEffect(() => { onResumedElsewhereRef.current = onResumedElsewhere }, [onResumedElsewhere])
+  const serverEndRef = useRef<number | null | undefined>(undefined)
   const onIntraopRecordRef = useRef(onIntraopRecord)
   useEffect(() => { onIntraopRecordRef.current = onIntraopRecord }, [onIntraopRecord])
   // The screen starts several loads at once; the notice is said once (9.12.2).
@@ -259,9 +266,15 @@ export function useIntraopCaseLoader({
         const loadedTimetable = hydrated.loadedTimetable
         startRef.current = loadedTimetable.startDate
         if (loadedTimetable.startDate) setElapsedMs(loadedTimetable.elapsedMs)
+        // Ended or resumed on another device (10.18.0). Anything of this screen's own still to save wins.
+        const news = silent && pendingSaveCountRef.current === 0 && !localIntraop
+          ? endNewsFromServer({ lastFromServer: serverEndRef.current, fromServer: hydrated.endedAt, onScreen: endedAtRef.current })
+          : null
+        if (!localIntraop) serverEndRef.current = hydrated.endedAt?.getTime() ?? null
         endedAtRef.current = hydrated.endedAt
-        // Not on a silent refresh: it could arrive before a Resume has saved.
-        if (!silent && hydrated.endedAt) onEndedLoadedRef.current?.(hydrated.endedAt, !!data.intraop?.autoEndedAt)
+        if (hydrated.endedAt && (!silent || news === "ended")) onEndedLoadedRef.current?.(hydrated.endedAt, !!data.intraop?.autoEndedAt)
+        if (news === "resumed") onResumedElsewhereRef.current?.()
+        if (news) setCaseEndTime(hydrated.timing.endTime ?? "")
         applyActiveState(hydrated.active)
         // Ended automatically 48 hours after it started: say so once on open.
         if (!silent && data.intraop?.autoEndedAt && !autoEndNoticeShownRef.current) {
