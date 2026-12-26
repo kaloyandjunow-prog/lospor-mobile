@@ -9,7 +9,7 @@ describe("intraoperative event mutation planning", () => {
     const after = [{ ...before[0], bis: 60, syncStatus: "pending" }] as LogEvent[]
 
     expect(planEventMutations(before, after)).toEqual([
-      expect.objectContaining({ kind: "event.upsert", eventId: "vital-1" }),
+      expect.objectContaining({ kind: "event.upsert", eventId: "vital-1", event: expect.objectContaining({ bis: 60, changedVitals: ["bis"] }) }),
     ])
   })
 })

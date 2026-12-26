@@ -1,3 +1,4 @@
+import { withChangedVitals } from "@lospor/core/intraop-vitals"
 import type { LogEvent } from "@/lib/intraop-log-event"
 import { serializeIntraopEventForServer } from "@/lib/pending-intraop-events"
 
@@ -20,7 +21,8 @@ export function planEventMutations(previousLog: LogEvent[], nextLog: LogEvent[])
     mutations.push({
       kind: "event.upsert",
       eventId: event.id,
-      event: serializeIntraopEventForServer(event) as Record<string, unknown>,
+      // An edited reading is sent with what this edit changed, so a correction made meanwhile on another screen stays.
+      event: withChangedVitals(previous && serializeIntraopEventForServer(previous), serializeIntraopEventForServer(event) as Record<string, unknown>),
     })
   }
   for (const event of previousLog) {

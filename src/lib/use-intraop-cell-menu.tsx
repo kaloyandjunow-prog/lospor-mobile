@@ -365,6 +365,7 @@ export function cellMenuSheets<I extends { infId: string; tciModel?: unknown }, 
   fluids: F[]
   openFluidEnd: (fluid: F, ts: string) => void
   editEvent: (event: LogEvent) => void
+  openVitals: (mode: "full", ts: string, eventId: string) => void
   selectTab: (section: "airway" | "vascular") => void
   /** An entry with no dose to pick is saved again at once. */
   repeatSave: (event: LogEvent) => void
@@ -389,11 +390,10 @@ export function cellMenuSheets<I extends { infId: string; tciModel?: unknown }, 
       if (cell.kind === "fluid") { const fl = fluid(cell); if (!fl || fl.fluidEntryMode === "RATE") return false; d.openFluidEnd(fl, ts); return true }
       return false
     },
-    editPoint: d.editEvent,
+    editPoint: event => event.type === "vital" ? d.openVitals("full", event.ts, event.id) : d.editEvent(event),
     openSection: d.selectTab,
-    repeatDose: event => {
-      if (event.type !== "drug" || !event.name) { d.repeatSave(event); return }
-      d.repeatPick(event.name, event.dose != null ? String(event.dose) : "")
-    },
+    repeatDose: event => event.type !== "drug" || !event.name
+      ? d.repeatSave(event)
+      : d.repeatPick(event.name, event.dose != null ? String(event.dose) : ""),
   }
 }

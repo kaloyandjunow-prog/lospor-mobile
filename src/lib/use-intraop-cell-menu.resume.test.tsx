@@ -107,8 +107,19 @@ describe("a second agent on the phone (10.9.1)", () => {
 
   it("the screen's sheets open the agent sheet for a new agent, with no agent name", () => {
     const openAgent = vi.fn()
-    const sheets = cellMenuSheets({ openAgent, openGas: vi.fn(), openJet: vi.fn(), infusions: [], openInfusion: vi.fn(), fluids: [], openFluidEnd: vi.fn(), editEvent: vi.fn(), selectTab: vi.fn(), repeatSave: vi.fn(), repeatPick: vi.fn() })
+    const sheets = cellMenuSheets({ openAgent, openGas: vi.fn(), openJet: vi.fn(), infusions: [], openInfusion: vi.fn(), fluids: [], openFluidEnd: vi.fn(), editEvent: vi.fn(), openVitals: vi.fn(), selectTab: vi.fn(), repeatSave: vi.fn(), repeatPick: vi.fn() })
     sheets.secondAgent({ kind: "agent", key: "Sevoflurane", col: 8, title: "x" } as ContinuousCell, at(40))
     expect(openAgent).toHaveBeenCalledWith(at(40))
   })
+})
+
+it("Edit on a reading opens the vitals with its values; on anything else, the entry's editor", () => {
+  const editEvent = vi.fn(), openVitals = vi.fn()
+  const sheets = cellMenuSheets({ openAgent: vi.fn(), openGas: vi.fn(), openJet: vi.fn(), infusions: [], openInfusion: vi.fn(), fluids: [], openFluidEnd: vi.fn(), editEvent, openVitals, selectTab: vi.fn(), repeatSave: vi.fn(), repeatPick: vi.fn() })
+  sheets.editPoint({ id: "v", ts: at(10), type: "vital", systolic: 120 } as LogEvent)
+  expect(openVitals).toHaveBeenCalledWith("full", at(10), "v")
+  expect(editEvent).not.toHaveBeenCalled()
+  const drug = { id: "d", ts: at(10), type: "drug", name: "Fentanyl" } as LogEvent
+  sheets.editPoint(drug)
+  expect(editEvent).toHaveBeenCalledWith(drug)
 })

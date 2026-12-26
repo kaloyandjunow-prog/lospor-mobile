@@ -29,6 +29,13 @@ describe("buildIntraopPreopSummary", () => {
     })
   })
 
+  it("reads the medications as the server sends them: a list held in text", () => {
+    const summary = buildIntraopPreopSummary({ currentMedications: JSON.stringify([{ label: "Apixaban", atcCode: "B01AF02" }]) })
+    expect(summary.currentMedications).toEqual([{ label: "Apixaban", atcCode: "B01AF02" }])
+    expect(buildIntraopPreopSummary({ currentMedications: "Aspirin, Metformin" }).currentMedications).toEqual([{ label: "Aspirin" }, { label: "Metformin" }])
+    expect(buildIntraopPreopSummary({ currentMedications: null }).currentMedications).toEqual([])
+  })
+
   it("carries exact pediatric age into the intraoperative summary", () => {
     expect(buildIntraopPreopSummary({
       ageValue: 14,

@@ -7,9 +7,7 @@ import { VascularTab } from "@/components/intraop/tabs/VascularTab"
 import type { IntraopTabContentHostProps } from "@/components/intraop/IntraopTabContentHost"
 // Core's own totals, not the case-detail wrapper: that wrapper narrows `rate`
 // to string, while a live timetable's rate is NumericText. Core accepts both.
-import {
-  type WeightBasisMap,
-} from "@lospor/core/intraop-totals"
+import { type WeightBasisMap } from "@lospor/core/intraop-totals"
 import { formatComplications } from "@/lib/intraop-complications"
 import { tciPatientFromPreop } from "@/lib/intraop-preop-summary"; import { timeAtCol } from "@/lib/intraop-projection"
 import { buildRowSummary } from "@/lib/intraop-running"
@@ -240,7 +238,8 @@ export function buildIntraopTabContentProps(props: IntraopTabContentBuilderProps
       labDraws: labDraws(),
       onOpenLabs: openLabs,
       screenWidth,
-      undoEvent: undoEv,
+      // As it reads now: corrected since, the bar names the corrected entry; gone, there is nothing to undo.
+      undoEvent: undoEv && (log.find(event => event.id === undoEv.id) ?? null),
       chartRows,
       rowHeight: 60,
       chartStart,
