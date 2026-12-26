@@ -1,5 +1,46 @@
 # Changelog - LOSPOR Mobile
 
+## [10.18.0] - 2026-12-26
+
+Released with Core 10.18.0, API 10.18.0 and Web 10.18.0.
+
+### Added
+
+- **A dose typed by hand is kept exactly as typed**, with a warning when it is outside the range. Only numbers are taken,
+  a refused entry says why, and a drug with no unit asks for one. The same holds for the keypad, a keyboard and the
+  quick search.
+- **Fentanyl for infants** (paediatric rules, edition 6): 1 mcg/kg from birth, up to 3 mcg/kg on the slider.
+- **120/70 in the quick search records a blood pressure.**
+- **Any allergy can be recorded**, not only a medicine.
+- **Tube depth on a wheel**, filled in with the suggested depth, and the suggested tube size with one tap.
+- **A patient strip over the timeline**: allergies in red, then age, weight and ASA.
+- **Copied vital signs are marked**, on the chart and in the record.
+- **Warnings that read the patient**: a spinal or epidural with an anticoagulant, methylergometrine with hypertension,
+  the patient's own medicines in the planned anaesthesia, and a score that is not complete.
+- **Removing an airway device can be undone.**
+
+### Changed
+
+- **The app waits for the server instead of asking for a sign-in.** When the server does not answer, a waiting screen
+  tries again every few seconds and goes on by itself. A session that is over still leads to the login screen.
+- **Typing vital signs no longer jumps to the next field by itself.** Next and Enter move one field.
+- **The number wheel starts at usual values**, remembers the chosen way of entry and records nothing when only opened.
+- **Start now opens the timeline.** Vital, drug, fluid and event are always the four add buttons.
+- **End case does not ask about fluids**, and is not offered for a case that has already ended.
+- A child's fluid starts at a volume for the weight. A local anaesthetic opens on the route of the chosen technique.
+- Diagnoses are labelled ICD-10, and times are in 24 hours.
+
+### Fixed
+
+- **A corrected vital sign is sent.** It was compared with itself and never reached the server.
+- **A quick-add amount in another unit, or one that was refused, is no longer dropped in silence.** The sheet opens with
+  an empty box and says what was not entered.
+- **Continue no longer drops the operation's Bulgarian names.**
+- **Leaving the postoperative page sends the change still waiting to be saved.**
+- End case, Resume and entries made on another device appear here.
+- The disposition buttons hold their Bulgarian names.
+- Elapsed time, end-case items and the diagnostics are in the chosen language, and diagnoses have Bulgarian names.
+
 ## [10.17.2] - 2026-12-24
 
 Released with Core 10.17.2, API 10.17.2 and Web 10.17.2.
