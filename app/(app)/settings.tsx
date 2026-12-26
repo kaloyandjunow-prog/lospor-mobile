@@ -64,7 +64,7 @@ export default function SettingsScreen() {
     }
   }, [])
 
-  async function refreshDiagnostics() {
+  const refreshDiagnostics = useCallback(async () => {
     const token = await getToken()
     const payload = decodeTokenPayload(token)
     setDroppedCount((await getDroppedIntraopEvents().catch(() => [])).length)
@@ -79,11 +79,11 @@ export default function SettingsScreen() {
       lastError: await getLastApiError(),
       queuedSaves: (await getQueuedCasePatchSummary()).count,
     })
-  }
+  }, [language])
 
   useEffect(() => {
-    refreshDiagnostics()
-  }, [])
+    void refreshDiagnostics()
+  }, [refreshDiagnostics])
 
   useFocusEffect(useCallback(() => {
     void loadProfile()
