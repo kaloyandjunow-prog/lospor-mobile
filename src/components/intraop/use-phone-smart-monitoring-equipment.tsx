@@ -200,8 +200,8 @@ export function usePhoneTechniqueSmart({ techniqueScreen, isWatching, caseLoaded
     void saveTechniques(next, nextSides)
   }, [caseLoaded, isWatching, log, saveTechniques, setTechniques, setTechniqueSides, techniqueSides, techniques])
   return techniqueScreen === "smart" && !isWatching ? (
-    <><ContextWarnings warnings={techniqueContextWarnings(techniques, preop)} /><TechniqueSmart techniques={techniques} sides={techniqueSides} onChange={applyTechniques} tree={TECHNIQUE_TREE} label={techniqueLabel} color={techniqueColor}
+    <TechniqueSmart warningFor={code => <ContextWarnings warnings={techniqueContextWarnings([code], preop)} />} techniques={techniques} sides={techniqueSides} onChange={applyTechniques} tree={TECHNIQUE_TREE} label={techniqueLabel} color={techniqueColor}
       planned={plannedTechniques ?? []} recents={recentTechniques.recents}
-      saving={fieldSaving === "techniques"} saveError={fieldSaveError === "techniques"} /></>
+      saving={fieldSaving === "techniques"} saveError={fieldSaveError === "techniques"} />
   ) : undefined
 }

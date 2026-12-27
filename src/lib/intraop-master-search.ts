@@ -27,7 +27,7 @@ export type MasterEntry = {
   color: string
   /** Other words it is found by (an action's: "O2", "кислород" for FGF). */
   keywords?: readonly string[]
-  action?: CalmAddAction | "shock"
+  action?: CalmAddAction | "shock" | "urine" | "blood"
   searchOnly?: boolean
   complication?: boolean
 }

@@ -1,10 +1,10 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Text, TouchableOpacity, View } from "react-native"
 import Ionicons from "@expo/vector-icons/Ionicons"
 import type { FluidStatusTabProps, FluidStatusTotalRow } from "@/components/intraop/tabs/FluidStatusTab"
 import { FluidTotalsEditor } from "@/components/intraop/FluidTotalsEditor"
-import { ClinicalNumberInput } from "@/components/ClinicalNumberInput"
-import { ValueCheck } from "@/components/ValueCheck"
+import { VolumeInput } from "@/components/VolumeInput"
+import { fluidStatusFocus } from "@/lib/fluid-status-focus"
 import { useShade } from "@/theme/shade"
 import { useIntraopHeaderScroll } from "../IntraopHeaderCollapse"
 import { OverflowCueScrollView } from "../OverflowCueScrollView"
@@ -22,8 +22,10 @@ export function FluidStatusHybrid({
 }: FluidStatusTabProps) {
   const shade = useShade()
   const { onScroll, scrollEventThrottle } = useIntraopHeaderScroll()
-  const [open, setOpen] = useState<"given" | "output" | "losses" | null>(null)
-  const [editing, setEditing] = useState<"urine" | "blood" | null>(null)
+  // Chosen in the row panel's search: open on that number.
+  const [editing, setEditing] = useState(fluidStatusFocus.current)
+  const [open, setOpen] = useState<"given" | "output" | "losses" | null>(editing === "urine" ? "output" : editing === "blood" ? "losses" : null)
+  useEffect(() => fluidStatusFocus.clear(), [])
   const totalIn = [crystalloidsMl, colloidsMl, bloodMl, infusionsMl].every(value => value == null)
     ? null
     : [crystalloidsMl, colloidsMl, bloodMl, infusionsMl].reduce<number>((sum, value) => sum + (value ?? 0), 0)
@@ -182,8 +184,7 @@ function EditableRow({ testID, label, value, editLabel, onPress, shade }: { test
 function EditableMeasurement({ testID, check, label, value, onChange, onDone, doneLabel, shade }: { testID: string; check: "urineMl" | "bloodLossMl"; label: string; value: number | null; onChange: (value: number | null) => void; onDone: () => void; doneLabel: string; shade: (hex: string) => string }) {
   return <View testID={testID}>
     <Text style={{ color: shade("#cbd5e1"), fontSize: 13, fontWeight: "700", marginBottom: 8 }}>{label}</Text>
-    <ClinicalNumberInput value={value} onChange={onChange} unit="mL" min={0} max={20000} step={50} quickValues={[100, 250, 500, 1000]} />
-    <ValueCheck field={check} value={value} />
+    <VolumeInput field={check} value={value} onChange={onChange} />
     <TouchableOpacity testID={`${testID}-done`} accessibilityRole="button" onPress={onDone} style={{ alignSelf: "flex-end", minWidth: 64, minHeight: 38, marginTop: 8, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: shade("#164e63") }}><Text style={{ color: shade("#ecfeff"), fontSize: 12, fontWeight: "800" }}>{doneLabel}</Text></TouchableOpacity>
   </View>
 }

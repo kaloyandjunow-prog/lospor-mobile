@@ -24,6 +24,8 @@ type Props = {
   step?: number
   precision?: number
   quickValues?: number[]
+  /** What each quick button says, when that is more than its number ("2 mL/kg · 20 mL"). */
+  quickLabels?: string[]
   placeholder?: string
   showSteppers?: boolean
   /** Where the wheel stands when nothing is entered: the usual value. Only a value chosen is recorded, never this one. */
@@ -47,6 +49,7 @@ export function ClinicalNumberInput({
   step = 1,
   precision = 0,
   quickValues = [],
+  quickLabels,
   placeholder = "-",
   showSteppers = true,
   startAt = null,
@@ -218,11 +221,11 @@ export function ClinicalNumberInput({
 
       {quickValues.length > 0 ? (
         <OverflowCueScrollView horizontal edgeColor={colors.background} cueColor={colors.textSecondary} startLabel="Scroll choices left" endLabel="Scroll choices right" contentContainerStyle={{ gap: 8 }}>
-          {quickValues.map((quick) => {
+          {quickValues.map((quick, index) => {
             const selected = value === quick
             return (
               <Pressable
-                key={quick}
+                key={quickLabels?.[index] ?? quick}
                 onPress={() => setNumber(quick)}
                 style={{
                   borderRadius: 999,
@@ -234,7 +237,7 @@ export function ClinicalNumberInput({
                 }}
               >
                 <Text style={{ color: selected ? colors.textPrimary : colors.textSecondary, fontSize: 13, fontWeight: "900" }}>
-                  {formatValue(quick, precision)}
+                  {quickLabels?.[index] ?? formatValue(quick, precision)}
                 </Text>
               </Pressable>
             )

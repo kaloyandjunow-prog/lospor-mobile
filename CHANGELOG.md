@@ -20,6 +20,19 @@
 - What was not measured is shown as "—", not as 0, and a missing recovery score no longer reads "/10".
 - A total typed at the end of the case and not confirmed with Done is recorded.
 - The handover instructions name a child's own limits for heart and breathing rate, in the form and in the summary.
+- **What is to be read about a spinal or an epidural stands beside it**, wherever it was chosen, not only at the top.
+- **A child's urine and blood loss** have quick buttons by weight ("2 mL/kg · 20 mL") and smaller steps.
+- The chart's search finds urine and blood loss ("диуреза", "кръвозагуба") and opens Fluids on that number.
+- "Приблизителна кръвозагуба" instead of "Очаквана".
+- The two chart headers no longer show through each other while scrolling.
+- Start for an inhaled agent stays at the bottom of the sheet on a low screen.
+- "Score" in the recovery form opens at the score.
+- A child too small for a Mallampati is not asked for the airway section, and an empty new case no longer says anything
+  about saving.
+- **"Today" goes by the start of anaesthesia**, each case shows its day and start time, and the dashboard's search knows
+  everyday names ("сливици").
+- A fluid started in the minute the case ends is no longer asked about as later than the end, and 12:27 to 12:33 is 6
+  minutes.
 
 ## [10.18.1] - 2026-12-26
 

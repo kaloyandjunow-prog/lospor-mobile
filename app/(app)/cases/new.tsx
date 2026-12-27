@@ -23,7 +23,7 @@ import { buildPreopSectionItems, preopOverviewText } from "@/lib/preop-section-o
 import { localizedPreopSectionLabels } from "@/lib/preop-section-labels"
 import { valuesFromServerPreop, type ServerPreop } from "@/lib/preop-server-values"
 import { usePreopDraftLoader } from "@/lib/use-preop-draft-loader"
-import { autosaveDelayMs, isDiscreteTapChange } from "@/lib/preop-autosave-cadence"
+import { autosaveDelayMs, isDiscreteTapChange, stillAsOpened } from "@/lib/preop-autosave-cadence"
 import { coldsFieldLabels, PREOP_REQUIRED_FIELD_SECTION, preopInvalidSubmitMessage, preopMissingFieldKeys } from "@/lib/preop-validation-navigation"
 import { postPreopServerCase } from "@/lib/preop-server-create"
 import { suggestASAFromTags } from "@/lib/preop-asa-suggestion"
@@ -418,6 +418,7 @@ export default function NewCaseScreen() {
   // Previous snapshot so the effect can tell WHAT changed: a tap on a toggle/
   // pill (boolean value) saves near-instantly; typing keeps the long pause.
   const prevFormValuesRef = useRef<Record<string, unknown> | null>(null)
+  const openedValuesRef = useRef<Record<string, unknown> | null>(null)
 
   // Autosave on every form change (2s debounce; 300ms for discrete taps):
   // server-first, local fallback
@@ -434,6 +435,7 @@ export default function NewCaseScreen() {
     const current = (_allFormValues ?? {}) as Record<string, unknown>
     const discreteTap = isDiscreteTapChange(current, prevFormValuesRef.current)
     prevFormValuesRef.current = current
+    if (!caseIdRef.current && !localIdRef.current && stillAsOpened(openedValuesRef, current)) return
 
     function runAutosave() {
       setDraftState("saving")

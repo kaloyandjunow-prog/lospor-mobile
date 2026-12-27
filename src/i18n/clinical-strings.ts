@@ -1938,7 +1938,7 @@ export const CLINICAL_STRINGS = {
     colloidsLabel:         "Колоиди",
     bloodProductsLabel:    "Кръвни продукти",
     urineOutputLabel:      "Диуреза",
-    bloodLossLabel:        "Очаквана кръвозагуба",
+    bloodLossLabel:        "Приблизителна кръвозагуба",
     bloodLossOptionalHint: "По желание — случаят може да бъде завършен и без нея.",
     fluidStatusSaveFailed: "Статусът на течностите не можа да бъде записан.",
     fluidRecordedHint:     "Изчислено от времевата линия.",

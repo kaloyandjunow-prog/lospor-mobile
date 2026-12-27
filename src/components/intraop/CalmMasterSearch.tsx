@@ -13,12 +13,14 @@ import { usePreferences, type ClinicalStringKey } from "@/lib/preferences-contex
 import { useShade } from "@/theme/colors"
 
 /** The panel's own actions, found by their names and the words in keywords too. */
-const ACTIONS: ReadonlyArray<{ action: CalmAddAction | "shock"; label: ClinicalStringKey | "FGF"; color: string; keywords?: string[] }> = [
+const ACTIONS: ReadonlyArray<{ action: CalmAddAction | "shock" | "urine" | "blood"; label: ClinicalStringKey | "FGF"; color: string; keywords?: string[] }> = [
   { action: "vital", label: "trRowVitals", color: "#22c55e" },
   { action: "lab", label: "trRowLabs", color: "#14b8a6" },
   { action: "gas", label: "FGF", color: "#818cf8", keywords: ["fresh gas flow", "свеж газ", "FiO2", "O2", "oxygen", "кислород"] },
   { action: "jet", label: "jetRow", color: "#5eead4", keywords: ["jet", "джет"] },
   { action: "shock", label: "defibTitle", color: "#f59e0b", keywords: ["defibrillation", "дефибрилация", "cardioversion", "кардиоверсия", "shock", "шок"] },
+  { action: "urine", label: "urineOutputLabel", color: "#a78bfa", keywords: ["urine", "diuresis", "диуреза", "урина"] },
+  { action: "blood", label: "bloodLossLabel", color: "#fb7185", keywords: ["blood loss", "EBL", "кръвозагуба", "загуба на кръв"] },
 ]
 
 /** Everything the search finds, named as the sheets name it, in the reader's language. */

@@ -6,6 +6,7 @@ import {
   buildIntraopMedicationSheetProps,
   type IntraopMedicationSheetBuilderProps,
 } from "@/components/intraop/buildIntraopMedicationSheetProps"
+import { caseEndCovering } from "@lospor/core/intraop-commands"
 import { fluidProductTotals } from "@lospor/core/intraop-totals"
 import { formatDateHHMM } from "@/lib/intraop-projection"
 import { slotIsoTimestamp } from "@/lib/intraop-row-quick-add"
@@ -73,6 +74,7 @@ export type IntraopSheetsBuilderProps = IntraopMedicationSheetBuilderProps & {
   ) => void
   finaliseCase: EndCaseProps["onFinalize"]
   timetable: Parameters<typeof fluidProductTotals>[0]
+  log: Parameters<typeof caseEndCovering>[0]
   premedPickOpen: PremedicationLibraryProps["visible"]
   premedPickPhase: PremedicationLibraryProps["phase"]
   PREMED_LIBRARY: PremedicationLibraryProps["categories"]
@@ -168,7 +170,7 @@ export function buildIntraopSheetsProps(props: IntraopSheetsBuilderProps): Intra
       onResolveAfterEnd: resolveAfterEnd,
       onChosenEnd: setChosenEndTs,
       decisions: endCaseDecisions,
-      fluidTotalsAt: endTs => fluidProductTotals(props.timetable, endTs),
+      fluidTotalsAt: endTs => fluidProductTotals(props.timetable, endTs && caseEndCovering(props.log, endTs).toISOString()),
       // The button ends the case and stays on the chart; the footer that follows offers the way to postop (10.9.0).
       continueLabel: tc("tfEndCase"),
       onDecision: (key, decision) => setEndCaseDecisions((previous) => ({ ...previous, [key]: decision })),

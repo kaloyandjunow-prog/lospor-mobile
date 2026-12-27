@@ -10,6 +10,7 @@ import { calmAddActions, type CalmAddAction, type CalmPhase } from "@/lib/intrao
 import type { LogEvent } from "@/lib/intraop-log-event"
 import type { RowSummary, RunningItem } from "@/lib/intraop-running"
 import { quickPick } from "@/lib/intraop-quick-pick"
+import { fluidStatusFocus } from "@/lib/fluid-status-focus"
 import { defibrillationSheet } from "@/lib/defibrillation-knob"
 import { CalmMasterSearch, quickPickOf, type MasterRow } from "./CalmMasterSearch"
 import { LabDrawDetail } from "./LabDrawCell"
@@ -83,6 +84,8 @@ export function CalmRowPanel({
     const action = pick?.kind ?? row.hit.action
     // A shock has no add button: its sheet opens at the row's time, as from the event sheet.
     if (action === "shock") defibrillationSheet.open(start.toISOString())
+    // The case's totals, not entries of this row: their numbers are on the Fluids tab.
+    else if (action === "urine" || action === "blood") fluidStatusFocus.ask(action)
     else if (action) onQuickAdd(col, action)
   }
 

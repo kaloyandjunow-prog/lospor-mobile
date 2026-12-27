@@ -89,7 +89,7 @@ describe("AgentSheet autofill on select", () => {
     expect(selector.props.value).toBe("")
     expect(tree.root.findAllByProps({ testID: "dose-fallback-stepper" }).length).toBe(0)
     // Nothing is filled in, so nothing can be confirmed until a value is chosen.
-    expect(selector.props.confirmDisabled).toBe(true)
+    expect(tree.root.findAllByProps({ testID: "agent-sheet-confirm" })[0]!.props.disabled).toBe(true)
   })
 
   it("steps an agent by 0.1 % with the + and - buttons", () => {

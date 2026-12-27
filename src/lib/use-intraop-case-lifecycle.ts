@@ -12,7 +12,7 @@ import type { EndCaseAfterEndItem, EndCaseCleanupItem, EndCaseStopContext } from
 import type { RunningAgent } from "@/lib/use-intraop-running-state"
 import { formatDateHHMM } from "@/lib/intraop-projection"
 import { formatMessage } from "@/i18n/locale"
-import { intraopEndCaseStopIds } from "@lospor/core/intraop-commands"
+import { caseEndCovering, intraopEndCaseStopIds } from "@lospor/core/intraop-commands"
 import { intraopAttentionItems, intraopAttentionText, type IntraopAttentionAction } from "@lospor/core/intraop-attention"
 import { localTimeOf } from "@lospor/core/intraop-time"
 import type { EndCasePreset } from "@/lib/use-end-case-time"
@@ -169,7 +169,9 @@ export function useIntraopCaseLifecycle({
   // sheet, before the case ends, and "happened" moves an entry to it. Null
   // while the sheet says End now, which keeps the minute it opened at.
   const [chosenEndTs, setChosenEndTs] = useState<string | null>(null)
-  const afterEndAt = chosenEndTs ? new Date(chosenEndTs) : endCaseAt
+  // Both are whole minutes: what was charted within that minute belongs to the case (caseEndCovering).
+  const endMinute = chosenEndTs ? new Date(chosenEndTs) : endCaseAt
+  const afterEndAt = endMinute ? caseEndCovering(timeline.log, endMinute) : null
   const attention = useIntraopAttention({
     log: timeline.log,
     logRef: timeline.logRef,
@@ -267,9 +269,10 @@ export function useIntraopCaseLifecycle({
     await timeline.syncLog(logWithFluidTotal(timeline.logRef.current as never, row, volumeMl, upTo, now, uid) as LogEvent[])
   }
 
-  async function finaliseCase(continuedItems: string[], endTs = serverNow().toISOString(), totals: { row: FluidProductTotal; volumeMl: number | null }[] = []) {
+  async function finaliseCase(continuedItems: string[], endAt = serverNow().toISOString(), totals: { row: FluidProductTotal; volumeMl: number | null }[] = []) {
     // Ending an ended case again would move its saved end to now.
     if (caseEndedAtRef.current) return
+    const endTs = Number.isNaN(Date.parse(endAt)) ? endAt : caseEndCovering(timeline.logRef.current, endAt).toISOString()
     // After the stops, so each total covers everything given up to the end.
     for (const { row, volumeMl } of totals) await setFluidTotal(row, volumeMl, endTs)
     setEndCaseOpen(false)

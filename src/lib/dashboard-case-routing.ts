@@ -1,3 +1,5 @@
+import { caseDate } from "@lospor/core/dashboard-date-scope"
+
 export type DashboardCaseRouteInput = {
   status: string
   intraop?: unknown
@@ -52,7 +54,7 @@ export type DashboardServerCounts = {
 export type DashboardCountableCase = {
   createdAt: string
   status: string
-  intraop?: { endTime?: string | null } | null
+  intraop?: { endTime?: string | null; startedAt?: string | null } | null
 }
 
 /**
@@ -77,8 +79,8 @@ export function dashboardTabCounts(
   }
   return {
     All: cases.length,
-    Today: cases.filter(c => isToday(c.createdAt)).length,
-    Month: cases.filter(c => isThisMonth(c.createdAt)).length,
+    Today: cases.filter(c => isToday(caseDate(c).toISOString())).length,
+    Month: cases.filter(c => isThisMonth(caseDate(c).toISOString())).length,
     Active: cases.filter(c => c.status !== "COMPLETE").length,
     Drafts: cases.filter(c => c.status === "DRAFT").length,
     // `endTime != null`, matching both the server's count and the screen's own
@@ -112,8 +114,8 @@ export function caseMatchesDashboardTab(
   isThisMonth: (iso: string) => boolean,
 ): boolean {
   switch (tab) {
-    case "Today":           return isToday(caseItem.createdAt)
-    case "Month":           return isThisMonth(caseItem.createdAt)
+    case "Today":           return isToday(caseDate(caseItem).toISOString())
+    case "Month":           return isThisMonth(caseDate(caseItem).toISOString())
     case "Active":          return caseItem.status !== "COMPLETE" && caseItem.status !== "CANCELLED"
     case "Drafts":          return caseItem.status === "DRAFT"
     case "Awaiting Postop": return caseItem.status !== "COMPLETE" && caseItem.status !== "CANCELLED" && caseItem.intraop?.endTime != null
