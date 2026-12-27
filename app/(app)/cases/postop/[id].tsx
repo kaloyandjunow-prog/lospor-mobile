@@ -8,7 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { apiJson } from "@/lib/api"
 import { submitCaseForReview, submitForReviewMessage } from "@/lib/submit-case-for-review"
 import type { CasePatchResponse, CasePatchResult } from "@/lib/offline-case-patches"
-import { autosaveManager } from "@/lib/autosave-manager"
+import { autosaveManager, isServerRefusal } from "@/lib/autosave-manager"
 import { useLiveRefresh } from "@/lib/use-live-refresh"
 import { ScreenState } from "@/components/clinical-ui"
 import { AppHeader } from "@/components/AppHeader"
@@ -263,12 +263,8 @@ export default function PostopFormScreen() {
       const rejected = response?.rejectedFields ?? []
       if (rejected.length) {
         const labels: Record<string, string> = {
-          recoverySystolic:  tc("sbpLabel"),
-          recoveryDiastolic: tc("dbpLabel"),
-          recoveryHeartRate: tc("heartRateLabel"),
-          recoverySpo2:      "SpO₂",
-          recoveryTemp:      tc("temperatureLabel"),
-          painNrs:           tc("painNRS"),
+          recoveryBpSystolic: tc("sbpLabel"), recoveryBpDiastolic: tc("dbpLabel"), recoveryHeartRate: tc("heartRateLabel"),
+          recoverySpO2: "SpO₂", temperatureCelsius: tc("temperatureLabel"), painScoreNRS: tc("painNRS"),
         }
         const names = rejected.map(r => {
           const key = r.path.split(".").pop() ?? r.path
@@ -287,14 +283,17 @@ export default function PostopFormScreen() {
     }
   }, [blockedMessage, tc])
 
+  // The last save got a "no" from the server, which waiting for the network does not change.
+  const refusedRef = useRef(false)
   const persistPostop = useCallback(async (data: FormData): Promise<CasePatchResult> => {
     const payload = payloadFrom(data)
-    const { result, response, blocked } = await autosaveManager.saveSection(
+    const { result, response, blocked, failure } = await autosaveManager.saveSection(
       id,
       "postop",
       payload as Record<string, unknown>,
       { fullPayload: payload as Record<string, unknown> },
     )
+    refusedRef.current = isServerRefusal(failure)
     lastSavedJsonRef.current = JSON.stringify(payload)
     markSaveResult(result, response, blocked)
     return result
@@ -353,7 +352,11 @@ export default function PostopFormScreen() {
   usePostopProcedurePrefill({ loading, plannedProcedures, getValues, setValue })
   const autosave = useCallback(async () => {
     const parsed = postopFormSchema.safeParse(getValues())
-    if (!parsed.success) return
+    if (!parsed.success) {
+      setAutosaveErrMsg(tc("postopValueOutOfRange"))
+      setAutosaveState("error")
+      return
+    }
     if (JSON.stringify(payloadFrom(parsed.data)) === lastSavedJsonRef.current) return
     setAutosaveState("saving")
     setAutosaveErrMsg(null)
@@ -437,9 +440,11 @@ export default function PostopFormScreen() {
         // started, and it used to be swallowed. A case finalised elsewhere is
         // named, then opened like a submitted one.
         const submitted = await submitCaseForReview(id)
-        if (!submitted.ok) notify(tc("errorLabel"), tc(submitForReviewMessage(submitted)))
+        if (!submitted.ok) notify(tc("errorLabel"), submitForReviewMessage(submitted, tc, language))
         if (!submitted.ok && submitted.reason !== "finalised") return
         router.replace(`/(app)/cases/${id}`)
+      } else if (refusedRef.current) {
+        notify(tc("errorLabel"), tc("caseSaveRefused"))
       } else if (result === "blocked") {
         notify(tc("draftBlocked"), autosaveManager.getState(id).error ?? tc("autosaveError"))
       } else {
@@ -541,7 +546,7 @@ export default function PostopFormScreen() {
                 borderColor: withAlpha(colors.success, "99"),
                 boxShadow: "0 12px 26px rgba(0, 0, 0, 0.32)",
               }}
-              onPress={() => { void handleSubmit(onSubmit)() }}
+              onPress={() => { void handleSubmit(onSubmit, () => notify(tc("errorLabel"), tc("postopValueOutOfRange")))() }}
               disabled={isWatching || saving}
             >
               {saving ? (

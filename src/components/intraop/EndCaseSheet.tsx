@@ -148,9 +148,9 @@ export function EndCaseSheet({
               {tc("endCaseDuration")}: {formatCaseDuration(Date.parse(end.endTs) - startedAt.getTime())}
             </Text>
           ) : null}
-          {end.error === "before_start" || end.error === "future" ? (
+          {end.error ? (
             <Text testID="end-case-at-error" style={{ color:shade("#f87171"), fontSize:12, marginTop:6 }}>
-              {end.error === "before_start" ? tc("endCaseAtBeforeStart") : tc("endCaseAtFuture")}
+              {end.error === "before_start" ? tc("endCaseAtBeforeStart") : end.error === "future" ? tc("endCaseAtFuture") : tc("endCaseAtInvalid")}
             </Text>
           ) : null}
         </View>

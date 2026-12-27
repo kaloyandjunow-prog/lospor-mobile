@@ -69,7 +69,7 @@ type CaseInfoState = {
 type SaveEvent = SaveIntraopEvent
 /** Resolves false when the change was refused or could not be saved. */
 type SaveTiming = (overrides?: IntraopTimingOverrides) => Promise<boolean | void>
-type PatchIntraopSection = (payload: Record<string, unknown>) => Promise<unknown>
+type PatchIntraopSection = (payload: Record<string, unknown>) => Promise<{ result?: string } | void | undefined>
 
 type UseIntraopCaseLifecycleArgs = {
   startRef: MutableRefObject<Date | null>
@@ -386,7 +386,10 @@ export function useIntraopCaseLifecycle({
     timeline.endedAtRef.current = null
     setResumeSecsLeft(next.resumeSecsLeft)
     setCaseEndTime(next.endTime)
-    patchIntraopSection(next.patch).catch(() => {})
+    // Refused or not stored at all: said, or the chart would run here while the case is ended on the server.
+    void patchIntraopSection(next.patch).then(saved => saved?.result, () => undefined).then(result => {
+      if (result === undefined || result === "blocked") notify(tc("errorLabel"), tc("resumeNotSaved"))
+    })
     // Offer to take back the stops End case made, so those items run again.
     const stopIds = new Set(intraopEndCaseStopIds(timeline.logRef.current))
     if (stopIds.size > 0 && await confirmAction(

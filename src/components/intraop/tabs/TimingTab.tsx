@@ -294,6 +294,7 @@ export function TimingTab({
           {endPreviewLabel ? (
             <Text testID="intraop-end-duration" style={{ color: shade("#94a3b8"), fontSize: 13, fontWeight: "700", textAlign: "center" }}>{tc("duration")}: {endPreviewLabel}</Text>
           ) : null}
+          {endAtStart ? <Text testID="intraop-end-at-start" style={{ color: shade("#f87171"), fontSize: 13, fontWeight: "700", textAlign: "center" }}>{tc("endCaseAtBeforeStart")}</Text> : null}
           {button(tc("timingConfirm"), shade("#6366f1"), endAt, "intraop-end-confirm", endAtStart)}
         </>) : null}
       </View>

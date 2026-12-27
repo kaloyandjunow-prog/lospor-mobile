@@ -180,6 +180,7 @@ export default function NewCaseScreen() {
       bpDiastolic:      tc("dbpLabel"),
       heartRate:        tc("heartRateLabel"),
       respiratoryRate:  tc("respiratoryRateLabel"),
+      spO2: "SpO₂",
     }
     const names = rejected.map(r => {
       const key = r.path.split(".").pop() ?? r.path
@@ -805,10 +806,9 @@ export default function NewCaseScreen() {
           return
         } else {
           await persistLocalDraft(getValues())
-          notify(
-            tc("savePendingTitle"),
-            tc("savePendingBody"),
-          )
+          // Refused is not offline: waiting for the network would not help.
+          if (isServerRefusal(patchResult.failure)) notify(tc("errorLabel"), tc("caseSaveRefused"))
+          else notify(tc("savePendingTitle"), tc("savePendingBody"))
           return
         }
       } else {

@@ -30,7 +30,7 @@ import { useIntraopCaseLifecycle } from "./use-intraop-case-lifecycle"
  * is where End at lives -- a case charted afterwards usually has nothing
  * running and nothing to answer, and used to end at "now" without asking.
  */
-function harness(options: { endedAt?: Date | null; log?: LogEvent[]; caseLoaded?: boolean } = {}) {
+function harness(options: { patch?: () => Promise<unknown>; endedAt?: Date | null; log?: LogEvent[]; caseLoaded?: boolean } = {}) {
   const log = options.log ?? []
   const syncLog = vi.fn(async (_next: LogEvent[]) => true)
   const setCaseEndTime = vi.fn()
@@ -48,7 +48,7 @@ function harness(options: { endedAt?: Date | null; log?: LogEvent[]; caseLoaded?
       caseTimezone: "Europe/Sofia",
       save: save as never,
       saveTiming: saveTiming as never,
-      patchIntraopSection: vi.fn(async () => {}) as never,
+      patchIntraopSection: vi.fn(options.patch ?? (async () => {})) as never,
       cancelLabel: "Cancel",
       activeAgents: [],
       activeGas: null as never,
@@ -122,6 +122,16 @@ describe("End case on the PWA", () => {
     expect(view.setCaseEndTime).toHaveBeenLastCalledWith("")
     await act(async () => { await view.get().openEndCase() })
     expect(view.get().endCaseOpen).toBe(true)
+  })
+
+  it("says so when Resume was refused, and nothing when it was stored", async () => {
+    dialogs.notify.mockClear()
+    const stored = harness({ patch: async () => ({ result: "saved" }) })
+    await act(async () => { await stored.get().resumeCase() })
+    expect(dialogs.notify).not.toHaveBeenCalled()
+    const refused = harness({ patch: async () => ({ result: "blocked" }) })
+    await act(async () => { await refused.get().resumeCase() })
+    expect(dialogs.notify).toHaveBeenCalledWith("errorLabel", "resumeNotSaved")
   })
 
   it("opens a case whose planned end is still ahead as running, not ended", async () => {

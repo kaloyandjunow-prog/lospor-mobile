@@ -17,6 +17,10 @@
 
 ### Fixed
 
+- **A stop always says why.** "Continue" after postop lists what is missing, or the server's own reason, instead of "try again
+  when online"; a value out of range, an end at or before the start, a missing reason for a new airway device and a
+  missing cannula size are named beside the button.
+- A save the server refused is no longer described as waiting for the network, and a Resume that was not stored is said.
 - The timeline's search puts a medicine typed by its name first ("инсулин"), before the complications it treats.
 - The offline-list notice is shown whole above the preop sections, not as a thin strip.
 - The postop screen has its own header while it loads, and the long buttons of End case are centred.
