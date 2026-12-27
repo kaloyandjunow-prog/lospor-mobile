@@ -361,7 +361,7 @@ export default function CaseSummaryScreen() {
           actionLabel={screenActions.timetableReadOnly ? tc("summaryViewTimetable") : undefined}
         />
         <IntraopCard intraop={caseData.intraop} preop={caseData.preop} clinicalMode={caseData.clinicalMode} tc={tc} t={t} />
-        <PostopCard postop={caseData.postop} tc={tc} t={t} pediatric={caseData.clinicalMode === "PEDIATRIC"} />
+        <PostopCard postop={caseData.postop} preop={caseData.preop} tc={tc} t={t} pediatric={caseData.clinicalMode === "PEDIATRIC"} />
         <LabCard labResults={caseData.preop?.labResults ?? undefined} tc={tc} />
       </ScrollView>
     </View>

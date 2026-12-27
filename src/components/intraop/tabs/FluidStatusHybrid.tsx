@@ -4,6 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons"
 import type { FluidStatusTabProps, FluidStatusTotalRow } from "@/components/intraop/tabs/FluidStatusTab"
 import { FluidTotalsEditor } from "@/components/intraop/FluidTotalsEditor"
 import { ClinicalNumberInput } from "@/components/ClinicalNumberInput"
+import { ValueCheck } from "@/components/ValueCheck"
 import { useShade } from "@/theme/shade"
 import { useIntraopHeaderScroll } from "../IntraopHeaderCollapse"
 import { OverflowCueScrollView } from "../OverflowCueScrollView"
@@ -80,7 +81,7 @@ export function FluidStatusHybrid({
         {urinaryCatheter ? (
           editing === "urine" ? (
             <EditableMeasurement
-              testID="fluid-urine-editor"
+              testID="fluid-urine-editor" check="urineMl"
               label={tc("urineOutputLabel")}
               value={urineMl}
               onChange={value => setUrineMl(value ?? null)}
@@ -105,7 +106,7 @@ export function FluidStatusHybrid({
       >
         {editing === "blood" ? (
           <EditableMeasurement
-            testID="fluid-blood-loss-editor"
+            testID="fluid-blood-loss-editor" check="bloodLossMl"
             label={tc("bloodLossLabel")}
             value={bloodLossMl}
             onChange={value => setBloodLossMl(value ?? null)}
@@ -178,10 +179,11 @@ function EditableRow({ testID, label, value, editLabel, onPress, shade }: { test
   </View>
 }
 
-function EditableMeasurement({ testID, label, value, onChange, onDone, doneLabel, shade }: { testID: string; label: string; value: number | null; onChange: (value: number | null) => void; onDone: () => void; doneLabel: string; shade: (hex: string) => string }) {
+function EditableMeasurement({ testID, check, label, value, onChange, onDone, doneLabel, shade }: { testID: string; check: "urineMl" | "bloodLossMl"; label: string; value: number | null; onChange: (value: number | null) => void; onDone: () => void; doneLabel: string; shade: (hex: string) => string }) {
   return <View testID={testID}>
     <Text style={{ color: shade("#cbd5e1"), fontSize: 13, fontWeight: "700", marginBottom: 8 }}>{label}</Text>
     <ClinicalNumberInput value={value} onChange={onChange} unit="mL" min={0} max={20000} step={50} quickValues={[100, 250, 500, 1000]} />
+    <ValueCheck field={check} value={value} />
     <TouchableOpacity testID={`${testID}-done`} accessibilityRole="button" onPress={onDone} style={{ alignSelf: "flex-end", minWidth: 64, minHeight: 38, marginTop: 8, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: shade("#164e63") }}><Text style={{ color: shade("#ecfeff"), fontSize: 12, fontWeight: "800" }}>{doneLabel}</Text></TouchableOpacity>
   </View>
 }

@@ -29,6 +29,7 @@ import { useDrugEntry } from "@/lib/use-drug-entry"
 import { BOLUS_SCENARIOS, INFUSION_SCENARIOS } from "@lospor/core"
 import { plannedProcedureLabel } from "@lospor/core/procedure-codes"
 import { useVitalsEntry } from "@/lib/use-vitals-entry"
+import { IntraopValueChecks } from "@/components/ValueCheck"
 import { COMPLICATION_ITEMS } from "@/lib/intraop-static-options"
 import { applyIntraopChartChange } from "@/lib/apply-intraop-chart-change"
 import { pediatricAgeFromPreop, useAllergyCheck, type IntraopPreopSummary } from "@/lib/intraop-preop-summary"
@@ -501,7 +502,7 @@ export default function IntraopLiveScreen() {
   const handleChartTimetableChange = (newData: TimetableData) => applyIntraopChartChange({ start: startRef.current, timetable, next: newData, onFluidStart: fluid => setActiveFluids(prev => [...prev, fluid]), save, onChange: setTimetable })
   // ─────────────────────────────── RENDER ───────────────────────────────
   return (
-    <IntraopActivityFrame caseId={id} glow={chartGlow}>
+    <IntraopActivityFrame caseId={id} glow={chartGlow}><IntraopValueChecks preop={preop}>
       <View style={{ flex:1, backgroundColor: colors.background }}>
         <IntraopScreenChrome
           caseId={id}
@@ -624,6 +625,6 @@ export default function IntraopLiveScreen() {
           onEnsureCase={async () => id ?? null}
         />
       ) : null}
-    </IntraopActivityFrame>
+    </IntraopValueChecks></IntraopActivityFrame>
   )
 }

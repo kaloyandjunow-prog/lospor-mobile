@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
 import { Text, TouchableOpacity, View } from "react-native"
 import { DepthWheelField, TimeWheelField } from "@/components/TimeWheel"
+import { TubeSizeCheck } from "@/components/ValueCheck"
 import { CELL_MENU_COPY } from "@/lib/intraop-cell-menu-copy"
 import { airwayPrimaryConflict, airwayDevicesInUse, hasActiveTrachealTube, type AirwayDeviceEntry, type AirwayExchangeReason } from "@lospor/core/airway-device-entries"
 import {
@@ -153,6 +154,7 @@ export function AirwaySmartPanel({
               </TouchableOpacity>
             ))}
           </View>
+          {ask.field === "oralTubeSize" || ask.field === "nasalTubeSize" ? <TubeSizeCheck device={request.device} size={details[ask.field]} patient={patient} /> : null}
         </View>
       ))}
 

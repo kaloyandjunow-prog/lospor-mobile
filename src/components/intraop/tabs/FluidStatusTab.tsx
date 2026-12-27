@@ -1,6 +1,7 @@
 import { View, Text } from "react-native"
 import type { ClinicalStringKey } from "@/lib/preferences-context"
 import { ClinicalNumberInput } from "@/components/ClinicalNumberInput"
+import { ValueCheck } from "@/components/ValueCheck"
 import { useShade } from "@/theme/shade"
 import type { FluidProductTotal } from "@lospor/core/intraop-totals"
 import { FluidTotalsEditor } from "@/components/intraop/FluidTotalsEditor"
@@ -139,6 +140,7 @@ function LegacyFluidStatusTab({
             unit="mL" min={0} max={20000} step={50}
             quickValues={[100, 250, 500, 1000]}
           />
+          <ValueCheck field="urineMl" value={urineMl} />
         </View>
       )}
 
@@ -153,6 +155,7 @@ function LegacyFluidStatusTab({
           unit="mL" min={0} max={20000} step={50}
           quickValues={[100, 250, 500, 1000]}
         />
+        <ValueCheck field="bloodLossMl" value={bloodLossMl} />
         <Text style={{ color:shade("#475569"), fontSize:12, fontStyle:"italic", marginTop:8 }}>
           {tc("bloodLossOptionalHint")}
         </Text>

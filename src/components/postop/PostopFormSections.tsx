@@ -8,6 +8,8 @@ import { displayClinicalCode, toClinicalLocale } from "@/lib/clinical-display"
 import { displayPaedBand } from "@lospor/core/risk-band-display"
 import { riskColor } from "@/lib/case-detail-summary"
 import { handoverGroups, type AldreteBand } from "@lospor/core/postop"
+import { handoverItemText } from "@lospor/core/handover-limits"
+import { useValueCheckPatient } from "@/components/ValueCheck"
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -214,6 +216,7 @@ export function HandoverChecklist({
   onChange: (v: string[]) => void
 }) {
   const { language } = usePreferences()
+  const { ageDays } = useValueCheckPatient()
   const groups = useMemo(
     () => handoverGroups(language === "bg" ? "bg" : "en"),
     [language],
@@ -264,7 +267,7 @@ export function HandoverChecklist({
                     {checked && <Text style={{ color: colors.background, fontSize: 13, fontWeight: "900", lineHeight: 15 }}>✓</Text>}
                   </View>
                   <Text style={{ color: checked ? colors.textPrimary : colors.textSecondary, fontSize: 13, flex: 1, lineHeight: 18 }}>
-                    {displayClinicalCode("option:HANDOVER_ITEM", opt.code, language, { label: opt.label })}
+                    {handoverItemText(opt.code, displayClinicalCode("option:HANDOVER_ITEM", opt.code, language, { label: opt.label }), ageDays, language)}
                   </Text>
                 </TouchableOpacity>
               )

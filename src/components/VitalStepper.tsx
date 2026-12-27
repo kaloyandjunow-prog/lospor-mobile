@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { View, Text, Pressable, PanResponder, useWindowDimensions, type ViewInstance } from "react-native"
 import { AppModal as Modal } from "@/components/AppModal"
 import { createGestureHandle } from "@/lib/gesture-lock"
@@ -246,7 +246,7 @@ export function VitalStepper({ value, onChange, min, max, manualMax = max, step 
   )
 }
 
-export function VitalNumber({ label, unit, value, onChange, unobtainable, onToggleUnobtainable, min, max, step = 1, precision = 0, labelUnableToObtain, labelNotAvailable }: {
+export function VitalNumber({ label, unit, value, onChange, unobtainable, onToggleUnobtainable, min, max, step = 1, precision = 0, labelUnableToObtain, labelNotAvailable, check }: {
   label: string
   unit: string
   value?: number | null
@@ -259,6 +259,8 @@ export function VitalNumber({ label, unit, value, onChange, unobtainable, onTogg
   precision?: number
   labelUnableToObtain?: string
   labelNotAvailable?: string
+  /** What is said under the value, such as "Are you sure?". */
+  check?: ReactNode
 }) {
   const { tc } = usePreferences()
   return (
@@ -292,6 +294,7 @@ export function VitalNumber({ label, unit, value, onChange, unobtainable, onTogg
         // narrow phone overflowed into the +/- buttons.
         <VitalStepper value={value} onChange={(next) => { hapticTick(); onChange(next) }} min={min} max={max} step={step} precision={precision} unit={unit} />
       )}
+      {unobtainable ? null : check}
     </View>
   )
 }

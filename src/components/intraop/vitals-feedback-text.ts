@@ -1,11 +1,14 @@
 import type { IntraopVitalKey } from "@lospor/core/intraop-vitals"
+import { intraopVitalCheck } from "@lospor/core/value-checks"
 import type { VitalEntryFeedback } from "@/lib/intraop-vital-entry"
 
-/** The message under a vital field: a hard error, else a soft warning, else nothing. */
+/** The message under a vital field: a hard error, else Core's "Are you sure?", else nothing. */
 export function vitalFeedbackText(
   feedback: VitalEntryFeedback,
   field: IntraopVitalKey,
   tc: (key: never) => string,
+  ageDays: number | null,
+  locale: string,
 ): { text: string; error: boolean } | null {
   const say = tc as (key: string) => string
   if (feedback.errors[field]) {
@@ -18,15 +21,6 @@ export function vitalFeedbackText(
         : say("vsErrorNumber")
     return { text, error: true }
   }
-  const warning = feedback.warnings[field]
-  if (!warning) return null
-  const low = warning === "low"
-  const key = field === "systolic" ? (low ? "vsWarningSysLow" : "vsWarningSysHigh")
-    : field === "diastolic" ? "vsWarningDiaHigh"
-    : field === "heartRate" ? (low ? "vsWarningHeartLow" : "vsWarningHeartHigh")
-    : field === "spO2" ? "vsWarningSpo2Low"
-    : field === "etco2" ? (low ? "vsWarningEtco2Low" : "vsWarningEtco2High")
-    : field === "temp" ? (low ? "vsWarningTempLow" : "vsWarningTempHigh")
-    : null
-  return key ? { text: say(key), error: false } : null
+  const text = intraopVitalCheck(field, feedback.values[field], ageDays, locale, feedback.values)
+  return text ? { text, error: false } : null
 }

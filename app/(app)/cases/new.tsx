@@ -29,6 +29,7 @@ import { postPreopServerCase } from "@/lib/preop-server-create"
 import { suggestASAFromTags } from "@/lib/preop-asa-suggestion"
 import { suggestHighRiskSurgery } from "@lospor/core/risk"
 import { PreopBodySizeFields } from "@/components/preop/PreopBodySizeFields"
+import { PressureCheck, ValueCheck, ValueCheckProvider } from "@/components/ValueCheck"
 import { USUAL_ADULT_AGE } from "@lospor/core/usual-values"
 import { startIntraop } from "@/lib/start-intraop"
 import { usePreopDocumentSettings } from "@/lib/preop-documents"
@@ -872,7 +873,7 @@ export default function NewCaseScreen() {
   const blockedErrorFor = (field: string) => blockedField === field ? blockedFieldMessage : undefined
 
   return (
-    <CaseActivityScope caseId={continueId ?? caseId} part="preop">
+    <CaseActivityScope caseId={continueId ?? caseId} part="preop"><ValueCheckProvider {...{ clinicalMode, ageYears, ageValue, ageUnit, weightKg, heightCm, sex }}>
       <Stack.Screen options={{ headerShown: false }} />
       <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         {preopMode === "overview" ? <PreopOverview tc={tc} shade={shade} items={computeSectionItems()} finalizedAt={preopFinalizedAt} caseStatus={preopCaseStatus} continueId={continueId ?? undefined} saving={saving || formLocked} onJump={jumpTo} onContinue={handleSubmit(onSubmit, onInvalid)} /> : <View style={{ flex: 1 }} {...(preopLayout === "sections" ? sectionSwipeResponder.panHandlers : {})}>
@@ -1015,26 +1016,27 @@ export default function NewCaseScreen() {
                   )} />
                 </View>
               </View>
+              <PressureCheck control={control} systolic="bpSystolic" diastolic="bpDiastolic" />
               <Controller control={control} name="heartRate" render={({ field }) => (
                 <Controller control={control} name="heartRateUnobtainable" render={({ field: uto }) => (
-                  <VitalNumber label={tc("heartRateLabel")} unit="bpm" value={field.value} onChange={field.onChange} min={pediatricMode ? 10 : heartRateRange?.min ?? 1} max={pediatricMode ? 350 : heartRateRange?.max ?? 300} step={heartRateRange?.step ?? 1} unobtainable={!!uto.value} onToggleUnobtainable={() => { uto.onChange(!uto.value); if (!uto.value) field.onChange(null) }} labelUnableToObtain={tc("unableToObtain")} required={preopProfile.vitalsRequired.heartRate} error={localizedPreopValidationMessage(errors.heartRate?.message, tc)} />
+                  <VitalNumber check={<ValueCheck field="heartRate" value={field.value} />} label={tc("heartRateLabel")} unit="bpm" value={field.value} onChange={field.onChange} min={pediatricMode ? 10 : heartRateRange?.min ?? 1} max={pediatricMode ? 350 : heartRateRange?.max ?? 300} step={heartRateRange?.step ?? 1} unobtainable={!!uto.value} onToggleUnobtainable={() => { uto.onChange(!uto.value); if (!uto.value) field.onChange(null) }} labelUnableToObtain={tc("unableToObtain")} required={preopProfile.vitalsRequired.heartRate} error={localizedPreopValidationMessage(errors.heartRate?.message, tc)} />
                 )} />
               )} />
               {preopProfile.shownField("heartArrhythmia") ? <Controller control={control} name="heartArrhythmia" render={({ field }) => <ClinicalYesNoRow label={tc("arrhythmiaLabel")} value={field.value ?? null} onValueChange={field.onChange} activeColor={colors.warning} />} /> : null}
               <Controller control={control} name="spO2" render={({ field }) => (
                 <Controller control={control} name="spO2Unobtainable" render={({ field: uto }) => (
-                  <VitalNumber label={tc("spO2Label")} unit="%" value={field.value} onChange={field.onChange} min={spo2Range?.min ?? 0} max={spo2Range?.max ?? 100} step={spo2Range?.step ?? 1} unobtainable={!!uto.value} onToggleUnobtainable={() => { uto.onChange(!uto.value); if (!uto.value) field.onChange(null) }} labelUnableToObtain={tc("unableToObtain")} />
+                  <VitalNumber check={<ValueCheck field="spO2" value={field.value} />} label={tc("spO2Label")} unit="%" value={field.value} onChange={field.onChange} min={spo2Range?.min ?? 0} max={spo2Range?.max ?? 100} step={spo2Range?.step ?? 1} unobtainable={!!uto.value} onToggleUnobtainable={() => { uto.onChange(!uto.value); if (!uto.value) field.onChange(null) }} labelUnableToObtain={tc("unableToObtain")} />
                 )} />
               )} />
               <Controller control={control} name="temperature" render={({ field }) => (
                 <Controller control={control} name="temperatureUnobtainable" render={({ field: uto }) => {
                   const cv = convertedMeasurement("temperature", unitPrefs, field.value, field.onChange, temperatureRange?.min ?? 0, temperatureRange?.max ?? 45, temperatureRange?.step ?? 0.1)
-                  return <VitalNumber label={tc("temperatureLabel")} unit={cv.unit} value={cv.value} onChange={cv.onChange} min={cv.min} max={cv.max} step={cv.step} precision={cv.precision || 1} unobtainable={!!uto.value} onToggleUnobtainable={() => { uto.onChange(!uto.value); if (!uto.value) field.onChange(null) }} labelUnableToObtain={tc("unableToObtain")} />
+                  return <VitalNumber check={<ValueCheck field="temperature" value={field.value} />} label={tc("temperatureLabel")} unit={cv.unit} value={cv.value} onChange={cv.onChange} min={cv.min} max={cv.max} step={cv.step} precision={cv.precision || 1} unobtainable={!!uto.value} onToggleUnobtainable={() => { uto.onChange(!uto.value); if (!uto.value) field.onChange(null) }} labelUnableToObtain={tc("unableToObtain")} />
                 }} />
               )} />
               <Controller control={control} name="respiratoryRate" render={({ field }) => (
                 <Controller control={control} name="respiratoryRateUnobtainable" render={({ field: uto }) => (
-                  <VitalNumber label={tc("respiratoryRateLabel")} unit="/min" value={field.value} onChange={field.onChange} min={respiratoryRange?.min ?? 0} max={pediatricMode ? 150 : respiratoryRange?.max ?? 50} step={respiratoryRange?.step ?? 1} unobtainable={!!uto.value} onToggleUnobtainable={() => { uto.onChange(!uto.value); if (!uto.value) field.onChange(null) }} labelUnableToObtain={tc("unableToObtain")} required={preopProfile.vitalsRequired.respiratoryRate} error={localizedPreopValidationMessage(errors.respiratoryRate?.message, tc)} />
+                  <VitalNumber check={<ValueCheck field="respiratoryRate" value={field.value} />} label={tc("respiratoryRateLabel")} unit="/min" value={field.value} onChange={field.onChange} min={respiratoryRange?.min ?? 0} max={pediatricMode ? 150 : respiratoryRange?.max ?? 50} step={respiratoryRange?.step ?? 1} unobtainable={!!uto.value} onToggleUnobtainable={() => { uto.onChange(!uto.value); if (!uto.value) field.onChange(null) }} labelUnableToObtain={tc("unableToObtain")} required={preopProfile.vitalsRequired.respiratoryRate} error={localizedPreopValidationMessage(errors.respiratoryRate?.message, tc)} />
                 )} />
               )} />
               <Field label={tc("physicalExamReport")} error={blockedErrorFor("physicalExamReport")}>
@@ -1198,6 +1200,6 @@ export default function NewCaseScreen() {
           </TouchableOpacity>
         </View>}
       </KeyboardAvoidingView>
-    </CaseActivityScope>
+    </ValueCheckProvider></CaseActivityScope>
   )
 }

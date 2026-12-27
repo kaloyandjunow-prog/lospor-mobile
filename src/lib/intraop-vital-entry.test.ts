@@ -42,15 +42,13 @@ describe("intraoperative vital entry", () => {
     })
   })
 
-  it("warns without blocking chartable clinical extremes", () => {
+  it("keeps chartable clinical extremes, for the question under the field", () => {
     const vital = buildVitalEntry({
       ...emptyInput(), systolic: "301", diastolic: "151", heartRate: "39", temp: "42",
     }, identityConversions)
     const feedback = vitalEntryFeedback(vital)
     expect(feedback.hasHardErrors).toBe(false)
-    expect(feedback.warnings).toMatchObject({
-      systolic: "high", diastolic: "high", heartRate: "low", temp: "high",
-    })
+    expect(feedback.values).toMatchObject({ systolic: 301, diastolic: 151, heartRate: 39, temp: 42 })
   })
 
   it("edits the same logical event ID and leaves no removed dependent event", () => {

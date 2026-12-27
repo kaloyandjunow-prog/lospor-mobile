@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity } from "react-native"
 import { useFluidQuickPick } from "@/components/intraop/use-sheet-quick-pick"
 import { Sheet } from "@/components/intraop/Sheet"
 import { DoseSelector } from "@/components/intraop/DoseSelector"
+import { useValueCheck } from "@/components/ValueCheck"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import {
   calculatePediatricMaintenanceRateMlPerHour,
@@ -196,6 +197,9 @@ export function FluidSheet({
   const bolusSlider = fluidBolusSlider({ clinicalMode, weightKg: patientWeightKg })
   // Chosen in the row panel's search (new layout): picked here as a tap in this list would, with a typed volume.
   const notEntered = useFluidQuickPick({ visible, fluids: fluidList, select: selectFluid, picked: flFluid?.name, value: flEntryMode === "RATE" ? flRate : isBolus ? flBolus : flVol, setVolume: setFlVol, setRate: setFlRate })
+  // One fluid at a time: a bolus or a bag. A rate runs on, and its total is not known here.
+  const volume = isBolus ? flBolus : flEntryMode === "VOLUME" ? flVol : ""
+  const volumeCheck = useValueCheck("fluidMl", volume ? Number(volume.replace(",", ".")) : null)
 
   function selectMode(mode: FluidSheetMode) {
     if (mode === "BOLUS") { setFlEntryMode(mode); return }
@@ -297,7 +301,7 @@ export function FluidSheet({
               min={bolusSlider.min} max={bolusSlider.max} step={bolusSlider.step} manualMax={5000}
               valuePlaceholder={tc("fluidVolume")}
               unitSuffix="mL"
-              notice={notEntered}
+              notice={notEntered ?? volumeCheck}
               manualEntryOnly={!prospectiveGuidanceEnabled}
               concentrationOptions={prospectiveGuidanceEnabled ? selectedSurface?.concentrationOptions ?? concentrations[flFluid.name] : undefined}
               concentration={flConcentration} onConcentrationChange={changeConcentration}
@@ -320,7 +324,7 @@ export function FluidSheet({
             step={flEntryMode === "VOLUME" ? selectedSurface?.step ?? 50 : FLUID_RATE_SLIDER.step}
             valuePlaceholder={flEntryMode === "VOLUME" ? tc("fluidVolume") : tc("rateLabel")}
             unitSuffix={flEntryMode === "VOLUME" ? "mL" : "mL/h"}
-            notice={notEntered}
+            notice={notEntered ?? volumeCheck}
             manualEntryOnly={!prospectiveGuidanceEnabled}
             routes={selectedSurface?.routes ?? routes[flFluid.name]}
             route={selectedSurface?.route ?? flRoute}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { PanResponder, Pressable, Text, useWindowDimensions, View, type ViewInstance } from "react-native"
 import { AppModal as Modal } from "@/components/AppModal"
 import { colors, withAlpha } from "@/theme/colors"
@@ -358,7 +358,7 @@ export function VitalStepper({ value, onChange, min, max, step = 1, precision = 
   )
 }
 
-export function VitalNumber({ label, unit, value, onChange, unobtainable, onToggleUnobtainable, min, max, step = 1, precision = 0, labelUnableToObtain, required = false, error }: {
+export function VitalNumber({ label, unit, value, onChange, unobtainable, onToggleUnobtainable, min, max, step = 1, precision = 0, labelUnableToObtain, required = false, error, check }: {
   label: string
   unit: string
   value?: number | null
@@ -371,7 +371,7 @@ export function VitalNumber({ label, unit, value, onChange, unobtainable, onTogg
   precision?: number
   labelUnableToObtain?: string
   required?: boolean
-  error?: string
+  error?: string; check?: ReactNode
 }) {
   const { tc } = usePreferences()
   return (
@@ -405,7 +405,7 @@ export function VitalNumber({ label, unit, value, onChange, unobtainable, onTogg
         // narrow phone overflowed into the +/- buttons.
         <VitalStepper value={value} onChange={(next) => { impact(); onChange(next) }} min={min} max={max} step={step} precision={precision} unit={unit} />
       )}
-      {error ? <Text style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>{error}</Text> : null}
+      {error ? <Text style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>{error}</Text> : null}{unobtainable ? null : check}
     </View>
   )
 }

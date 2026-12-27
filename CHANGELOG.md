@@ -11,12 +11,15 @@
   loss and the preop visit; the preop and postop forms and the summaries follow too, never over something being typed.
 - The case summary also shows blood loss, an anticipated difficult airway, PEEP, the volume of each infusion, discharge
   notes, and all diagnoses and procedures.
+- **"Are you sure?" under an unusual value**, by the patient's age: height, weight, vital signs, labs, tube size, a single
+  bolus or bag, urine and blood loss, and a diastolic pressure that is not below the systolic. It never stops saving.
 
 ### Fixed
 
 - A newborn's age is shown in days, and an age entered in months in months.
 - What was not measured is shown as "—", not as 0, and a missing recovery score no longer reads "/10".
 - A total typed at the end of the case and not confirmed with Done is recorded.
+- The handover instructions name a child's own limits for heart and breathing rate, in the form and in the summary.
 
 ## [10.18.1] - 2026-12-26
 

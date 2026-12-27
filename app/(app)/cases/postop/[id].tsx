@@ -49,6 +49,7 @@ import type { PediatricAgeUnit } from "@lospor/core/pediatric"
 import { aldreteFromServerPostop } from "@/lib/postop-aldrete-hydration"
 import { aldreteCriteria, stewardCriteria } from "@/lib/postop-aldrete-criteria"
 import { PostopVitalsAndScore } from "@/components/postop/PostopVitalsAndScore"
+import { ValueCheckProvider } from "@/components/ValueCheck"
 import { PostopPainDisposition } from "@/components/postop/PostopPainDisposition"
 import { OverflowCueScrollView } from "@/components/intraop/OverflowCueScrollView"
 import { PostopSectionPill } from "@/components/postop/PostopSectionPill"
@@ -460,7 +461,7 @@ export default function PostopFormScreen() {
   }
 
   return (
-    <CaseActivityScope caseId={id} part="postop">
+    <CaseActivityScope caseId={id} part="postop"><ValueCheckProvider clinicalMode={clinicalMode} {...patientAge}>
       <Stack.Screen options={{ title: tc("postopTitle"), headerShown: false }} />
       <AppHeader title={tc("postopTitle")} showNewCase={false} />
       {caseStatus === "COMPLETE" && finalizedAt && (
@@ -553,6 +554,6 @@ export default function PostopFormScreen() {
         </ScrollView>
         </View>
       </KeyboardAvoidingView>
-    </CaseActivityScope>
+    </ValueCheckProvider></CaseActivityScope>
   )
 }

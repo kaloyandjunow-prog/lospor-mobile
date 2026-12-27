@@ -8,7 +8,7 @@ vi.mock("@expo/vector-icons/Ionicons", () => ({
   default: ({ name }: { name: string }) => <>{name}</>,
 }))
 
-import { render } from "@/test/render"
+import { renderWithPreferences as render } from "../fluid-sheet-test-fixtures"
 import { FluidStatusHybrid } from "./FluidStatusHybrid"
 
 const props = {

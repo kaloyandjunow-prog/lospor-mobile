@@ -1,10 +1,8 @@
 import {
   INTRAOP_VITAL_KEYS,
   invalidIntraopVitalFields,
-  intraopVitalWarning,
   type IntraopVitalHardError,
   type IntraopVitalKey,
-  type IntraopVitalWarning,
 } from "@lospor/core/intraop-vitals"
 
 import type { LogEvent } from "@/lib/intraop-log-event"
@@ -19,7 +17,8 @@ export type VitalEntryConversions = {
 
 export type VitalEntryFeedback = {
   errors: Partial<Record<IntraopVitalKey, IntraopVitalHardError>>
-  warnings: Partial<Record<IntraopVitalKey, IntraopVitalWarning>>
+  /** The reading in the record's units: an unusual one is kept, and asked about under its field. */
+  values: Partial<Record<IntraopVitalKey, unknown>>
   hasHardErrors: boolean
 }
 
@@ -57,15 +56,8 @@ export function vitalEntryFeedback(
   values: Partial<Record<IntraopVitalKey, unknown>>,
 ): VitalEntryFeedback {
   const errors: VitalEntryFeedback["errors"] = {}
-  const warnings: VitalEntryFeedback["warnings"] = {}
   for (const issue of invalidIntraopVitalFields(values)) errors[issue.field] = issue.error
-  for (const key of INTRAOP_VITAL_KEYS) {
-    const value = values[key]
-    if (typeof value !== "number") continue
-    const warning = intraopVitalWarning(key, value)
-    if (warning) warnings[key] = warning
-  }
-  return { errors, warnings, hasHardErrors: Object.keys(errors).length > 0 }
+  return { errors, values, hasHardErrors: Object.keys(errors).length > 0 }
 }
 
 export function hasAnyVitalValue(values: Partial<Record<IntraopVitalKey, unknown>>): boolean {
