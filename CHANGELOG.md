@@ -1,5 +1,23 @@
 # Changelog - LOSPOR Mobile
 
+## [Unreleased]
+
+### Added
+
+- **Bolus** beside Bag and Rate when adding a fluid, with quick volumes (a child's by weight).
+- **Total given (by hand)**: one row for each fluid, in Fluids and at the end of the case, with the calculated amount
+  beside it and a way back to it.
+- **Open screens keep up by themselves.** The intraop screen takes in technique, airway, access, monitoring, labs, blood
+  loss and the preop visit; the preop and postop forms and the summaries follow too, never over something being typed.
+- The case summary also shows blood loss, an anticipated difficult airway, PEEP, the volume of each infusion, discharge
+  notes, and all diagnoses and procedures.
+
+### Fixed
+
+- A newborn's age is shown in days, and an age entered in months in months.
+- What was not measured is shown as "—", not as 0, and a missing recovery score no longer reads "/10".
+- A total typed at the end of the case and not confirmed with Done is recorded.
+
 ## [10.18.1] - 2026-12-26
 
 Released with Core 10.18.1, API 10.18.1 and Web 10.18.1.

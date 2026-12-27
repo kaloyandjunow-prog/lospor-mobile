@@ -194,6 +194,7 @@ export type IntraopTabContentBuilderProps = {
   bloodLossMl: FluidsProps["bloodLossMl"]
   setBloodLossMl: FluidsProps["setBloodLossMl"]
   fluidsScreen?: FluidsProps["screen"]
+  setFluidTotal?: FluidsProps["onSetFluidTotal"]
   eventLogScreen?: EventsProps["eventLogScreen"]
 }
 
@@ -367,7 +368,7 @@ export function buildIntraopTabContentProps(props: IntraopTabContentBuilderProps
     } }
 
     case "fluids": return { tab, content: {
-      ...fluidsTabTotals({ timetable, preop, caseIbw, caseTbw, caseBsa, infusionWeightBasis, tc, attention }),
+      ...fluidsTabTotals({ timetable, preop, caseIbw, caseTbw, caseBsa, infusionWeightBasis, tc, attention, onSetFluidTotal: props.isWatching ? undefined : props.setFluidTotal }),
       urinaryCatheter: monitoring.includes("urinaryCatheter"),
       urineMl,
       setUrineMl,

@@ -33,6 +33,7 @@ import { COMPLICATION_ITEMS } from "@/lib/intraop-static-options"
 import { applyIntraopChartChange } from "@/lib/apply-intraop-chart-change"
 import { pediatricAgeFromPreop, useAllergyCheck, type IntraopPreopSummary } from "@/lib/intraop-preop-summary"
 import { agentRuleLookup, useIntraopOptionSets } from "@/lib/use-intraop-option-sets"
+import { fluidStampAfterTotal } from "@lospor/core/intraop-totals"
 import { useIntraopCaseLifecycle, useEventStatePatch } from "@/lib/use-intraop-case-lifecycle"
 import { useIntraopPremedication } from "@/lib/use-intraop-premedication"
 import { useIntraopPremedicationPrefill } from "@/lib/use-intraop-premedication-prefill"
@@ -235,12 +236,12 @@ export default function IntraopLiveScreen() {
   // Fluid sheet + end options
   const {
     flOpen, setFlOpen, flFluid, setFlFluid, flVol, setFlVol,
-    flEntryMode, setFlEntryMode, flRate, setFlRate, resetFluidDraft,
+    flEntryMode, setFlEntryMode, flRate, setFlRate, flBolus, setFlBolus, resetFluidDraft,
     flConcentration, setFlConcentration, flRoute, setFlRoute, setFlRule,
     flEndOpen, setFlEndOpen, flEndTarget, flEndCustom, setFlEndCustom,
     flEndRate, setFlEndRate, changeFluidRate,
     openFluid, confirmFluid, openFluidEnd, confirmFluidEnd, stopFluidDirect,
-  } = useFluidEntry(saveTagged, setEntryTs, setActiveFluids, stampFor, fluidConflictCheck(activeFluids, tc, language))
+  } = useFluidEntry(saveTagged, setEntryTs, setActiveFluids, stampFor, fluidConflictCheck(activeFluids, tc, language), (fluid, ts) => fluidStampAfterTotal(logRef.current, fluid, ts))
   // (Cleared below, once the gas and shock sheets are known: a card can open those too.)
 
   // Agent sheet
@@ -325,7 +326,7 @@ export default function IntraopLiveScreen() {
     awNasalTubeSize, setAwNasalTubeSize, awNasalCuffed, setAwNasalCuffed, awDltType, setAwDltType, awDltSide, setAwDltSide, awDltSize, setAwDltSize,
     awEbSize, setAwEbSize, awExpandedDevice, setAwExpandedDevice, awExpandedWasComplete, awClGrade, setAwClGrade, awVentModes, setAwVentModes,
     awVentExpanded, setAwVentExpanded, awNotes, setAwNotes, awPresentsIntubated, setAwPresentsIntubated, awNotApplicable, setAwNotApplicable,
-    saveAirwaySection,
+    saveAirwaySection, adoptAirway,
   } = useIntraopAirwaySection(caseLoaded, patchIntraopSection, tc("errorLabel"), airwayScreen === "legacy" ? chartLegacyAirwayDevice : undefined, airwayScreen === "legacy" ? removeLegacyAirwayEvents : undefined)
   useRetryLegacyAirwayEvents({ startRef, isWatching, airwayScreen, awDevices, caseStartTime, chartLegacyAirwayDevice, pendingRef: pendingLegacyAirwayEventsRef })
   // Keep structured airway entries in the suggestion context as well as the
@@ -351,7 +352,7 @@ export default function IntraopLiveScreen() {
   const {
     endCaseOpen, endCaseAsked, endCasePreset, setEndCaseOpen, startAtOpen, setStartAtOpen, startAtInput, setStartAtInput,
     startAtDay, openStartAt,
-    endCaseDecisions, setEndCaseDecisions, continuedPostopItems, caseEnded, resumeSecsLeft, startCaseNow, startCaseAt, openEndCase, finaliseCase,
+    endCaseDecisions, setEndCaseDecisions, continuedPostopItems, caseEnded, resumeSecsLeft, startCaseNow, startCaseAt, openEndCase, finaliseCase, setFluidTotal,
     resumeCase, resumeUnlimited, restoreEndedCase, showResumedElsewhere,
     endCaseRunningItems, afterEndItems, resolveAfterEnd, setChosenEndTs, attention,
   } = useIntraopCaseLifecycle({
@@ -435,16 +436,15 @@ export default function IntraopLiveScreen() {
     complicationItems: COMPLICATION_ITEMS,
     errorLabel: tc("errorLabel"),
     enqueueEventSave, runBatched, pendingSaveCountRef, legacyWebLogNeedsSyncRef, baseIntraopUpdatedAtRef, startRef, setCaseInfo, setTechniques,
-    setPositions, setMonitoring, setPreop, setCaseMonthYear, setCaseStartTime, setCaseEndTime, setCaseEndNextDay, setCaseTimezone, setAwTools,
-    setAwDevices,
+    setPositions, setMonitoring, setPreop, setCaseMonthYear, setCaseStartTime, setCaseEndTime, setCaseEndNextDay, setCaseTimezone,
+    adoptAirway, airwayPickerOpen: awExpandedDevice != null,
     onIntraopRecord: record => {
       airwayExchange.hydrate(record)
       setTechniqueSides(parseTechniqueSides(record.techniqueSides))
       const prepared = record.equipmentPrepared
       setEquipmentPrepared(prepared && typeof prepared === "object" && !Array.isArray(prepared) ? Object.fromEntries(Object.entries(prepared).filter(([, value]) => typeof value === "boolean")) : {})
     },
-    setAwLmaSize, setAwOralTubeSize, setAwOralCuffed, setAwNasalTubeSize, setAwNasalCuffed, setAwDltType, setAwDltSide, setAwDltSize, setAwEbSize,
-    setAwClGrade, setAwVentModes, setAwVentExpanded, setAwNotes, setAwPresentsIntubated, setAwNotApplicable, setAdvMonOpen, setVascularAccesses,
+    setAwVentExpanded, setAdvMonOpen, setVascularAccesses,
     setPremedEveningText, setPremedMorningText, setSelectedComplications, setComplicationsNotes, hydrateFluidStatus, hydrateLabs, setPendingCount,
     setSyncState, setSyncErrorMessage, setLog, setElapsedMs, applyActiveState, endedAtRef, setTimetable, setTtColCount, setCaseLoaded,
   })
@@ -559,7 +559,7 @@ export default function IntraopLiveScreen() {
           saveComplications, removeLegacyComplication, eventActions, promptDelete, prevVitalFor, ttColCount,
           caseIbw, caseTbw, caseBsa, infusionWeightBasis: INFUSION_WEIGHT_BASIS,
           urineMl, setUrineMl, bloodLossMl, setBloodLossMl,
-          fluidsScreen,
+          fluidsScreen, setFluidTotal,
           eventLogScreen,
           chartPage, caseEnded, resumeSecsLeft, resumeCase, setChartPage, setTtColCount,
           handleChartTimetableChange, setEntryTs, slotOpen, slotTs, timeStr, slotEventSearch,
@@ -587,7 +587,7 @@ export default function IntraopLiveScreen() {
           infCustomConcentration, infFormulation, infRule,
           infActOpen, setInfActOpen, infActTgt, infActRate, changeRate, stopInfusion, infActTs,
           infActConcentration, setInfActConcentration, flOpen, setFlOpen, setFlFluid, setFlVol,
-          flEntryMode, setFlEntryMode, flRate, setFlRate, resetFluidDraft,
+          flEntryMode, setFlEntryMode, flRate, setFlRate, flBolus, setFlBolus, resetFluidDraft,
           setFlConcentration, flRoute, setFlRoute, setFlRule,
           pediatricFluidProfiles: PEDIATRIC_FLUID_PROFILES, agentRule: agentRuleLookup(clinicalRulesSnapshot, pediatricMode),
           pediatricInfusionProfiles: PEDIATRIC_INFUSION_PROFILES,

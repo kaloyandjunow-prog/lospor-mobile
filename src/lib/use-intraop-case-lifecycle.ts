@@ -18,6 +18,8 @@ import { localTimeOf } from "@lospor/core/intraop-time"
 import type { EndCasePreset } from "@/lib/use-end-case-time"
 import { clockTimeFromHhmm, instantForTimeInCase, instantWithinCase } from "@lospor/core/time-entry"
 import { startAsksForEnd } from "@lospor/core/intraop-commands"
+import { setFluidTotal as logWithFluidTotal, type FluidProductTotal } from "@lospor/core/intraop-totals"
+import { uid } from "@/lib/intraop-log-event"
 import { logAfterAttentionAnswer, useIntraopAttention } from "@/lib/use-intraop-attention"
 import type { SuggestionContext } from "@lospor/core/intraop-suggestions"
 import { useCaseSaveState } from "@/lib/use-case-save-state"
@@ -257,9 +259,19 @@ export function useIntraopCaseLifecycle({
     setResumeSecsLeft(next.resumeSecsLeft)
   }
 
-  async function finaliseCase(continuedItems: string[], endTs = serverNow().toISOString()) {
+  /** A fluid's total entered by hand (null: back to the calculated one), for everything given up to now or the case end. */
+  async function setFluidTotal(row: FluidProductTotal, volumeMl: number | null, at?: string) {
+    const now = serverNow()
+    const ended = timeline.endedAtRef.current
+    const upTo = at ?? (ended && ended.getTime() < now.getTime() ? ended : now).toISOString()
+    await timeline.syncLog(logWithFluidTotal(timeline.logRef.current as never, row, volumeMl, upTo, now, uid) as LogEvent[])
+  }
+
+  async function finaliseCase(continuedItems: string[], endTs = serverNow().toISOString(), totals: { row: FluidProductTotal; volumeMl: number | null }[] = []) {
     // Ending an ended case again would move its saved end to now.
     if (caseEndedAtRef.current) return
+    // After the stops, so each total covers everything given up to the end.
+    for (const { row, volumeMl } of totals) await setFluidTotal(row, volumeMl, endTs)
     setEndCaseOpen(false)
     const parsedEnd = new Date(endTs)
     const next = buildFinaliseCaseState(
@@ -473,6 +485,7 @@ export function useIntraopCaseLifecycle({
     startCaseAt,
     openEndCase,
     finaliseCase,
+    setFluidTotal,
     resumeCase,
     endCaseRunningItems,
     afterEndItems,

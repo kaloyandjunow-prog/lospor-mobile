@@ -123,3 +123,27 @@ describe("airway autosave", () => {
     expect(harness.patch).toHaveBeenCalledTimes(1)
   })
 })
+
+describe("the airway changed on another device", () => {
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+  const values = {
+    awTools: [], awDevices: [], awLmaSize: null, awOralTubeSize: null, awOralCuffed: null, awNasalTubeSize: null, awNasalCuffed: null,
+    awDltType: null, awDltSide: null, awDltSize: null, awEbSize: null, awClGrade: "", awVentModes: [], awNotes: "", awPresentsIntubated: false, awNotApplicable: false,
+  }
+
+  it("is shown without being sent back or charted again, and the next edit here is saved", async () => {
+    const charted = vi.fn()
+    const harness = setup(charted)
+    harness.load(hook => hook.adoptAirway(values))
+    act(() => harness.hook.adoptAirway({ ...values, awDevices: ["ETT_ORAL"], awOralTubeSize: "7.5", awOralCuffed: true }))
+    await act(async () => { vi.advanceTimersByTime(2_000) })
+    expect(harness.hook.awOralTubeSize).toBe("7.5")
+    expect(harness.patch).not.toHaveBeenCalled()
+    expect(charted).not.toHaveBeenCalled()
+    act(() => harness.hook.setAwNotes("Two attempts"))
+    await act(async () => { vi.advanceTimersByTime(2_000) })
+    expect(harness.patch).toHaveBeenCalledTimes(1)
+    expect(charted).not.toHaveBeenCalled()
+  })
+})

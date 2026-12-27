@@ -13,6 +13,8 @@ export type {
 } from "@lospor/core/intraop-types"
 
 export type FluidEntryMode = "VOLUME" | "RATE"
+/** How the fluid sheet is entered: a bolus is stored as a volume with `bolus`. */
+export type FluidSheetMode = FluidEntryMode | "BOLUS"
 export type FluidRateChange = { ts: string; rate: string; unit: string }
 export type EventType = CoreEventType | "fluid_rate"
 

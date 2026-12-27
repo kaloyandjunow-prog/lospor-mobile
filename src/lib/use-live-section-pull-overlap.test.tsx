@@ -26,6 +26,9 @@ vi.mock("@/lib/case-activity-store", () => ({
   },
 }))
 
+const look = vi.hoisted(() => ({ onVersion: null as null | ((version: Record<string, unknown>) => void) }))
+vi.mock("@/lib/use-case-version", () => ({ useCaseVersion: (_id: string, onVersion: typeof look.onVersion) => { look.onVersion = onVersion } }))
+
 import { resetFormActivityForTests, useLiveSectionPull } from "./use-live-section-pull"
 
 const form = {
@@ -48,6 +51,17 @@ describe("one read at a time", () => {
     state.unsaved = false
   })
   afterEach(() => vi.useRealTimers())
+
+  it("reads the case when a look finds it changed, with editing cues off too, and not for its own saved copy", async () => {
+    render(<Harness />)
+    act(() => look.onVersion!({ postopRevision: 3 }))
+    act(() => look.onVersion!({ preopRevision: 9 }))
+    await flush()
+    expect(state.reads).toBe(0)
+    act(() => look.onVersion!({ postopRevision: 4 }))
+    await flush()
+    expect(state.reads).toBe(1)
+  })
 
   it("reads a change that arrives meanwhile after the first read, not alongside it", async () => {
     render(<Harness />)

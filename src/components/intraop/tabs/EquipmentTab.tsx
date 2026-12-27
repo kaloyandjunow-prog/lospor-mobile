@@ -1,4 +1,5 @@
 import { View, Text } from "react-native"
+import { recordAge } from "@lospor/core/record-facts"
 import { calcEquipment } from "@/lib/equipment-calculator"
 import { getMedicationWarnings } from "@/lib/risk-derivation"
 import { allergyRecords, uncheckedAllergies } from "@lospor/core/allergy-drug-check"
@@ -43,6 +44,7 @@ export function EquipmentTab({
   const { onScroll, scrollEventThrottle } = useIntraopHeaderScroll()
   const pediatricMode = preop?.clinicalMode === "PEDIATRIC"
   const pediatricAge = pediatricAgeFromPreop(preop)
+  const preopAge = recordAge(preop ? { ageYears: preop.age, ageValue: preop.ageValue, ageUnit: preop.ageUnit } : null, language)
   const hasPreop = !!preop && (
     pediatricMode
       ? pediatricAge != null || preop.weight != null || preop.height != null
@@ -104,7 +106,7 @@ export function EquipmentTab({
           {/* Patient summary */}
           <View style={{ backgroundColor:shade("#111111"), borderRadius:14, borderWidth:1, borderColor:shade("#1e2d40"),
             padding:14, marginBottom:16, flexDirection:"row", gap:16, flexWrap:"wrap" }}>
-            {preop?.age    != null && <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{tc("agePlaceholder")} <Text style={{ color:shade("#f8fafc"), fontWeight:"700" }}>{preop.age < 1 ? `${Math.round(preop.age * 12)}${tc("monthsShort")}` : `${preop.age}${tc("yearsShort")}`}</Text></Text>}
+            {preopAge && <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{tc("agePlaceholder")} <Text style={{ color:shade("#f8fafc"), fontWeight:"700" }}>{preopAge}</Text></Text>}
             {preop?.weight != null && <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{tc("weightPlaceholder")} <Text style={{ color:shade("#f8fafc"), fontWeight:"700" }}>{preop.weight} kg</Text></Text>}
             {preop?.height != null && <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{tc("heightPlaceholder")} <Text style={{ color:shade("#f8fafc"), fontWeight:"700" }}>{preop.height} cm</Text></Text>}
             {preop?.sex    != null && <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{tc("sexLabel")} <Text style={{ color:shade("#f8fafc"), fontWeight:"700" }}>{preop.sex === "MALE" ? tc("sexMale") : preop.sex === "FEMALE" ? tc("sexFemale") : preop.sex}</Text></Text>}

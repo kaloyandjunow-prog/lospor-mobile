@@ -2,11 +2,18 @@ import { isValidTimeZone, localTimeOf } from "@lospor/core/intraop-time"
 import type { LogEvent } from "./intraop-log-event"
 import { formatTs } from "./intraop-format"
 
+/** The edited amount: a drug's dose, or the volume of a fluid bolus. */
+export function editedAmount(event: LogEvent, amount: string): Partial<LogEvent> {
+  if (event.type === "drug") return { dose: amount }
+  const volumeMl = Math.round(Number(amount))
+  return event.bolus && Number.isFinite(volumeMl) && volumeMl > 0 ? { bagVolumeMl: volumeMl, volume: String(volumeMl) } : {}
+}
+
 /** The editor opens on the entry's time in the case zone (10.9.0), not the phone's; without a zone, the phone's, as before. */
 export function intraopEventEditDraft(event: LogEvent, timeZone?: string | null): { dose: string; time: string } {
   const zoned = timeZone && isValidTimeZone(timeZone) ? localTimeOf(new Date(event.ts), timeZone) : null
   return {
-    dose: event.type === "drug" ? (event.dose ?? "") : "",
+    dose: event.type === "drug" ? (event.dose ?? "") : event.bolus ? String(event.bagVolumeMl ?? event.volume ?? "") : "",
     time: zoned ?? formatTs(event.ts),
   }
 }
@@ -36,7 +43,7 @@ export function applyIntraopEventEdit(
     const { timeApproximate: _approximate, ...exact } = event
     return {
       ...(ts !== event.ts ? exact : event),
-      ...(event.type === "drug" ? { dose: editDose } : {}),
+      ...editedAmount(event, editDose),
       ts,
     }
   })

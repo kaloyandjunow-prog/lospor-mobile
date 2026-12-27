@@ -2,6 +2,7 @@ import { useState } from "react"
 import { doseEntryNotice, doseEntryRefusal } from "@lospor/core/dose-entry"
 import { Text, TextInput, TouchableOpacity, View } from "react-native"
 import type { LogEvent } from "@/lib/intraop-log-event"
+import { VitalStepper } from "@/components/VitalStepper"
 import { Sheet } from "./Sheet"
 import { formatMessage } from "@/i18n/locale"
 import { usePreferences } from "@/lib/preferences-context"
@@ -50,6 +51,14 @@ export function EditEventSheet({
       {event && (
         <View style={{ gap:14 }}>
           <View>
+            {event.bolus ? (
+              <View testID="edit-bolus-volume">
+                <Text style={{ color:shade("#94a3b8"), fontSize:12, fontWeight:"700", letterSpacing:1,
+                  textTransform:"uppercase", marginBottom:8 }}>{tc("fluidVolumeLabel")}</Text>
+                <VitalStepper value={dose ? Number(dose) : null} onChange={value => onDoseChange(value == null ? "" : String(value))}
+                  min={0} max={1000} manualMax={5000} step={10} precision={0} unit="mL" />
+              </View>
+            ) : null}
             {event.type === "drug" && (
               <>
                 <Text style={{ color:shade("#94a3b8"), fontSize:12, fontWeight:"700", letterSpacing:1,

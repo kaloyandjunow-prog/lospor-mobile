@@ -9,7 +9,7 @@ import type { FluidConflictCheck } from "./fluid-conflict-question"
 
 type FluidEntryHook = ReturnType<typeof useFluidEntry>
 
-function setup(running: ActiveFluid[] = [], ask?: FluidConflictCheck["ask"]) {
+function setup(running: ActiveFluid[] = [], ask?: FluidConflictCheck["ask"], askSameBag?: FluidConflictCheck["askSameBag"]) {
   let result: FluidEntryHook | null = null
   let activeFluids: ActiveFluid[] = [...running]
   const save = vi.fn(async (
@@ -27,7 +27,7 @@ function setup(running: ActiveFluid[] = [], ask?: FluidConflictCheck["ask"]) {
   function Harness() {
     // The row stamp as the screen resolves it: a row time stays, no row is "now".
     result = useFluidEntry(save, () => {}, setActiveFluids, rowTs => rowTs ?? "2026-08-02T09:00:00.000Z",
-      ask ? { running: activeFluids, ask } : undefined)
+      ask ? { running: activeFluids, ask, askSameBag } : undefined)
     return null
   }
 
@@ -41,6 +41,55 @@ function setup(running: ActiveFluid[] = [], ask?: FluidConflictCheck["ask"]) {
     activeFluids: () => activeFluids,
   }
 }
+
+describe("a fluid bolus (sheet mode Bolus)", () => {
+  const pick = (harness: ReturnType<typeof setup>, ml: string) => {
+    act(() => {
+      harness.hook.openFluid("2026-08-02T08:00:00.000Z")
+      harness.hook.setFlFluid({ name: "Ringer", cat: "Crystalloids", color: "#06b6d4" })
+      harness.hook.setFlEntryMode("BOLUS")
+      harness.hook.setFlBolus(ml)
+    })
+    act(() => harness.hook.confirmFluid())
+  }
+  const running = (fluidEntryMode: "VOLUME" | "RATE"): ActiveFluid => ({
+    fluidId: "f1", name: "Ringer", category: "Crystalloids", color: "#06b6d4", volume: "500", bagVolumeMl: 500, fluidEntryMode, rate: "100", startTs: "2026-08-02T07:30:00.000Z",
+  })
+
+  it("is saved once, whole, and nothing starts to run", () => {
+    const harness = setup()
+    pick(harness, "100")
+    expect(harness.save).toHaveBeenCalledTimes(1)
+    expect(harness.save).toHaveBeenCalledWith(expect.objectContaining({ type: "fluid_start", bolus: true, bagVolumeMl: 100, fluidEntryMode: "VOLUME" }), "2026-08-02T08:00:00.000Z")
+    expect(harness.activeFluids()).toEqual([])
+    expect(harness.hook.flOpen).toBe(false)
+  })
+
+  it("asks nothing beside a rate, and leaves the rate running", () => {
+    const ask = vi.fn(), askSameBag = vi.fn()
+    const harness = setup([running("RATE")], ask, askSameBag)
+    pick(harness, "250")
+    expect(ask).not.toHaveBeenCalled()
+    expect(askSameBag).not.toHaveBeenCalled()
+    expect(harness.activeFluids()).toEqual([running("RATE")])
+    expect(harness.save).toHaveBeenCalledTimes(1)
+  })
+
+  it("asks whether it is from the bag that hangs, and records the answer", () => {
+    const askSameBag = vi.fn()
+    const harness = setup([running("VOLUME")], vi.fn(), askSameBag)
+    pick(harness, "100")
+    expect(harness.save).not.toHaveBeenCalled()
+    act(() => askSameBag.mock.calls[0]![1](true))
+    expect(harness.save).toHaveBeenCalledWith(expect.objectContaining({ bolus: true, fromRunningBag: true }), expect.any(String))
+  })
+
+  it("needs a volume", () => {
+    const harness = setup()
+    pick(harness, "0")
+    expect(harness.save).not.toHaveBeenCalled()
+  })
+})
 
 describe("useFluidEntry", () => {
   it("persists a bag as volume without losing its planned bag amount", () => {

@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Text, TouchableOpacity, View } from "react-native"
 import Ionicons from "@expo/vector-icons/Ionicons"
 import type { FluidStatusTabProps, FluidStatusTotalRow } from "@/components/intraop/tabs/FluidStatusTab"
+import { FluidTotalsEditor } from "@/components/intraop/FluidTotalsEditor"
 import { ClinicalNumberInput } from "@/components/ClinicalNumberInput"
 import { useShade } from "@/theme/shade"
 import { useIntraopHeaderScroll } from "../IntraopHeaderCollapse"
@@ -9,13 +10,13 @@ import { OverflowCueScrollView } from "../OverflowCueScrollView"
 
 /**
  * The default fluid screen: a compact summary first, with drill-down groups.
- * Timetable totals deliberately have no edit affordance. Urine and blood loss
- * are clinician measurements, so they are the only values that can be edited.
+ * A fluid's total can be entered by hand, since boluses given from a pump often go uncharted; the category sums above it
+ * follow from those rows and are not edited themselves. Urine and blood loss are the clinician's own measurements.
  */
 export function FluidStatusHybrid({
   infusionTotals, bolusTotals, weightNote,
   crystalloidsMl, colloidsMl, bloodMl, infusionsMl = null,
-  urinaryCatheter, urineMl, setUrineMl, bloodLossMl, setBloodLossMl, tc,
+  urinaryCatheter, urineMl, setUrineMl, bloodLossMl, setBloodLossMl, tc, fluidRows = [], onSetFluidTotal,
   provisional = false,
 }: FluidStatusTabProps) {
   const shade = useShade()
@@ -60,6 +61,7 @@ export function FluidStatusHybrid({
           [tc("bloodProductsLabel"), bloodMl],
           [tc("drugInfusionsLabel"), infusionsMl],
         ].map(([label, value]) => <ReadOnlyRow key={String(label)} label={String(label)} value={rowValue(value as number | null)} shade={shade} />)}
+        <FluidTotalsEditor rows={fluidRows} onSet={onSetFluidTotal} />
         {infusionTotals.length > 0 && (
           <ReadOnlyList title={`${provisional ? "≈ " : ""}${tc("infusionTotalsLabel")}`} rows={infusionTotals} weightNote={weightNote} shade={shade} />
         )}

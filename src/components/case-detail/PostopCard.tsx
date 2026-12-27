@@ -101,7 +101,7 @@ export function PostopCard({ postop, tc, t, pediatric = false }: {
           borderWidth: 1, borderColor: withAlpha(totalColor, "66"),
         }}>
           <Text style={{ color: totalColor, fontSize: 14, fontWeight: "900" }}>
-            {total}/{pediatric ? 6 : 10} — {totalLabel}
+            {total == null ? "" : `${total}/${pediatric ? 6 : 10} — `}{totalLabel}
           </Text>
         </View>
       </View>
@@ -212,6 +212,10 @@ export function PostopCard({ postop, tc, t, pediatric = false }: {
           </Text>
         </View>
       )}
+
+      {postop.dispositionNotes ? (
+        <Text testID="postop-disposition-notes" style={{ color: colors.textSecondary, fontSize: 12, lineHeight: 18, marginBottom: 10 }}>{postop.dispositionNotes}</Text>
+      ) : null}
 
       {(postop.handoverItems?.length ?? 0) > 0 && (
         <View>

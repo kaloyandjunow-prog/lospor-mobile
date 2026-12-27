@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, t
 import { apiJson } from "@/lib/api"
 import { notify } from "@/lib/notify"
 import { useCaseLiveUpdates } from "@/lib/use-case-live-updates"
+import { formLooksBusy } from "@/lib/use-live-section-pull"
+import type { AirwayValues } from "@/lib/use-intraop-airway-section"
 import { useOnCaseActivityFreshEntries } from "@/lib/case-activity-store"
 import { loadPendingIntraopEvents } from "@/lib/pending-intraop-events"
 import { autosaveManager } from "@/lib/autosave-manager"
@@ -18,6 +20,13 @@ import type { IntraopPreopSummary } from "@/lib/intraop-preop-summary"
 import type { VentilationPanel } from "@/lib/airway-ventilation"
 import type { CaseDetailDto } from "@lospor/core/case-detail"
 import { usePreferences } from "@/lib/preferences-context"
+
+/** A section's own values, for telling whether they changed; the chart's log is followed separately. */
+function sectionStamp(section: unknown): string {
+  const values: Record<string, unknown> = { ...(section as Record<string, unknown> | null | undefined) }
+  for (const key of ["keyEvents", "timeSeriesData", "updatedAt", "syncRevision"]) delete values[key]
+  return JSON.stringify(values)
+}
 
 type CaseInfo = {
   caseCode: string
@@ -49,25 +58,13 @@ type UseIntraopCaseLoaderArgs = {
   setCaseEndTime: Dispatch<SetStateAction<string>>
   setCaseEndNextDay: Dispatch<SetStateAction<boolean>>
   setCaseTimezone: Dispatch<SetStateAction<string | null>>
-  setAwTools: Dispatch<SetStateAction<string[]>>
-  setAwDevices: Dispatch<SetStateAction<string[]>>
   /** The intraop record as loaded (10.2.0: the stored airway list). */
   onIntraopRecord?: (intraop: Record<string, unknown>) => void
-  setAwLmaSize: Dispatch<SetStateAction<string | null>>
-  setAwOralTubeSize: Dispatch<SetStateAction<string | null>>
-  setAwOralCuffed: Dispatch<SetStateAction<boolean | null>>
-  setAwNasalTubeSize: Dispatch<SetStateAction<string | null>>
-  setAwNasalCuffed: Dispatch<SetStateAction<boolean | null>>
-  setAwDltType: Dispatch<SetStateAction<"Carlens" | "Robertshaw" | null>>
-  setAwDltSide: Dispatch<SetStateAction<"Left" | "Right" | null>>
-  setAwDltSize: Dispatch<SetStateAction<number | null>>
-  setAwEbSize: Dispatch<SetStateAction<number | null>>
-  setAwClGrade: Dispatch<SetStateAction<string>>
-  setAwVentModes: Dispatch<SetStateAction<string[]>>
+  /** Shows the airway section as the server holds it, without sending it back. */
+  adoptAirway: (values: AirwayValues) => void
+  /** A device's sizes are being chosen: nothing is changed under it. */
+  airwayPickerOpen: boolean
   setAwVentExpanded: Dispatch<SetStateAction<VentilationPanel>>
-  setAwNotes: Dispatch<SetStateAction<string>>
-  setAwPresentsIntubated: Dispatch<SetStateAction<boolean>>
-  setAwNotApplicable: Dispatch<SetStateAction<boolean>>
   setAdvMonOpen: Dispatch<SetStateAction<boolean>>
   setVascularAccesses: Dispatch<SetStateAction<VascularEntry[]>>
   setPremedEveningText: Dispatch<SetStateAction<string>>
@@ -118,24 +115,10 @@ export function useIntraopCaseLoader({
   setCaseEndTime,
   setCaseEndNextDay,
   setCaseTimezone,
-  setAwTools,
-  setAwDevices,
+  adoptAirway,
+  airwayPickerOpen,
   onIntraopRecord,
-  setAwLmaSize,
-  setAwOralTubeSize,
-  setAwOralCuffed,
-  setAwNasalTubeSize,
-  setAwNasalCuffed,
-  setAwDltType,
-  setAwDltSide,
-  setAwDltSize,
-  setAwEbSize,
-  setAwClGrade,
-  setAwVentModes,
   setAwVentExpanded,
-  setAwNotes,
-  setAwPresentsIntubated,
-  setAwNotApplicable,
   setAdvMonOpen,
   setVascularAccesses,
   setPremedEveningText,
@@ -162,6 +145,12 @@ export function useIntraopCaseLoader({
   useEffect(() => { onEndedLoadedRef.current = onEndedLoaded }, [onEndedLoaded])
   const onResumedElsewhereRef = useRef(onResumedElsewhere)
   useEffect(() => { onResumedElsewhereRef.current = onResumedElsewhere }, [onResumedElsewhere])
+  // The case as this screen last took it from the server: only a change to it is taken in while the screen is open.
+  const adoptedRef = useRef<{ intraop: string; preop: string } | null>(null)
+  const adoptedNotesRef = useRef("")
+  const adoptedLinesRef = useRef("[]")
+  const airwayOpenRef = useRef(airwayPickerOpen)
+  useEffect(() => { airwayOpenRef.current = airwayPickerOpen }, [airwayPickerOpen])
   const serverEndRef = useRef<number | null | undefined>(undefined)
   const onIntraopRecordRef = useRef(onIntraopRecord)
   useEffect(() => { onIntraopRecordRef.current = onIntraopRecord }, [onIntraopRecord])
@@ -171,7 +160,9 @@ export function useIntraopCaseLoader({
   const loadCase = useCallback(async (silent = false) => {
     try {
       if (!silent) await autosaveManager.flushCase(caseId).catch(() => {})
+      const revisionBefore = autosaveManager.getRevision(caseId, "intraop")
       const data = await apiJson<CaseDetailDto>(`/api/cases/${caseId}`)
+      const revisionAfter = autosaveManager.getRevision(caseId, "intraop")
       const localIntraop = await autosaveManager.outbox.load<Record<string, unknown>>(caseId, "intraop")
       const visibleData: CaseDetailDto = localIntraop
         ? ({ ...data, intraop: { ...(data.intraop ?? {}), ...localIntraop } } as CaseDetailDto)
@@ -193,6 +184,58 @@ export function useIntraopCaseLoader({
         (data.intraop ?? {}) as Record<string, unknown>,
         hydrated.baseIntraopRevision ?? hydrated.baseIntraopUpdatedAt ?? null,
       )
+      const { airway } = hydrated
+      const applyFields = () => {
+        setTechniques(hydrated.caseTechniques)
+        if (hydrated.positions) setPositions(hydrated.positions)
+        setMonitoring(hydrated.monitoring)
+        // Use the visible snapshot (server plus the durable local outbox)
+        // so Smart Equipment preparation and airway changes do not jump
+        // backwards while offline or while a queued patch is flushing.
+        onIntraopRecordRef.current?.((visibleData.intraop ?? {}) as Record<string, unknown>)
+        // Taken in whole, an emptied field included: the saved copy is what this screen now shows, not an edit to send.
+        adoptAirway({
+          awTools: airway.tools ?? [], awDevices: airway.devices ?? [], awLmaSize: airway.lmaSize ?? null,
+          awOralTubeSize: airway.oralTubeSize ?? null, awOralCuffed: airway.oralCuffed ?? null,
+          awNasalTubeSize: airway.nasalTubeSize ?? null, awNasalCuffed: airway.nasalCuffed ?? null,
+          awDltType: airway.dltType ?? null, awDltSide: airway.dltSide ?? null, awDltSize: airway.dltSize ?? null, awEbSize: airway.ebSize ?? null,
+          awClGrade: airway.clGrade ?? "", awVentModes: airway.ventilationModes ?? [], awNotes: airway.notes ?? "",
+          awPresentsIntubated: airway.presentsIntubated ?? false, awNotApplicable: airway.notApplicable ?? false,
+        })
+        if (airway.ventilationExpanded !== undefined) setAwVentExpanded(airway.ventilationExpanded)
+        // A line being filled in and not yet saved stays, as the notes below do.
+        const linesBefore = adoptedLinesRef.current
+        const lines = hydrated.vascularAccesses
+        if (lines) {
+          setVascularAccesses(shown => JSON.stringify(shown) === linesBefore ? lines : shown)
+          adoptedLinesRef.current = JSON.stringify(lines)
+        }
+        setPremedEveningText(hydrated.premedication.evening ?? "")
+        setPremedMorningText(hydrated.premedication.morning ?? "")
+        const complications = hydrated.complications ?? { selected: [], notes: "" }
+        setSelectedComplications(complications.selected)
+        // Notes typed and not yet saved stay: they have their own Save button.
+        const notesBefore = adoptedNotesRef.current
+        setComplicationsNotes(shown => shown === notesBefore ? complications.notes : shown)
+        adoptedNotesRef.current = complications.notes
+        // Adopts the stored figures without marking them dirty, so simply
+        // visiting the tab does not write them back.
+        hydrateFluidStatus(hydrated.fluidStatus)
+        hydrateLabs(hydrated.labResults)
+      }
+      const applyCase = () => {
+        setPreop(hydrated.preop)
+        setCaseMonthYear(hydrated.timing.monthYear)
+        if (hydrated.timing.startTime) setCaseStartTime(hydrated.timing.startTime)
+        if (hydrated.timing.endTime) setCaseEndTime(hydrated.timing.endTime)
+        if (hydrated.timing.endTimeNextDay != null) setCaseEndNextDay(hydrated.timing.endTimeNextDay)
+        setCaseTimezone(hydrated.timing.timezone)
+        if (hydrated.hasAdvancedMonitoring) setAdvMonOpen(true)
+      }
+      const fromServer = { intraop: sectionStamp(data.intraop), preop: sectionStamp(data.preop) }
+      // Only on a quiet screen with nothing of its own to save, and only from a read no save of this screen overtook.
+      const mayAdopt = silent && pendingSaveCountRef.current === 0 && !localIntraop && !formLooksBusy()
+        && !airwayOpenRef.current && revisionBefore === revisionAfter
       runBatched(() => {
         // Held to the same rule as every field below rather than written
         // unconditionally. A silent refresh is the 15s poll, and caseInfo is
@@ -205,51 +248,15 @@ export function useIntraopCaseLoader({
         }
         if (!silent) {
           if (pendingSaveCountRef.current === 0) {
-            setTechniques(hydrated.caseTechniques)
-            if (hydrated.positions) setPositions(hydrated.positions)
-            setMonitoring(hydrated.monitoring)
-            // Use the visible snapshot (server plus the durable local outbox)
-            // so Smart Equipment preparation and airway changes do not jump
-            // backwards while offline or while a queued patch is flushing.
-            onIntraopRecordRef.current?.((visibleData.intraop ?? {}) as Record<string, unknown>)
-            if (hydrated.airway.tools) setAwTools(hydrated.airway.tools)
-            if (hydrated.airway.devices) setAwDevices(hydrated.airway.devices)
-            if (hydrated.airway.lmaSize != null) setAwLmaSize(hydrated.airway.lmaSize)
-            if (hydrated.airway.oralTubeSize != null) setAwOralTubeSize(hydrated.airway.oralTubeSize)
-            if (hydrated.airway.oralCuffed != null) setAwOralCuffed(hydrated.airway.oralCuffed)
-            if (hydrated.airway.nasalTubeSize != null) setAwNasalTubeSize(hydrated.airway.nasalTubeSize)
-            if (hydrated.airway.nasalCuffed != null) setAwNasalCuffed(hydrated.airway.nasalCuffed)
-            if (hydrated.airway.dltType != null) setAwDltType(hydrated.airway.dltType)
-            if (hydrated.airway.dltSide != null) setAwDltSide(hydrated.airway.dltSide)
-            if (hydrated.airway.dltSize != null) setAwDltSize(hydrated.airway.dltSize)
-            if (hydrated.airway.ebSize != null) setAwEbSize(hydrated.airway.ebSize)
-            if (hydrated.airway.clGrade != null) setAwClGrade(hydrated.airway.clGrade)
-            if (hydrated.airway.ventilationModes) {
-              setAwVentModes(hydrated.airway.ventilationModes)
-              if (hydrated.airway.ventilationExpanded !== undefined) setAwVentExpanded(hydrated.airway.ventilationExpanded)
-            }
-            if (hydrated.airway.notes != null) setAwNotes(hydrated.airway.notes)
-            if (hydrated.airway.presentsIntubated != null) setAwPresentsIntubated(hydrated.airway.presentsIntubated)
-            if (hydrated.airway.notApplicable != null) setAwNotApplicable(hydrated.airway.notApplicable)
-            if (hydrated.vascularAccesses) setVascularAccesses(hydrated.vascularAccesses)
-            if (hydrated.premedication.evening != null) setPremedEveningText(hydrated.premedication.evening)
-            if (hydrated.premedication.morning != null) setPremedMorningText(hydrated.premedication.morning)
-            if (hydrated.complications) {
-              setSelectedComplications(hydrated.complications.selected)
-              setComplicationsNotes(hydrated.complications.notes)
-            }
-            // Adopts the stored figures without marking them dirty, so simply
-            // visiting the tab does not write them back.
-            hydrateFluidStatus(hydrated.fluidStatus)
-            hydrateLabs(hydrated.labResults)
+            applyFields()
           }
-          setPreop(hydrated.preop)
-          setCaseMonthYear(hydrated.timing.monthYear)
-          if (hydrated.timing.startTime) setCaseStartTime(hydrated.timing.startTime)
-          if (hydrated.timing.endTime) setCaseEndTime(hydrated.timing.endTime)
-          if (hydrated.timing.endTimeNextDay != null) setCaseEndNextDay(hydrated.timing.endTimeNextDay)
-          setCaseTimezone(hydrated.timing.timezone)
-          if (hydrated.hasAdvancedMonitoring) setAdvMonOpen(true)
+          applyCase()
+          adoptedRef.current = fromServer
+        } else if (mayAdopt) {
+          // Changed on another device: the open screen takes it in without a reload.
+          if (adoptedRef.current?.intraop !== fromServer.intraop) applyFields()
+          if (adoptedRef.current?.intraop !== fromServer.intraop || adoptedRef.current?.preop !== fromServer.preop) applyCase()
+          adoptedRef.current = fromServer
         }
 
         const managerState = autosaveManager.getState(caseId)
@@ -302,25 +309,10 @@ export function useIntraopCaseLoader({
     pendingSaveCountRef,
     runBatched,
     applyActiveState,
+    adoptAirway,
     endedAtRef,
     setAdvMonOpen,
-    setAwClGrade,
-    setAwDevices,
-    setAwDltSide,
-    setAwDltSize,
-    setAwDltType,
-    setAwEbSize,
-    setAwLmaSize,
-    setAwNasalCuffed,
-    setAwNasalTubeSize,
-    setAwNotes,
-    setAwPresentsIntubated,
-    setAwNotApplicable,
-    setAwOralCuffed,
-    setAwOralTubeSize,
-    setAwTools,
     setAwVentExpanded,
-    setAwVentModes,
     setCaseEndNextDay,
     setCaseEndTime,
     setCaseTimezone,

@@ -2,6 +2,8 @@ import { View, Text } from "react-native"
 import type { ClinicalStringKey } from "@/lib/preferences-context"
 import { ClinicalNumberInput } from "@/components/ClinicalNumberInput"
 import { useShade } from "@/theme/shade"
+import type { FluidProductTotal } from "@lospor/core/intraop-totals"
+import { FluidTotalsEditor } from "@/components/intraop/FluidTotalsEditor"
 import { FluidStatusHybrid } from "@/components/intraop/tabs/FluidStatusHybrid"
 import { useIntraopHeaderScroll } from "../IntraopHeaderCollapse"
 import { OverflowCueScrollView } from "../OverflowCueScrollView"
@@ -43,6 +45,9 @@ export type FluidStatusTabProps = {
   bloodMl: number | null
   /** Millilitres through drug infusions with a known pump rate (2026-10-18). */
   infusionsMl?: number | null
+  /** Each fluid given, with its calculated total and the one entered by hand. */
+  fluidRows?: readonly FluidProductTotal[]
+  onSetFluidTotal?: (row: FluidProductTotal, volumeMl: number | null) => void
   urinaryCatheter: boolean
   // Both are persisted when the tab is left, the same way premedication is,
   // so there is no save control here.
@@ -68,7 +73,7 @@ function LegacyFluidStatusTab({
   urinaryCatheter,
   urineMl, setUrineMl,
   bloodLossMl, setBloodLossMl,
-  tc,
+  tc, fluidRows = [], onSetFluidTotal,
   provisional = false,
 }: FluidStatusTabProps) {
   const shade = useShade()
@@ -120,6 +125,7 @@ function LegacyFluidStatusTab({
             </View>
           ))}
         </View>
+        <FluidTotalsEditor rows={fluidRows} onSet={onSetFluidTotal} />
       </View>
 
       {/* Only offered once a urinary catheter is recorded in monitoring, which

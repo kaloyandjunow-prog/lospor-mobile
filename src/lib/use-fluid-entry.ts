@@ -8,9 +8,11 @@ import type {
   ActiveFluid,
   FluidEntryMode,
   FluidRateChange,
+  FluidSheetMode,
 } from "@/lib/intraop-log-event"
 import { calculatedFluidVolumeMl, fluidEntryModeOf } from "@/lib/fluid-entry"
 import type { EndCaseStopContext } from "@/components/intraop/EndCaseSheet"
+import { hangingBagOf } from "@lospor/core/intraop-fluids"
 import type { PediatricFluidProfileRule } from "@lospor/core/clinical-rules"
 
 type FluidOption = { name: string; cat: string; color: string }
@@ -26,11 +28,15 @@ export function useFluidEntry(
   stampFor: StampFor = () => new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString(),
   // Another fluid of the same kind already running is asked about before this one starts (web parity).
   conflict?: FluidConflictCheck,
+  // Charted in the very minute its total was entered by hand: it was given on top of that total (Core's rule).
+  afterTotal: (fluid: { name: string; concentration?: string }, ts: string) => string = (_fluid, ts) => ts,
 ) {
   const [flOpen, setFlOpen]   = useState(false)
   const [flFluid, setFlFluid] = useState<FluidOption | null>(null)
   const [flVol, setFlVol]     = useState("")
-  const [flEntryMode, setFlEntryMode] = useState<FluidEntryMode>("VOLUME")
+  const [flEntryMode, setFlEntryMode] = useState<FluidSheetMode>("VOLUME")
+  // Its own number: switching between bag and bolus never turns a bag's 500 mL into a bolus.
+  const [flBolus, setFlBolus] = useState("")
   const [flRate, setFlRate] = useState("")
   const [flStartedAt, setFlStartedAt] = useState<string | null>(null)
   const [flConcentration, setFlConcentration] = useState<string | undefined>(undefined)
@@ -57,6 +63,7 @@ export function useFluidEntry(
     setFlFluid(null)
     setFlVol("")
     setFlRate("")
+    setFlBolus("")
     setFlEntryMode("VOLUME")
     setFlStartedAt(null)
     setFlConcentration(undefined)
@@ -74,11 +81,12 @@ export function useFluidEntry(
   function confirmFluid() {
     if (!flFluid) return
     const rowTs = flStartedAt
+    if (flEntryMode === "BOLUS") { confirmBolus(flFluid, rowTs); return }
     const bagVolumeMl = flEntryMode === "VOLUME" ? Number(flVol) : undefined
     const rate = flEntryMode === "RATE" ? flRate : undefined
     if (flEntryMode === "VOLUME" && (!Number.isFinite(bagVolumeMl) || bagVolumeMl! <= 0)) return
     if (flEntryMode === "RATE" && (!Number.isFinite(Number(rate)) || Number(rate) <= 0)) return
-    const start = startFluid(flFluid, rowTs, bagVolumeMl, rate)
+    const start = startFluid(flFluid, rowTs, flEntryMode, bagVolumeMl, rate)
     const running = conflict ? runningFluidOfKind(conflict.running, flFluid, stampFor(rowTs)) : undefined
     if (!conflict || !running) { start(); return }
     // Cancel leaves the sheet open with the choice as it was.
@@ -93,12 +101,34 @@ export function useFluidEntry(
     })
   }
 
+  /**
+   * A bolus is one entry on top of whatever runs: nothing starts, stops or changes its rate, so no question about a fluid
+   * already running. Only a bag of this same fluid is asked about, for its volume must not count twice.
+   */
+  function confirmBolus(fluid: FluidOption, rowTs: string | null) {
+    const volumeMl = Math.round(Number(flBolus))
+    if (!Number.isFinite(volumeMl) || volumeMl <= 0) return
+    const concentration = flConcentration, route = flRoute
+    const at = afterTotal({ name: fluid.name, concentration }, stampFor(rowTs))
+    const record = (fromRunningBag: boolean) => {
+      setFlOpen(false)
+      resetFluidDraft()
+      void save({
+        type: "fluid_start", fluidId: uid(), name: fluid.name, color: fluid.color, category: fluid.cat, concentration, drugRoute: route,
+        fluidEntryMode: "VOLUME", bagVolumeMl: volumeMl, volume: String(volumeMl), bolus: true, ...(fromRunningBag ? { fromRunningBag } : {}),
+      }, at)
+    }
+    const bag = conflict?.askSameBag ? hangingBagOf(conflict.running, { name: fluid.name, concentration }, at) : undefined
+    if (bag) conflict!.askSameBag!(bag, record)
+    else record(false)
+  }
+
   /** The start, made now or once the running fluid is stopped: the sheet's values are taken as they are when confirmed. */
-  function startFluid(fluid: FluidOption, rowTs: string | null, bagVolumeMl: number | undefined, rate: string | undefined) {
-    const entryMode = flEntryMode, volume = flEntryMode === "VOLUME" ? flVol : ""
+  function startFluid(fluid: FluidOption, rowTs: string | null, entryMode: FluidEntryMode, bagVolumeMl: number | undefined, rate: string | undefined) {
+    const volume = entryMode === "VOLUME" ? flVol : ""
     const concentration = flConcentration, route = flRoute, rule = flRule
     return () => {
-      const startedAt = stampFor(rowTs)
+      const startedAt = afterTotal({ name: fluid.name, concentration }, stampFor(rowTs))
       const fl: ActiveFluid = {
         fluidId: uid(),
         name: fluid.name,
@@ -216,7 +246,7 @@ export function useFluidEntry(
 
   return {
     flOpen, setFlOpen, flFluid, setFlFluid, flVol, setFlVol,
-    flEntryMode, setFlEntryMode, flRate, setFlRate, resetFluidDraft,
+    flEntryMode, setFlEntryMode, flRate, setFlRate, flBolus, setFlBolus, resetFluidDraft,
     flConcentration, setFlConcentration,
     flRoute, setFlRoute, flRule, setFlRule,
     flEndOpen, setFlEndOpen, flEndTarget, setFlEndTarget, flEndCustom, setFlEndCustom,

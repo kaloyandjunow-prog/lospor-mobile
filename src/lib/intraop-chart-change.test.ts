@@ -69,7 +69,8 @@ describe("fluid total helpers", () => {
       crystalloids: 751,
       colloids: 100,
       blood: 300,
-      infusions: 0,
+      // Mannitol and the like count too, beside the drug infusions.
+      infusions: 999,
     })
   })
 

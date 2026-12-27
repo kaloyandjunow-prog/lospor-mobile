@@ -16,6 +16,7 @@ import { VitalStepper } from "@/components/VitalStepper"
 import { FALLBACK_DOSE_CEILING, fallbackDoseStep } from "@/lib/fallback-dose-step"
 import { usePreferences } from "@/lib/preferences-context"
 import type { DrugFormulation } from "@/lib/intraop-log-event"
+import { DosePresetLabel } from "./DosePresetLabel"
 import { FeedbackPressable } from "./FeedbackPressable"
 import { StrengthCustomField } from "./StrengthCustomField"
 import { localAnaestheticFormulationLabel } from "@lospor/core/catalog"
@@ -41,6 +42,8 @@ export type DoseSelectorProps = {
   quickValues?: number[]
   quickValue?: number
   operationalVolumePresets?: number[]
+  /** A second line under each quick value, in their order: "10 mL/kg". */
+  presetNotes?: string[]
 
   value: string
   onValueChange: (v: string) => void
@@ -96,7 +99,7 @@ export type DoseSelectorProps = {
 export function DoseSelector({
   color = "#8b5cf6", hint, extraHint,
   quickValues, quickValue,
-  operationalVolumePresets,
+  operationalVolumePresets, presetNotes,
   value, onValueChange, min, max, manualMax, step = 1, sliderStep, precision: precisionProp, valuePlaceholder = "Value", manualEntryOnly = false, freeTyping = false, notice,
   units, unit, onUnitChange, unitSuffix,
   routes, route, onRouteChange,
@@ -305,7 +308,7 @@ export function DoseSelector({
               onPress={() => onValueChange(String(preset))}
               style={{ paddingHorizontal: 22, paddingVertical: 16, borderRadius: 12,
                 backgroundColor: selectedPreset === preset ? color : color + "1a", borderWidth: 1, borderColor: color }}>
-              <Text style={{ color: selectedPreset === preset ? shade("#fff") : color, fontWeight: "700", fontSize: 18 }}>{preset}</Text>
+              <DosePresetLabel value={preset} note={presetNotes?.[presetPage * DOSE_PILL_PAGE_SIZE + index]} color={selectedPreset === preset ? shade("#fff") : color} />
             </TouchableOpacity>
           ))}
           </View>
