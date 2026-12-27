@@ -17,6 +17,9 @@
 
 ### Fixed
 
+- The timeline's search puts a medicine typed by its name first ("инсулин"), before the complications it treats.
+- The offline-list notice is shown whole above the preop sections, not as a thin strip.
+- The postop screen has its own header while it loads, and the long buttons of End case are centred.
 - A newborn's age is shown in days, and an age entered in months in months.
 - What was not measured is shown as "—", not as 0, and a missing recovery score no longer reads "/10".
 - A total typed at the end of the case and not confirmed with Done is recorded.

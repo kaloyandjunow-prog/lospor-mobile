@@ -455,6 +455,8 @@ export default function PostopFormScreen() {
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <Stack.Screen options={{ title: tc("postopTitle"), headerShown: false }} />
+        <AppHeader title={tc("postopTitle")} showNewCase={false} />
         <ScreenState title={t("loadingRecovery")} loading />
       </View>
     )

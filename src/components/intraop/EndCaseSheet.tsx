@@ -179,19 +179,19 @@ export function EndCaseSheet({
             <View style={{ flexDirection:"row", gap:8 }}>
               <TouchableOpacity
                 onPress={() => onDecision(item.key, "stop")}
-                style={{ flex:1, paddingVertical:8, borderRadius:8, alignItems:"center",
+                style={{ flex:1, paddingVertical:8, borderRadius:8, alignItems:"center", justifyContent:"center", paddingHorizontal:8,
                   backgroundColor: dec === "stop" ? shade("#2a0a0a") : shade("#1c1c1c"),
                   borderWidth:1, borderColor: dec === "stop" ? shade("#ef4444") : shade("#ef444433") }}>
                 <Text style={{ color: dec === "stop" ? shade("#ef4444") : shade("#64748b"),
-                  fontWeight:"700", fontSize:13 }}>{tc("stopLabel")}</Text>
+                  fontWeight:"700", fontSize:13, textAlign:"center" }}>{tc("stopLabel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => onDecision(item.key, "continue")}
-                style={{ flex:1, paddingVertical:8, borderRadius:8, alignItems:"center",
+                style={{ flex:1, paddingVertical:8, borderRadius:8, alignItems:"center", justifyContent:"center", paddingHorizontal:8,
                   backgroundColor: dec === "continue" ? shade("#0a1f2a") : shade("#1c1c1c"),
                   borderWidth:1, borderColor: dec === "continue" ? shade("#38bdf8") : shade("#38bdf833") }}>
                 <Text style={{ color: dec === "continue" ? shade("#38bdf8") : shade("#64748b"),
-                  fontWeight:"700", fontSize:13 }}>{tc("continuePostopShort")}</Text>
+                  fontWeight:"700", fontSize:13, textAlign:"center" }}>{tc("continuePostopShort")}</Text>
               </TouchableOpacity>
             </View>
           </View>

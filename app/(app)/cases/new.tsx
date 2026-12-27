@@ -60,7 +60,7 @@ import { PreopSectionRail } from "@/components/preop/PreopSectionRail"
 import { colors, withAlpha } from "@/theme/colors"
 import { usePreferences } from "@/lib/preferences-context"
 import { localizedPreopValidationMessage } from "@/lib/preop-validation-messages"
-import { useOptionLibrary, useRangeSpec } from "@/lib/use-option-library"
+import { useAnyLibraryFallback, useOptionLibrary, useRangeSpec } from "@/lib/use-option-library"
 import { resolveIdealBodyWeight } from "@lospor/core/ideal-body-weight"
 import { canProgressAfterSave } from "@lospor/core/save-progression"
 import { displayOption } from "@/lib/clinical-display"
@@ -122,7 +122,7 @@ export default function NewCaseScreen() {
     return localizedPreopSectionLabels(tc).filter(section => !off.has(section.key))
   }, [tc, offSections])
   const { width: screenWidth } = useWindowDimensions()
-  const primaryHeaderHeight = insets.top + 60
+  const primaryHeaderHeight = insets.top + (useAnyLibraryFallback().active ? 112 : 60) // with the offline-list notice
   const scrollRef = useRef<ScrollViewInstance>(null)
   const sectionRailRef = useRef<ScrollViewInstance>(null)
   const pillLayouts = useRef<Partial<Record<PreopSection, { x: number; width: number }>>>({})
