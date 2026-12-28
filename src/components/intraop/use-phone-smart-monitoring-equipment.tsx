@@ -51,14 +51,15 @@ export function usePhoneMonitoringSmart({ monitoringScreen, isWatching, log, sav
     .map(event => event.answerFor as string), [log])
   const monitoringSuggestionList = monitoringSuggestions({
     monitoring, techniques, airway: airwayExchange.entries(), lines: vascularLines() as never, hidden: hiddenMonitors,
-    relaxantAt: log.find(event => event.type === "drug" && !!event.name && isRelaxant(event.name))?.ts ?? null,
+    // The phone's log is newest first: the first relaxant is the last in it, the last reading the first.
+    relaxantAt: [...log].reverse().find(event => event.type === "drug" && !!event.name && isRelaxant(event.name))?.ts ?? null,
     startedAt: startRef.current?.toISOString() ?? null, now: new Date(),
     settings: suggestionContext?.settings ?? null, user: suggestionContext?.user ?? null,
   })
   const lastMonitorReading = (field: string) => {
     const key = ({ bisValue: "bis", tofRatio: "tofRatio", cvpMmHg: "cvp", etco2: "etco2", temp: "temp" } as const)[(MONITORING_READINGS[field]?.vital ?? "temp") as "bisValue" | "tofRatio" | "cvpMmHg" | "etco2" | "temp"]
     // A value auto-fill carried forward is not a reading: counting it would keep EtCO2 and temperature from ever falling due.
-    const event = [...log].reverse().find(item => item.type === "vital" && !item.autoFilled && typeof item[key] === "number")
+    const event = log.find(item => item.type === "vital" && !item.autoFilled && typeof item[key] === "number")
     return event ? { text: String(event[key]), at: event.ts } : null
   }
   // An arterial line going on with the cuff still on asks once whether to turn the cuff off.

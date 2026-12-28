@@ -13,6 +13,7 @@ import { AppHeader } from "@/components/AppHeader"
 import { ScreenState } from "@/components/clinical-ui"
 import { colors, withAlpha } from "@/theme/colors"
 import { PALETTES } from "@/components/case-detail/record-palettes"
+import { preopAgeDays } from "@lospor/core/vital-questions"
 import { RecordChartSvg, RecordEpisodes, RecordEventLog, RecordVitalsTable } from "@/components/case-detail/RecordSummary"
 
 // Read-only timetable viewer: the whole case on one chart, drawn from the same model as the case summary, the
@@ -32,7 +33,7 @@ type CaseData = {
   caseCode?: string | null
   status?: string
   intraop?: { keyEvents?: unknown; startedAt?: string | null; startTime?: string | null; timezone?: string | null } | null
-  preop?: { plannedProcedure?: string | null; procedureUndetermined?: boolean } | null
+  preop?: { plannedProcedure?: string | null; procedureUndetermined?: boolean; ageValue?: number | null; ageUnit?: string | null; ageYears?: number | null } | null
   deletedEvents?: unknown
 }
 
@@ -157,7 +158,7 @@ export default function TimetableViewerScreen() {
 
           <RecordEpisodes keyEvents={kev} timeZone={intraop?.timezone} />
           <RecordEventLog keyEvents={kev} deletedEvents={caseData.deletedEvents} timeZone={intraop?.timezone} />
-          <RecordVitalsTable keyEvents={kev} clock={clock} defaultOpen />
+          <RecordVitalsTable keyEvents={kev} clock={clock} ageDays={preopAgeDays(caseData.preop)} defaultOpen />
         </ScrollView>
       )}
     </View>

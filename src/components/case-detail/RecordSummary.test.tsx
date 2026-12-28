@@ -52,6 +52,15 @@ describe("the record on the phone", () => {
     expect(all.some(text => text.startsWith("* "))).toBe(true)
   })
 
+  it("shows TOF when the case has it, and marks a low pressure by age (10.19.2)", () => {
+    const chart = { vitals: [{ systolic: 68, diastolic: 38, tofRatio: 0.4 }], log: [] }
+    const table = (ageDays?: number) => render(<RecordVitalsTable keyEvents={chart} clock={{ startedAt: "2026-11-07T08:00:00.000Z", timezone: "UTC" }} ageDays={ageDays} defaultOpen />)
+    const bold = (tree: ReturnType<typeof table>) => JSON.stringify(tree.root.findAllByType(Text).find(node => node.props.children === "68/38")!.props.style).includes("700")
+    expect(texts(table())).toEqual(expect.arrayContaining(["TOF", "0.4"]))
+    expect(texts(table())).not.toContain("BIS")
+    expect([bold(table()), bold(table(5))]).toEqual([true, false])
+  })
+
   it("keeps the vitals shut behind a button until it is pressed", () => {
     const tree = render(<RecordVitalsTable keyEvents={keyEvents} clock={{ startedAt: "2026-11-07T08:00:00.000Z", timezone: "UTC" }} />)
     expect(texts(tree).join(" ")).toContain("View table · 2 readings")

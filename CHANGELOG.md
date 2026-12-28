@@ -14,6 +14,14 @@ Released with Core 10.19.2, API 10.19.2 and Web 10.19.2.
 ### Fixed
 
 - Two quick changes to one entry are no longer refused as "a later change on another screen".
+- **Monitoring shows the last reading, not the first**, and a fluid suggestion starts from the last fluid used.
+- **"No airway intervention" keeps the ventilation chosen with it** ("Spontaneous"); it was dropped on saving.
+- **Vital signs filled in automatically no longer replace measured ones** when the automatic entry arrives after them.
+- **BIS, TOF and CVP are in the record's table of vital signs** when the case has them, and a low pressure is marked by the
+  patient's age: a newborn's normal pressures were all marked.
+- **An EtCO2 nobody measured is no longer recorded after extubation.** It was copied along with the vital signs entered there.
+- The glucose reminder stays until a value is entered, and "TOF 0.4: reversal before extubation?" goes once a reversal agent is
+  given.
 
 ## [10.19.1] - 2026-12-28
 

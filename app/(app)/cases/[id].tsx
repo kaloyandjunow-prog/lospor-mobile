@@ -22,6 +22,7 @@ import { colors, withAlpha } from "@/theme/colors"
 import { usePreferences } from "@/lib/preferences-context"
 import { AirwayCard, IntraopCard, LabCard, MedicalHistoryCard, PostopCard, PreopCard } from "@/components/case-detail/CaseDetailCards"
 import { RecordSummary } from "@/components/case-detail/RecordSummary"
+import { preopAgeDays } from "@lospor/core/vital-questions"
 import { CaseStatusMeta } from "@/components/case-detail/CaseStatusMeta"
 import {
   computedDisplayStatus,
@@ -352,6 +353,7 @@ export default function CaseSummaryScreen() {
             editing surface and closed cases are read-only. */}
         <RecordSummary
           intraop={caseData.intraop}
+          ageDays={preopAgeDays(caseData.preop)}
           deletedEvents={(caseData as { deletedEvents?: unknown }).deletedEvents}
           onOpenTimetable={() => router.push(
             screenActions.timetableReadOnly
