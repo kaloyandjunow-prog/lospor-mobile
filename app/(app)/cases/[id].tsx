@@ -352,8 +352,7 @@ export default function CaseSummaryScreen() {
             case: tap opens the read-only timetable viewer — the cockpit is an
             editing surface and closed cases are read-only. */}
         <RecordSummary
-          intraop={caseData.intraop}
-          ageDays={preopAgeDays(caseData.preop)}
+          intraop={caseData.intraop} ageDays={preopAgeDays(caseData.preop)}
           deletedEvents={(caseData as { deletedEvents?: unknown }).deletedEvents}
           onOpenTimetable={() => router.push(
             screenActions.timetableReadOnly

@@ -429,7 +429,7 @@ export default function NewCaseScreen() {
   // server-first, local fallback
   useEffect(() => {
     if (submittingRef.current) return
-    if (closed) return // a closed case takes no change
+    if (closed) { if (autosaveDraftRef.current) clearTimeout(autosaveDraftRef.current); return } // a closed case takes no change
     // Never autosave a reopened case before its server copy is in the form (blanks would overwrite it).
     if (continueId && !caseLoadedRef.current) return
     // "saving" is set in `runAutosave`, when a save begins: setting it here
@@ -521,7 +521,7 @@ export default function NewCaseScreen() {
     flushAutosaveRef.current = runAutosave
     autosaveDraftRef.current = setTimeout(runAutosave, autosaveDelayMs(discreteTap))
 
-  }, [_allFormValues, blockedMessage, clearLocalDraft, continueId, getValues, persistLocalDraft, rejectedFieldsMessage, tc, tryCreateServerCase])
+  }, [_allFormValues, blockedMessage, clearLocalDraft, closed, continueId, getValues, persistLocalDraft, rejectedFieldsMessage, tc, tryCreateServerCase])
 
   useEffect(() => {
     activeSectionRef.current = activeSection

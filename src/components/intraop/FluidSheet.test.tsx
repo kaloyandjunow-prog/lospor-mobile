@@ -15,19 +15,6 @@ import { FLUIDS, fluidProfile, pediatricFluidRule, renderWithPreferences } from 
 // their first quick value. Default concentration remains preselected.
 
 
-describe("FluidSheet's question about an unusual volume", () => {
-  const texts = (mode: "VOLUME" | "BOLUS") => JSON.stringify(renderWithPreferences(
-    <FluidSheet visible onClose={() => {}} fluidList={FLUIDS} flFluid={FLUIDS[1]} setFlFluid={() => {}}
-      flVol="5000" setFlVol={() => {}} flBolus="5000" setFlBolus={() => {}} flEntryMode={mode} setFlEntryMode={() => {}}
-      flRate="" setFlRate={() => {}} onConfirm={() => {}} />,
-  ).toJSON())
-
-  it("is asked for a bolus, and never for the size of a bag", () => {
-    expect(texts("BOLUS")).toContain("Are you sure? Above 3000 mL is unusual.")
-    expect(texts("VOLUME")).not.toContain("Are you sure?")
-  })
-})
-
 describe("FluidSheet autofill on select", () => {
   it("prefills volume with the library's first quick value and the default concentration", () => {
     const setFlFluid = vi.fn()

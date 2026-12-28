@@ -56,11 +56,10 @@ import { PostopSectionPill } from "@/components/postop/PostopSectionPill"
 import { CaseActivityScope } from "@/lib/case-activity-context"
 import { usePostopActivityCues } from "@/lib/use-postop-activity-cues"
 import { useCaseVersion } from "@/lib/use-case-version"
-import { ClosedCaseNotice } from "@/components/ClosedCaseNotice"
+import { PostopSaveStatus, type AutosaveState } from "@/components/postop/PostopSaveStatus"
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
 
-type AutosaveState = "idle" | "saving" | "saved" | "queued" | "blocked" | "error"
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
@@ -511,19 +510,7 @@ export default function PostopFormScreen() {
             ponv={ponv}
             compact={paged}
           />
-          {closed ? <ClosedCaseNotice /> : <Text style={{ color: autosaveState === "error" || autosaveState === "blocked" ? colors.danger : autosaveState === "queued" ? colors.warning : colors.textMuted, fontSize: 12, fontWeight: "800", marginTop: 2, marginBottom: 4, textAlign: "right" }}>
-            {autosaveState === "saving"
-              ? tc("autosaveSaving")
-              : autosaveState === "queued"
-              ? tc("autosaveQueued")
-              : autosaveState === "blocked"
-              ? (autosaveErrMsg ?? tc("draftBlocked"))
-              : autosaveState === "error"
-              ? (autosaveErrMsg ?? tc("autosaveError"))
-              : lastSavedAt
-              ? `${t("savedAt")} ${lastSavedAt}`
-              : tc("autosaveReady")}
-          </Text>}
+          <PostopSaveStatus closed={closed} state={autosaveState} message={autosaveErrMsg} savedAt={lastSavedAt} />
 
           <Animated.View style={pager.style} onLayout={event => { blockY.current = event.nativeEvent.layout.y }}>
           <View testID="postop-fields" pointerEvents={closed ? "none" : "auto"} style={{ opacity: closed ? 0.6 : 1 }}>
