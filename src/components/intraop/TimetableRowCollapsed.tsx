@@ -5,7 +5,7 @@ import { LabDrawPill, mergeRowLabDraws } from "@/components/intraop/LabDrawCell"
 import type { IntraopLabDraw } from "@lospor/core/labs"
 import { formatDateHHMM } from "@/lib/intraop-projection"
 import type { RowSummary } from "@/lib/intraop-running"
-import { ROW_LINE_HEIGHT, ROW_TOP_PADDING, rowReadings, rowTextLines } from "@/lib/intraop-row-text"
+import { ENTRY_BOX, entryLines, ROW_LINE_HEIGHT, ROW_TOP_PADDING, rowReadings, rowTextLines } from "@/lib/intraop-row-text"
 import type { ItemSaveState } from "@lospor/core/intraop-save-state"
 import type { VitalsEntry } from "@/components/IntraopTimetable"
 import { SaveStateBadge } from "./SaveStateMarks"
@@ -135,9 +135,15 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
           </Text>
         )}
         {full?.entries.map((entry, index) => (
-          <Text key={index} testID="timetable-row-wide-entry" style={{ color: shade("#cbd5e1"), fontSize: 12, lineHeight: ROW_LINE_HEIGHT, ...overLine }} numberOfLines={linesOf(entry)}>
-            {entry}
-          </Text>
+          // The same list, order and colours as the panel a second tap opens; solid under its tint, so the now line stops at it.
+          <View key={index} testID="timetable-row-wide-entry" style={{ marginTop: ENTRY_BOX.gap, borderRadius: 5, overflow: "hidden", backgroundColor: shade("#090b0d") }}>
+            <Text style={{
+              color: shade("#e2e8f0"), fontSize: 12, lineHeight: ROW_LINE_HEIGHT, paddingVertical: ENTRY_BOX.padding, paddingHorizontal: ENTRY_BOX.inset,
+              backgroundColor: withAlpha(shade(entry.color), "1f"), borderLeftWidth: ENTRY_BOX.stripe, borderLeftColor: shade(entry.color),
+            }} numberOfLines={entryLines(entry.text, wideWidth!)}>
+              {entry.text}
+            </Text>
+          </View>
         ))}
         {!full && drugParts.length > 0 && (
           <Text style={{ color: shade("#4a5c6e"), fontSize: 12, lineHeight: 13, ...overLine }} numberOfLines={1}>

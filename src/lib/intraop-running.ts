@@ -161,6 +161,9 @@ export function vitalSummary(vital?: VitalsEntry, language?: string): string {
   return vitalSummaryParts(vital, language).join("  ")
 }
 
+/** One entry of the wide row, in the colour the row's panel gives it. */
+export type RowEntry = { text: string; color: string }
+
 export type RowSummary = {
   criticalParts: string[]
   normalParts: string[]
@@ -168,7 +171,7 @@ export type RowSummary = {
   hasCritical: boolean
   hasUnsynced: boolean
   /** Everything entered in the five minutes, for the row tapped wide (10.20.0): the readings, and each entry on its own line. */
-  full?: { criticalParts: string[]; normalParts: string[]; entries: string[] }
+  full?: { criticalParts: string[]; normalParts: string[]; entries: RowEntry[] }
 }
 
 const SUMMARY_EVENT_TYPES: ReadonlySet<string> = new Set(["drug", "clinical_event", "complication", "defibrillation"])
@@ -198,7 +201,7 @@ export function buildRowSummary(
   labelOf: (event: LogEvent) => string,
   language?: string,
   /** The patient's age, for what is red; and the word shown before a reading that was copied, not measured (10.18.0). */
-  { ageDays, copiedTag, cvpUnit = "mmHg", entryOf = labelOf }: { ageDays?: number | null; copiedTag?: string; cvpUnit?: CvpUnit; entryOf?: (event: LogEvent) => string } = {},
+  { ageDays, copiedTag, cvpUnit = "mmHg", entryOf = labelOf, colorOf = event => event.color ?? "#6366f1" }: { ageDays?: number | null; copiedTag?: string; cvpUnit?: CvpUnit; entryOf?: (event: LogEvent) => string; colorOf?: (event: LogEvent) => string } = {},
 ): RowSummary {
   const summary = buildCoreRowSummary(vital, rowEvents, labelOf, language, ageDays)
   const bpPrefix = `${vitalAbbreviations(language).bp} `
@@ -219,7 +222,7 @@ export function buildRowSummary(
     full: {
       criticalParts: allCritical.length > 0 ? [...copied, ...allCritical] : [],
       normalParts: allCritical.length === 0 && allNormal.length > 0 ? [...copied, ...allNormal] : allNormal,
-      entries: rowEvents.filter(isListedEvent).map(entryOf).filter(Boolean),
+      entries: rowEvents.filter(isListedEvent).map(event => ({ text: entryOf(event), color: colorOf(event) })).filter(entry => entry.text),
     },
   }
 }

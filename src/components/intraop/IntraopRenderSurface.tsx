@@ -17,6 +17,7 @@ import {
 import type { LogEvent } from "@/lib/intraop-log-event"
 import { preopAgeDays } from "@lospor/core/vital-questions"
 import { buildRowSummary } from "@/lib/intraop-running"
+import { rowEntryColor } from "./TimetableRowEntries"
 import { fullRowText, rowEventText } from "@/lib/intraop-event-label"
 import { usePreferences } from "@/lib/preferences-context"
 import { useStableRenderModel } from "@/lib/use-stable-render-model"
@@ -38,7 +39,7 @@ export function IntraopRenderSurface(props: IntraopRenderSurfaceProps) {
   const logEventText = useCallback((event: LogEvent) => rowEventText(event, eventLabel(event).text, tc("fluidBolusMode")), [eventLabel, tc])
   const logBuildSummary = useCallback(
     (vital: VitalsEntry | undefined, rowEvents: LogEvent[]) => buildRowSummary(vital, rowEvents, logEventText, language, {
-      ageDays, copiedTag: tc("autoFilledTag"), cvpUnit,
+      ageDays, copiedTag: tc("autoFilledTag"), cvpUnit, colorOf: rowEntryColor,
       entryOf: event => fullRowText(event, logEventText(event), { started: tc("rowStartedTag"), planned: tc("ubItemPlanned") }),
     }),
     [ageDays, cvpUnit, language, logEventText, tc],

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Animated } from "react-native"
 import { COLLAPSE_RANGE, COLLAPSE_START } from "@/lib/header-collapse"
-import { wideRowAfterScroll } from "@/lib/intraop-row-text"
+import { wideRowAfterScroll, wideRowFoldsOn } from "@/lib/intraop-row-text"
 
 const OPEN_MS = 220
 /** No scroll for this long: the list stands still. */
@@ -56,11 +56,18 @@ export function useWideRow(minimum: number, scrollTo: (y: number) => void) {
     shiftTo.current = null
   }, [scrollTo, wide])
 
-  const closeOutOfSight = useCallback((y: number, viewport: number, rowTop: number) => {
+  const settle = useCallback((y: number, viewport: number, rowTop: number) => {
     if (at.col === null) return
     const extra = at.height - minimum
     const above = rowTop + at.height <= y
-    if (!above && rowTop < y + viewport) return
+    if (!above && rowTop < y + viewport) {
+      // Never left cut in the middle: once it has begun to fold it folds to the end, a mere nudge opens it again.
+      if (at.height === at.full) return
+      if (wideRowFoldsOn(at.height, at.full)) { fold(); return }
+      at.height = at.full
+      Animated.timing(height, { toValue: at.full, duration: OPEN_MS, useNativeDriver: false }).start()
+      return
+    }
     if (above) {
       if (y - extra < COLLAPSE_START + COLLAPSE_RANGE) return
       at.lastY = y - extra
@@ -69,12 +76,12 @@ export function useWideRow(minimum: number, scrollTo: (y: number) => void) {
     at.col = null
     at.height = minimum
     setWide(null)
-  }, [at, minimum])
+  }, [at, fold, height, minimum])
 
   /** The list moved to `y`; `rowTop` is where the wide row starts in it. */
   const scrolled = useCallback((y: number, viewport: number, rowTop: number) => {
     if (still.current) clearTimeout(still.current)
-    if (at.col !== null) still.current = setTimeout(() => closeOutOfSight(y, viewport, rowTop), STILL_MS)
+    if (at.col !== null) still.current = setTimeout(() => settle(y, viewport, rowTop), STILL_MS)
     const moved = Math.abs(y - at.lastY)
     at.lastY = y
     if (at.col === null || at.opening || moved === 0) return
@@ -83,7 +90,7 @@ export function useWideRow(minimum: number, scrollTo: (y: number) => void) {
     at.height = next
     height.setValue(next)
     if (next <= minimum) { at.col = null; setWide(null) }
-  }, [at, closeOutOfSight, height, minimum])
+  }, [at, settle, height, minimum])
 
   /** How much taller the list is for the wide row. */
   const extra = useCallback(() => at.col === null ? 0 : at.height - minimum, [at, minimum])
