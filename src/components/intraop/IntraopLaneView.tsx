@@ -150,6 +150,10 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
   }
   const openRow = (col: number) => { sidewaysView.close(); onOpenRow(col) }
   const editVitals = onEditVitals ? (col: number) => { sidewaysView.close(); onEditVitals(col) } : undefined
+  const labelShift = (left: number, width: number) => {
+    const most = Math.max(0, width - 60)
+    return most === 0 ? 0 : offset.interpolate({ inputRange: [-(left + most), -left], outputRange: [most, 0], extrapolate: "clamp" })
+  }
   const nowX = currentCol >= first ? x(currentCol) + (nowSlotPercent / 100) * colW : null
 
   return (
@@ -226,9 +230,10 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
                       return <Pressable key={col} testID={`lane-cell-${lane.id}-${col}`} disabled={!onOpenRunning} onPress={() => openBar(item, col)} style={{ width: colW, alignSelf: "stretch" }} />
                     })}
                     {!lane.bolus && segment.dose && (segment.endCol - segment.startCol + 1) * colW > 44 ? (
-                      <Text numberOfLines={1} pointerEvents="none" style={{ position: "absolute", left: 6, right: 4, top: 0, bottom: 0, lineHeight: laneH - 8, color: shade("#f8fafc"), fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
+                      // The dose stays in sight while its bar runs off to the left (10.19.2).
+                      <Animated.View pointerEvents="none" style={{ transform: [{ translateX: labelShift(x(segment.startCol), (segment.endCol - segment.startCol + 1) * colW) }], position: "absolute", left: 6, top: 0, bottom: 0 }}><Text numberOfLines={1} style={{ lineHeight: laneH - 8, color: shade("#f8fafc"), fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
                         {segment.dose}
-                      </Text>
+                      </Text></Animated.View>
                     ) : null}
                   </View>
                 ))}

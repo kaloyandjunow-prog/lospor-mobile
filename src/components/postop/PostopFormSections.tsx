@@ -342,8 +342,8 @@ export function RecoverySummary({
           </Text>
           <Text style={{ color: statusColor, fontSize: 13, fontWeight: "800" }}>{label}</Text>
         </View>
-        <View style={{ alignItems: "flex-end", gap: 6 }}>
-          <Text style={{ color: disposition ? dispoColor : colors.textMuted, fontSize: 18, fontWeight: "900" }}>
+        <View style={{ flex: 1, alignItems: "flex-end", gap: 6 }}>
+          <Text style={{ color: disposition ? dispoColor : colors.textMuted, fontSize: 18, fontWeight: "900", textAlign: "right" }}>
             {disposition ? displayClinicalCode("option:DISPOSITION", disposition, language) : t("noDisposition")}
           </Text>
           <Text style={{ color: colors.textSecondary, fontSize: 12, textAlign: "right" }}>{t("painLabel")} {pain ?? "-"}</Text>
