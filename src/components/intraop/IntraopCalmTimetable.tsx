@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react"
-import { Animated, FlatList, Platform, Text, TouchableOpacity, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native"
+import { Animated, FlatList, Platform, Text, TouchableOpacity, View, type NativeScrollEvent, type NativeSyntheticEvent, type ViewStyle } from "react-native"
 import type { IntraopLabDraw } from "@lospor/core/labs"
 import { eventsSaveState } from "@lospor/core/intraop-save-state"
 import { formatMessage } from "@/i18n/locale"
@@ -12,7 +12,9 @@ import type { LogEvent } from "@/lib/intraop-log-event"
 import type { RunningItem } from "@/lib/intraop-running"
 import type { VitalsGridVisibility } from "@/lib/vitals-grid"
 import { useShade } from "@/theme/colors"
-import { CalmLaneNames, CalmSpread, CalmStrips } from "./CalmLanes"
+import { CalmLaneNames, CalmSpread, CalmStrips, calmStripsWidth } from "./CalmLanes"
+import { useWideRow } from "@/lib/use-wide-row"
+import { hasRowWords, rowTextWidth, wideRowHeight } from "@/lib/intraop-row-text"
 import { CalmRowPanel } from "./CalmRowPanel"
 import { sidewaysView } from "@/lib/sideways-view"
 import { IntraopLaneView, type LaneRowData } from "./IntraopLaneView"
@@ -79,15 +81,39 @@ export function IntraopCalmTimetable(props: Props) {
     currentCol,
     unfolded,
   ), [chartRows, currentCol, labDrawsByCol, rows, unfolded])
-  const heights = useMemo(() => calmRowHeights(chartRows, rowHeight, folds), [chartRows, folds, rowHeight])
+  // 10.20.0: a first tap opens the row wide, with everything entered in it and the strips spread; a second one opens its panel.
+  const scrollListTo = useCallback((offset: number) => listRef.current?.scrollToOffset({ offset, animated: false }), [listRef])
+  const { wide: wideRow, folding, height: wideHeight, foldingHeight, open: openWide, fold: foldWide, resize, scrolled: foldByScroll, extra: wideExtra } = useWideRow(rowHeight, scrollListTo)
+  const textWidth = rowTextWidth(screenWidth, calmStripsWidth(strips.length))
+  const fullHeight = useCallback((col: number) => {
+    const data = rows.get(col)
+    return data ? wideRowHeight(rowHeight, data.summary, textWidth, !!labDrawsByCol.get(col)?.length) : rowHeight
+  }, [labDrawsByCol, rowHeight, rows, textWidth])
+  const wideFull = wideRow !== null ? fullHeight(wideRow) : rowHeight
+  useEffect(() => { if (wideRow !== null) resize(wideFull) }, [resize, wideFull, wideRow])
+  const heights = useMemo(() => calmRowHeights(chartRows, col => col === wideRow ? wideFull : rowHeight, folds), [chartRows, folds, rowHeight, wideFull, wideRow])
+  const tapRow = useCallback((col: number) => {
+    // A tap on another row only folds the wide one; the next tap opens what it lands on.
+    if (wideRow !== null && col !== wideRow) { foldWide(); return }
+    const data = rows.get(col)
+    if (col === wideRow || !data || !hasRowWords(data.summary, !!labDrawsByCol.get(col)?.length)) onSetExpandedRow(col)
+    else openWide(col, fullHeight(col))
+  }, [foldWide, fullHeight, labDrawsByCol, onSetExpandedRow, openWide, rows, wideRow])
   const offsets = useMemo(() => calmRowOffsets(heights), [heights])
   const foldOf = useMemo(() => {
     const byCol = new Map<number, { start: number; end: number }>()
     for (const [start, end] of folds) for (let col = start; col <= end; col++) byCol.set(col, { start, end })
     return byCol
   }, [folds])
-  const names = useLaneNamesWhileMoving()
-  const scrolled = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => { names.show(); onScroll(event) }, [names, onScroll])
+  const names = useLaneNamesWhileMoving(wideRow !== null)
+  const scrolled = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    names.show()
+    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent
+    // The header folds only over a list long enough to stay scrolled. It is told the length without the wide row, or it
+    // would fold for a list that is about to shorten under it, and spring open again.
+    onScroll({ ...event, nativeEvent: { ...event.nativeEvent, contentOffset, layoutMeasurement, contentSize: contentSize && { width: contentSize.width, height: contentSize.height - wideExtra() } } })
+    foldByScroll(contentOffset.y, layoutMeasurement?.height ?? 0, wideRow !== null ? offsets[chartRows.indexOf(wideRow)] ?? 0 : 0)
+  }, [chartRows, foldByScroll, names, offsets, onScroll, wideExtra, wideRow])
   const unfold = useCallback((start: number) => setUnfolded(open => new Set([...open, start])), [])
 
   const renderRow = useCallback(({ item: col }: { item: number }) => {
@@ -96,14 +122,16 @@ export function IntraopCalmTimetable(props: Props) {
     const data = rows.get(col)
     if (fold) return <CalmFoldLine from={timeAtCol(chartStart, fold.start)} to={timeAtCol(chartStart, fold.end + 1)} lanes={strips} running={data?.running ?? []} onPress={() => unfold(fold.start)} />
     if (!data) return <View style={{ height: rowHeight }} />
-    return (
-      <CalmRow col={col} chartStart={chartStart} rowHeight={rowHeight} isNow={col === currentCol} nowSlotPercent={nowSlotPercent}
-        data={data} labDraws={labDrawsByCol.get(col)} lanes={strips} onExpand={onSetExpandedRow} />
+    const moving = col === wideRow ? wideHeight : col === folding ? foldingHeight : null
+    const row = (
+      <CalmRow col={col} chartStart={chartStart} rowHeight={rowHeight} wideWidth={moving ? textWidth : undefined} isNow={col === currentCol} nowSlotPercent={nowSlotPercent}
+        data={data} labDraws={labDrawsByCol.get(col)} lanes={strips} onExpand={tapRow} />
     )
-  }, [chartStart, currentCol, foldOf, labDrawsByCol, strips, nowSlotPercent, onSetExpandedRow, rowHeight, rows, unfold])
+    return moving ? <Animated.View testID="calm-row-wide" style={{ height: moving, overflow: "hidden" }}>{row}</Animated.View> : row
+  }, [chartStart, currentCol, foldOf, folding, foldingHeight, labDrawsByCol, strips, nowSlotPercent, rowHeight, rows, tapRow, textWidth, unfold, wideHeight, wideRow])
 
   const opened = expandedRow !== null ? rows.get(expandedRow) : undefined
-  const close = useCallback(() => onSetExpandedRow(null), [onSetExpandedRow])
+  const close = useCallback(() => { foldWide(); onSetExpandedRow(null) }, [foldWide, onSetExpandedRow])
 
   return (
     <>
@@ -113,7 +141,8 @@ export function IntraopCalmTimetable(props: Props) {
           ref={listRef}
           data={chartRows}
           keyExtractor={col => String(col)}
-          style={{ flex: 1, ...(Platform.OS === "web" ? { width: screenWidth } : {}) }}
+          // The browser must not move the list on its own when a row above changes its height: the header follows that position.
+          style={[{ flex: 1 }, Platform.OS === "web" ? { width: screenWidth, overflowAnchor: "none" } as ViewStyle : null]}
           contentContainerStyle={Platform.OS === "web" ? { width: screenWidth } : undefined}
           getItemLayout={(_data, index) => ({ length: heights[index] ?? rowHeight, offset: offsets[index] ?? rowHeight * index, index })}
           initialNumToRender={12}
@@ -172,7 +201,7 @@ export function IntraopCalmTimetable(props: Props) {
 const NAMES_HOLD_MS = 1500
 
 /** The strips: spread out with their names while the table moves, and on first sight so it is known they exist; packed again 1.5 s after. */
-function useLaneNamesWhileMoving() {
+function useLaneNamesWhileMoving(held: boolean) {
   const open = useRef(new Animated.Value(0)).current
   const shown = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -182,11 +211,12 @@ function useLaneNamesWhileMoving() {
       Animated.timing(open, { toValue: 1, duration: 220, useNativeDriver: false }).start()
     }
     if (timer.current) clearTimeout(timer.current)
+    if (held) return
     timer.current = setTimeout(() => {
       shown.current = false
       Animated.timing(open, { toValue: 0, duration: 350, useNativeDriver: false }).start()
     }, NAMES_HOLD_MS)
-  }, [open])
+  }, [held, open])
   useEffect(() => {
     show()
     return () => { if (timer.current) clearTimeout(timer.current) }
@@ -194,10 +224,11 @@ function useLaneNamesWhileMoving() {
   return useMemo(() => ({ open, show }), [open, show])
 }
 
-const CalmRow = memo(function CalmRow({ col, chartStart, rowHeight, isNow, nowSlotPercent, data, labDraws, lanes, onExpand }: {
+const CalmRow = memo(function CalmRow({ col, chartStart, rowHeight, wideWidth, isNow, nowSlotPercent, data, labDraws, lanes, onExpand }: {
   col: number
   chartStart: Date
   rowHeight: number
+  wideWidth?: number
   isNow: boolean
   nowSlotPercent: number
   data: LaneRowData
@@ -214,7 +245,7 @@ const CalmRow = memo(function CalmRow({ col, chartStart, rowHeight, isNow, nowSl
   const glow = rowGlowOf(rowIds, useChartGlow())
   return (
     <TimetableRowCollapsed col={col} t={timeAtCol(chartStart, col)} rowHeight={rowHeight} isNow={isNow} isQuarter={col % 3 === 0}
-      nowSlotPercent={nowSlotPercent} vital={data.vital} summary={data.summary} labDraws={labDraws} rowState={rowState}
+      nowSlotPercent={nowSlotPercent} vital={data.vital} summary={data.summary} wideWidth={wideWidth} labDraws={labDraws} rowState={rowState}
       strips={<CalmStrips lanes={lanes} running={data.running} />} onExpand={onExpand} glow={glow} />
   )
 })

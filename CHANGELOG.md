@@ -4,6 +4,11 @@
 
 Released with Core 10.20.0, API 10.20.0 and Web 10.20.0.
 
+### Added
+
+- **A row of the timetable opens wide and names everything entered in its five minutes.** One tap opens it, with the strips at
+  the side; a second tap opens its menu. Scrolling folds it back slowly, and a tap on another row only folds it.
+
 ### Fixed
 
 - **The orange line of the current time crosses the whole timetable again.** Since 10.19.2 it was a short mark beside the hour. It

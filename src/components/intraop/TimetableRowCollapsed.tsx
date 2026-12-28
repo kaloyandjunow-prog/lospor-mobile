@@ -5,6 +5,7 @@ import { LabDrawPill, mergeRowLabDraws } from "@/components/intraop/LabDrawCell"
 import type { IntraopLabDraw } from "@lospor/core/labs"
 import { formatDateHHMM } from "@/lib/intraop-projection"
 import type { RowSummary } from "@/lib/intraop-running"
+import { ROW_LINE_HEIGHT, ROW_TOP_PADDING, rowReadings, rowTextLines } from "@/lib/intraop-row-text"
 import type { ItemSaveState } from "@lospor/core/intraop-save-state"
 import type { VitalsEntry } from "@/components/IntraopTimetable"
 import { SaveStateBadge } from "./SaveStateMarks"
@@ -14,7 +15,7 @@ import type { ChartGlowMark } from "@/lib/case-activity-context"
  * A closed row of the vertical timetable: time, spine and dot, the priority summary, and at the side what runs.
  * Moved verbatim out of TimetableRow (10.13.0) so the new layout draws the same row with its own strips.
  */
-export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, nowSlotPercent, vital, summary, labDraws, rowState, strips, onExpand, glow }: {
+export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, nowSlotPercent, vital, summary, wideWidth, labDraws, rowState, strips, onExpand, glow }: {
   col: number
   t: Date
   rowHeight: number
@@ -23,6 +24,8 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
   nowSlotPercent: number
   vital?: VitalsEntry
   summary: RowSummary
+  /** Tapped wide (10.20.0): the room for the words, which name everything entered; the height was worked out from the same number. */
+  wideWidth?: number
   labDraws?: IntraopLabDraw[]
   rowState: ItemSaveState | null
   /** What runs, at the row's right edge. */
@@ -32,7 +35,11 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
   glow?: ChartGlowMark | null
 }) {
   const shade = useShade()
-  const { criticalParts, normalParts, drugParts, hasCritical } = summary
+  const full = wideWidth !== undefined ? summary.full : undefined
+  const { criticalParts, normalParts } = full ?? summary
+  const { drugParts } = summary
+  const hasCritical = criticalParts.length > 0
+  const linesOf = (text: string) => full ? rowTextLines(text, wideWidth!) : 1
   // The now line runs behind the words of its row, and stops at them: it must be seen without striking out a reading.
   const overLine = isNow ? { alignSelf: "flex-start" as const, maxWidth: "100%" as const, backgroundColor: shade("#090b0d"), paddingRight: 4 } : null
 
@@ -42,7 +49,8 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
       activeOpacity={0.75}
       onPress={() => onExpand(col)}
       style={{
-        height: rowHeight,
+        // Wide, its height is the one it is being opened or folded to (IntraopCalmTimetable).
+        height: full ? "100%" : rowHeight,
         flexDirection: "row",
         alignItems: "stretch",
         position: "relative",
@@ -70,7 +78,7 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
           testID="timetable-now-line"
           style={{
             position: "absolute", left: 0, right: 0,
-            top: (nowSlotPercent / 100) * rowHeight - 1,
+            top: full ? `${nowSlotPercent}%` : (nowSlotPercent / 100) * rowHeight - 1,
             height: 2,
             backgroundColor: shade("#f97316"),
             boxShadow: "0 0 10px rgba(249,115,22,0.85)",
@@ -95,7 +103,7 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
       <View style={{ width: 18, alignItems: "center" }}>
         <View style={{ position: "absolute", top: 0, bottom: 0, width: 1.5, backgroundColor: shade("#1a2540") }} />
         <View style={{
-          marginTop: rowHeight / 2 - 4,
+          ...(full ? { position: "absolute" as const, top: "50%" as const, marginTop: -4 } : { marginTop: rowHeight / 2 - 4 }),
           width: vital ? 9 : 6,
           height: vital ? 9 : 6,
           borderRadius: 8,
@@ -106,13 +114,13 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
       </View>
 
       {/* Content — priority summary */}
-      <View style={{ flex: 1, justifyContent: "center", paddingLeft: 6, paddingRight: 4 }}>
+      <View style={{ flex: 1, justifyContent: full ? "flex-start" : "center", paddingTop: full ? ROW_TOP_PADDING : 0, paddingLeft: 6, paddingRight: 4 }}>
         {hasCritical && (
           <Text style={{
             color: shade("#ef4444"), fontSize: 12, fontWeight: "800",
-            fontVariant: ["tabular-nums"], lineHeight: 16, ...overLine,
-          }} numberOfLines={1}>
-            {criticalParts.join("  ")}
+            fontVariant: ["tabular-nums"], lineHeight: full ? ROW_LINE_HEIGHT : 16, ...overLine,
+          }} numberOfLines={linesOf(rowReadings(criticalParts))}>
+            {rowReadings(criticalParts)}
           </Text>
         )}
         {normalParts.length > 0 && (
@@ -120,13 +128,18 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
             color: hasCritical ? shade("#64748b") : shade("#94a3b8"),
             fontSize: 12,
             fontVariant: ["tabular-nums"],
-            lineHeight: hasCritical ? 14 : 16,
+            lineHeight: full ? ROW_LINE_HEIGHT : hasCritical ? 14 : 16,
             ...overLine,
-          }} numberOfLines={1}>
-            {normalParts.join("  ")}
+          }} numberOfLines={linesOf(rowReadings(normalParts))}>
+            {rowReadings(normalParts)}
           </Text>
         )}
-        {drugParts.length > 0 && (
+        {full?.entries.map((entry, index) => (
+          <Text key={index} testID="timetable-row-wide-entry" style={{ color: shade("#cbd5e1"), fontSize: 12, lineHeight: ROW_LINE_HEIGHT, ...overLine }} numberOfLines={linesOf(entry)}>
+            {entry}
+          </Text>
+        ))}
+        {!full && drugParts.length > 0 && (
           <Text style={{ color: shade("#4a5c6e"), fontSize: 12, lineHeight: 13, ...overLine }} numberOfLines={1}>
             {drugParts.join("  ·  ")}
           </Text>
