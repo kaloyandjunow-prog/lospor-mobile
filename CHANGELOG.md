@@ -1,5 +1,13 @@
 # Changelog - LOSPOR Mobile
 
+## [10.19.1] - 2026-12-28
+
+Released with Core 10.19.1, API 10.19.1 and Web 10.19.1.
+
+### Changed
+
+- **The premedication "Insulin" is "Regular insulin / Actrapid"**, as in the intraoperative list. Saved entries stay as written.
+
 ## [10.19.0] - 2026-12-28
 
 Released with Core 10.19.0, API 10.19.0 and Web 10.19.0.
