@@ -31,7 +31,7 @@ export function useIntraopOptionSets(
   prospectiveGuidanceEnabled = false,
   techniques?: readonly string[],
 ) {
-  const { language, tc, bulgarianNames } = usePreferences()
+  const { language, tc, bulgarianNames, cvpUnit } = usePreferences()
   const intraopOptions = useIntraopOptions(
     adultDoseProfiles,
     pediatricDrugProfiles,
@@ -84,13 +84,13 @@ export function useIntraopOptionSets(
       : ev.type.startsWith("infusion_") ? drugColors.infusion(ev.name)
       : undefined
     const shown = ev.name ? { ...ev, name: displayedEventName(ev.type, ev.name, language, bulgarianNames), ...(current ? { color: current } : {}) } : ev
-    const built = buildEventLabel(shown, prevVital, { drugColor, clinicalEventColor, language, drugCategoryLabel: category => displayClinicalCode("optionGroup", category, language, { label: category }) })
+    const built = buildEventLabel(shown, prevVital, { drugColor, clinicalEventColor, language, cvpUnit, drugCategoryLabel: category => displayClinicalCode("optionGroup", category, language, { label: category }) })
     const label = ev.type === "clinical_event"
       ? { ...built, text: localizedClinicalEventText(built.text, language, eventNames, writtenByApp) }
       : built
     const tagged = ev.autoFilled ? { ...label, text: `${label.text} · ${autoFilledTag}` } : label
     return ev.timeApproximate ? { ...tagged, text: `${tagged.text} · ≈ ${approximateTimeTag}` } : tagged
-  }, [approximateTimeTag, autoFilledTag, bulgarianNames, clinicalEventColor, drugColor, drugColors, eventNames, language, writtenByApp])
+  }, [approximateTimeTag, autoFilledTag, bulgarianNames, clinicalEventColor, cvpUnit, drugColor, drugColors, eventNames, language, writtenByApp])
 
   const techniqueLabel = useCallback((value: string): string =>
     techniqueDisplayLabel(value, TECHNIQUE_TREE, language),

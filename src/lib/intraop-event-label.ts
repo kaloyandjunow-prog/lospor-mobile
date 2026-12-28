@@ -1,6 +1,7 @@
 import type { LogEvent } from "@/lib/intraop-log-event"
 import { trendArrow } from "@/lib/intraop-format"
 import { describeIntraopEvent } from "@lospor/core/intraop-summary"
+import type { CvpUnit } from "@lospor/core/monitoring-values"
 import { resolveIntraopEventLabel } from "@/lib/clinical-display"
 
 export type EventLabel = { text: string; color: string; sub?: string }
@@ -10,6 +11,8 @@ export type EventLabelColors = {
   /** The fixed words of the log in the reader’s language (core describeIntraopEvent). */
   language?: string
   drugCategoryLabel?: (category: string) => string
+  /** The unit the person reads a CVP in; it is stored as mmHg. */
+  cvpUnit?: CvpUnit
 }
 
 export function buildEventLabel(
@@ -24,6 +27,7 @@ export function buildEventLabel(
     clinicalEventColor: colors.clinicalEventColor,
     language: colors.language,
     drugCategoryLabel: colors.drugCategoryLabel,
+    cvpUnit: colors.cvpUnit,
   })
   return {
     // The strength and the route with the dose: "2 mL" alone does not say what was given (10.18.0).

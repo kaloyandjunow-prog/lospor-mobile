@@ -32,9 +32,18 @@ describe("vitals grid cells", () => {
     expect(vitalsGridTone("etco2", 62)).toBe("high")
     expect(vitalsGridTone("bis", 20)).toBe("info")
   })
+  it("does not mark a healthy infant by the adult limits", () => {
+    const infant = 8 * 30
+    expect(vitalsGridTone("systolic", 88, infant)).toBe("ok")
+    expect(vitalsGridTone("systolic", 69, infant)).toBe("critical")
+    expect(vitalsGridTone("map", 56, infant)).toBe("ok")
+    expect(vitalsGridTone("ibpMap", 56, infant)).toBe("ok")
+    expect(vitalsGridTone("heartRate", 145, infant)).toBe("ok")
+    expect(vitalsGridTone("map", 64, 40 * 365)).toBe("critical")
+  })
   it("writes temperature with one decimal and TOF as a ratio", () => {
     expect(vitalsGridText("temp", 36, units)).toBe("36.0")
-    expect(vitalsGridText("tofRatio", 0.9, units)).toBe(".90")
+    expect(vitalsGridText("tofRatio", 0.9, units)).toBe("0.9")
     expect(vitalsGridText("etco2", 4.8, units)).toBe("4.8")
     expect(vitalsGridText("systolic", 118, units)).toBe("118")
   })

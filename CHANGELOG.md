@@ -1,5 +1,14 @@
 # Changelog - LOSPOR Mobile
 
+## [Unreleased]
+
+### Fixed
+
+- **The table of vital signs colours values by the patient's age.** A normal infant pressure or heart rate was marked as an
+  adult's abnormal one.
+- The TOF ratio in the table reads 0.4, as everywhere else.
+- The event log gives the CVP in the unit chosen in the settings.
+
 ## [10.19.2] - 2026-12-28
 
 Released with Core 10.19.2, API 10.19.2 and Web 10.19.2.
