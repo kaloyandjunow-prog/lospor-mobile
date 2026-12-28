@@ -8,6 +8,8 @@ Released with Core 10.19.2, API 10.19.2 and Web 10.19.2.
 
 - **A fluid bolus is shown as one** on the timeline: "Bolus 160 mL" with its name, in the row, the lanes and the undo
   message. It is no longer listed as a fluid that is still running. Strips packed side by side have a gap between them.
+- **"Are you sure?" under a fluid's volume is asked for a bolus only.** The size of a bag is not what is given: 500 mL hung for a
+  6 kg child was asked about each time.
 
 ### Fixed
 
