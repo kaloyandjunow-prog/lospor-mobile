@@ -59,7 +59,7 @@ export function calmAddActions(jetOn: boolean): { main: CalmAddAction[]; more: C
 }
 
 /** One lane per running item over the whole chart, in the order they first appear, so a strip never moves. */
-export type CalmLane = { id: string; name: string; color: string }
+export type CalmLane = { id: string; name: string; color: string; bolus?: boolean }
 
 export function calmLanes(chartRows: readonly number[], runningByCol: ReadonlyMap<number, readonly RunningItem[]>): CalmLane[] {
   const lanes: CalmLane[] = []
@@ -68,7 +68,7 @@ export function calmLanes(chartRows: readonly number[], runningByCol: ReadonlyMa
     for (const item of runningByCol.get(col) ?? []) {
       if (seen.has(item.id)) continue
       seen.add(item.id)
-      lanes.push({ id: item.id, name: item.name ?? item.label, color: item.color })
+      lanes.push({ id: item.id, name: item.name ?? item.label, color: item.color, ...(item.bolus ? { bolus: true } : {}) })
     }
   }
   return lanes

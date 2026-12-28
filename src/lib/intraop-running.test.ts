@@ -33,6 +33,16 @@ describe("runningItemsAt", () => {
     ]))
   })
 
+  it("marks a fluid given as a bolus, so it is not listed as running", () => {
+    const t = tt({ fluids: [
+      { id: "bag", name: "Ringer", volume: "500", color: "#0bf", startCol: 0, endCol: 5 },
+      { id: "bol", name: "Ringer", volume: "160", color: "#0bf", startCol: 2, endCol: 2, bolus: true },
+    ] })
+    const items = runningItemsByCol(t, [1, 2, 3])
+    expect(items.get(2)?.map(item => [item.id, !!item.bolus])).toEqual([["fluid-bag", false], ["fluid-bol", true]])
+    expect(items.get(3)?.some(item => item.bolus)).toBeFalsy()
+  })
+
   it("shows the current mL/h for a rate fluid", () => {
     const t = tt({
       fluids:[{
@@ -121,6 +131,14 @@ describe("buildRowSummary", () => {
     ] as unknown as LogEvent[]
     const s = buildRowSummary(undefined, evs, label)
     expect(s.drugParts).toEqual(["Propofol", "Hypotension", "Defibrillation", "Incision", "Fentanyl", "Rocuronium"])
+  })
+
+  it("names a fluid given as a bolus, but not a bag hung", () => {
+    const evs = [
+      { id: "1", type: "fluid_start", name: "Plasma-Lyte" },
+      { id: "2", type: "fluid_start", name: "Ringer", bolus: true },
+    ] as unknown as LogEvent[]
+    expect(buildRowSummary(undefined, evs, label).drugParts).toEqual(["Ringer"])
   })
 
   it("takes the drug, event, complication and shock labels and flags unsynced", () => {

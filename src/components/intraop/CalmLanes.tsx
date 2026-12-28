@@ -16,24 +16,27 @@ const LANE_GAP = 1
 const NAME_ROW = 22
 /** A strip's width at rest, when the strips sit packed against each other. */
 export const CALM_PACKED_W = 4
+/** Between packed strips, so two bags of one colour do not read as one thicker strip. */
+const PACKED_GAP = 2
+const PACKED_STEP = CALM_PACKED_W + PACKED_GAP
 
 /**
- * How far the strips are spread (10.13.0): 0 at rest, packed thin against each other at the right edge like one
- * band; 1 while the table moves, each in its own lane at full width with its name shown. One value for every row
+ * How far the strips are spread (10.13.0): 0 at rest, packed thin at the right edge with a hair's
+ * gap between them; 1 while the table moves, each in its own lane at full width with its name shown. One value for every row
  * and for the names, so they move together. Absent (a test host, a screen without it): always spread.
  */
 export const CalmSpread = createContext<Animated.Value | null>(null)
 
 /** Lane `index` of `count`: its right edge and width, packed and spread. */
-function lanePlace(index: number, count: number) {
+export function lanePlace(index: number, count: number) {
   const { width } = calmLaneWidth(count)
   const bar = Math.max(4, width - 7)
   const fromRight = count - 1 - index
   return {
     bar,
-    packedRight: fromRight * CALM_PACKED_W,
+    packedRight: fromRight * PACKED_STEP,
     spreadRight: fromRight * (width + LANE_GAP) + (width - bar) / 2,
-    packedCentre: fromRight * CALM_PACKED_W + CALM_PACKED_W / 2,
+    packedCentre: fromRight * PACKED_STEP + CALM_PACKED_W / 2,
     spreadCentre: fromRight * (width + LANE_GAP) + width / 2,
   }
 }

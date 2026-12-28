@@ -36,6 +36,9 @@ type Props = {
 const LABEL_W = 112
 const TOP_BAR = 48
 const AXIS = 22
+/** Room for a bolus's words beside its five-minute bar. */
+const BOLUS_TEXT_W = 110
+
 /** A vitals grid row: tall enough to read at a glance, short enough to leave the lanes room. */
 const GRID_ROW_MAX = 22
 const GRID_ROW_MIN = 14
@@ -175,7 +178,7 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
           {bars.map(({ lane }) => (
             <View key={lane.id} style={{ height: laneH, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 14, paddingRight: 6, borderBottomWidth: 1, borderBottomColor: shade("#141c26") }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: lane.color }} />
-              <Text numberOfLines={1} style={{ flex: 1, color: shade("#e2e8f0"), fontSize: 12, fontWeight: "700" }}>{lane.name}</Text>
+              <Text numberOfLines={1} style={{ flex: 1, color: shade("#e2e8f0"), fontSize: 12, fontWeight: "700" }}>{lane.bolus ? `${tc("fluidBolusMode")} ${lane.name}` : lane.name}</Text>
             </View>
           ))}
         </View>
@@ -222,13 +225,24 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
                       const item = (runningByCol.get(col) ?? []).find(candidate => candidate.id === lane.id) ?? segment.item
                       return <Pressable key={col} testID={`lane-cell-${lane.id}-${col}`} disabled={!onOpenRunning} onPress={() => openBar(item, col)} style={{ width: colW, alignSelf: "stretch" }} />
                     })}
-                    {segment.dose && (segment.endCol - segment.startCol + 1) * colW > 44 ? (
+                    {!lane.bolus && segment.dose && (segment.endCol - segment.startCol + 1) * colW > 44 ? (
                       <Text numberOfLines={1} pointerEvents="none" style={{ position: "absolute", left: 6, right: 4, top: 0, bottom: 0, lineHeight: laneH - 8, color: shade("#f8fafc"), fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
                         {segment.dose}
                       </Text>
                     ) : null}
                   </View>
                 ))}
+                {/* A bolus is one column wide, too narrow for its volume: said beside the bar, where its lane is always empty. */}
+                {lane.bolus ? segments.map(segment => {
+                  const left = x(segment.startCol)
+                  const right = x(segment.endCol + 1)
+                  const after = right + BOLUS_TEXT_W <= contentW
+                  return (
+                    <Text key={segment.startCol} testID={`lane-bolus-${lane.id}`} numberOfLines={1} pointerEvents="none" style={{ position: "absolute", top: 3, lineHeight: laneH - 6, width: BOLUS_TEXT_W - 6, left: after ? right + 6 : left - BOLUS_TEXT_W, textAlign: after ? "left" : "right", color: shade("#f8fafc"), fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
+                      {`${tc("fluidBolusMode")} ${segment.dose.replace(/(\d)mL$/, "$1 mL")}`}
+                    </Text>
+                  )
+                }) : null}
               </View>
             ))}
 

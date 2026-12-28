@@ -38,6 +38,8 @@ export type RunningItem = {
   name?: string
   /** Its dose, rate or setting in this row, without the name. */
   dose?: string
+  /** A fluid given at once: an entry of its row like a drug bolus, never something that runs. */
+  bolus?: boolean
 }
 
 /** How a running agent, infusion or fluid is named in its row; the stored name by default. */
@@ -62,6 +64,7 @@ function presentRunningItem(item: CoreRunningItem, nameOf: RunningNameOf = store
   if (item.stopEventId) presented.stopEventId = item.stopEventId
   if (item.eventIds?.length) presented.eventIds = item.eventIds
   if (item.startCol != null) presented.startCol = item.startCol
+  if (item.kind === "fluid" && item.bolus) presented.bolus = true
   return presented
 }
 
@@ -160,6 +163,8 @@ export type RowSummary = {
 }
 
 const SUMMARY_EVENT_TYPES: ReadonlySet<string> = new Set(["drug", "clinical_event", "complication", "defibrillation"])
+/** What a closed row names: drugs and events, and a fluid given as a bolus. */
+const isSummaryEvent = (event: LogEvent) => SUMMARY_EVENT_TYPES.has(event.type) || (event.type === "fluid_start" && event.bolus === true)
 
 export function buildRowSummary(
   vital: VitalsEntry | undefined,
@@ -179,7 +184,7 @@ export function buildRowSummary(
     normalParts: summary.criticalParts.length === 0 && normal.length > 0 ? [...copied, ...normal] : normal,
     // Core's line names the first four drugs and events; a complication or a shock in the same five minutes is as
     // much part of it, so they are named too (and nothing is hidden behind a fifth).
-    drugParts: rowEvents.filter(event => SUMMARY_EVENT_TYPES.has(event.type)).slice(0, 6).map(labelOf),
+    drugParts: rowEvents.filter(isSummaryEvent).slice(0, 6).map(labelOf),
     hasCritical: summary.hasCritical,
     hasUnsynced: summary.hasUnsynced,
   }

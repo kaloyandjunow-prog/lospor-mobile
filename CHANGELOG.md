@@ -1,5 +1,18 @@
 # Changelog - LOSPOR Mobile
 
+## [10.19.2] - 2026-12-28
+
+Released with Core 10.19.2, API 10.19.2 and Web 10.19.2.
+
+### Changed
+
+- **A fluid bolus is shown as one** on the timeline: "Bolus 160 mL" with its name, in the row, the lanes and the undo
+  message. It is no longer listed as a fluid that is still running. Strips packed side by side have a gap between them.
+
+### Fixed
+
+- Two quick changes to one entry are no longer refused as "a later change on another screen".
+
 ## [10.19.1] - 2026-12-28
 
 Released with Core 10.19.1, API 10.19.1 and Web 10.19.1.

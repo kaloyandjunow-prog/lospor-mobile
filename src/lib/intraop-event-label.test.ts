@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildEventLabel } from "./intraop-event-label"
+import { buildEventLabel, rowEventText } from "./intraop-event-label"
 import type { LogEvent } from "@/lib/intraop-log-event"
 
 const ev = (e: Partial<LogEvent>): LogEvent => e as LogEvent
@@ -79,6 +79,11 @@ describe("buildEventLabel", () => {
       .toMatchObject({ text:"Ringer → 90 mL/h", sub:"Fluid rate changed" })
     expect(buildEventLabel(ev({ type:"fluid_end", name:"Ringer", administeredVolumeMl:55 }), undefined, colors))
       .toMatchObject({ text:"Ringer complete · 55 mL" })
+  })
+
+  it("says a fluid bolus is one in its row, and leaves a bag as it is", () => {
+    expect(rowEventText(ev({ type: "fluid_start", bolus: true }), "Ringer 160 mL", "Болус")).toBe("Болус Ringer 160 mL")
+    expect(rowEventText(ev({ type: "fluid_start" }), "Ringer 500 mL", "Болус")).toBe("Ringer 500 mL")
   })
 
   it("agent on/off and gas", () => {
