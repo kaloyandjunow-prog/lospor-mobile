@@ -6,6 +6,8 @@ Released with Core 10.20.0, API 10.20.0 and Web 10.20.0.
 
 ### Fixed
 
+- **The orange line of the current time crosses the whole timetable again.** Since 10.19.2 it was a short mark beside the hour. It
+  runs behind the readings and stops at their words.
 - **A child without an approved profile for an infusion no longer gets an adult's quick rates**, when it is started or its rate is
   changed. The rate is typed by hand.
 - **The table of vital signs colours values by the patient's age.** A normal infant pressure or heart rate was marked as an

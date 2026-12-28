@@ -33,6 +33,8 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
 }) {
   const shade = useShade()
   const { criticalParts, normalParts, drugParts, hasCritical } = summary
+  // The now line runs behind the words of its row, and stops at them: it must be seen without striking out a reading.
+  const overLine = isNow ? { alignSelf: "flex-start" as const, maxWidth: "100%" as const, backgroundColor: shade("#090b0d"), paddingRight: 4 } : null
 
   return (
     <TouchableOpacity
@@ -46,7 +48,7 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
         position: "relative",
         borderBottomWidth: 1,
         borderBottomColor: isNow ? shade("#f9731633") : isQuarter ? shade("#1e2d40") : shade("#0f1826"),
-        backgroundColor: isNow ? "rgba(249,115,22,0.035)" : "transparent",
+        backgroundColor: isNow ? shade("#090b0d") : "transparent",
       }}
     >
       {glow ? (
@@ -61,16 +63,16 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
           </View>
         </View>
       ) : null}
-      {/* Now, at its exact place within this row: a mark on the time line only, so it never strikes out the readings (10.19.2) */}
+      {/* Now, at its exact place within this row, across the whole screen and behind everything in it (10.20.0) */}
       {isNow && (
         <View
           pointerEvents="none"
+          testID="timetable-now-line"
           style={{
-            position: "absolute", left: 52, width: 22, borderRadius: 2,
+            position: "absolute", left: 0, right: 0,
             top: (nowSlotPercent / 100) * rowHeight - 1,
             height: 2,
             backgroundColor: shade("#f97316"),
-            zIndex: 20,
             boxShadow: "0 0 10px rgba(249,115,22,0.85)",
           }}
         />
@@ -83,6 +85,7 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
           fontSize: 12,
           fontWeight: isNow || isQuarter ? "700" : "500",
           fontVariant: ["tabular-nums"],
+          backgroundColor: overLine?.backgroundColor,
         }}>
           {formatDateHHMM(t)}
         </Text>
@@ -107,7 +110,7 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
         {hasCritical && (
           <Text style={{
             color: shade("#ef4444"), fontSize: 12, fontWeight: "800",
-            fontVariant: ["tabular-nums"], lineHeight: 16,
+            fontVariant: ["tabular-nums"], lineHeight: 16, ...overLine,
           }} numberOfLines={1}>
             {criticalParts.join("  ")}
           </Text>
@@ -118,12 +121,13 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
             fontSize: 12,
             fontVariant: ["tabular-nums"],
             lineHeight: hasCritical ? 14 : 16,
+            ...overLine,
           }} numberOfLines={1}>
             {normalParts.join("  ")}
           </Text>
         )}
         {drugParts.length > 0 && (
-          <Text style={{ color: shade("#4a5c6e"), fontSize: 12, lineHeight: 13 }} numberOfLines={1}>
+          <Text style={{ color: shade("#4a5c6e"), fontSize: 12, lineHeight: 13, ...overLine }} numberOfLines={1}>
             {drugParts.join("  ·  ")}
           </Text>
         )}
