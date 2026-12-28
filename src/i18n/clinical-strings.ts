@@ -1247,6 +1247,9 @@ export const CLINICAL_STRINGS = {
 
     // Intraop — case ended
     caseEnded:           "✓ Case ended",
+    caseClosedReadOnly:  "The record is closed: it can be read, not changed.",
+    preopOverviewButton: "All sections",
+    stoppedAtLabel:      "stopped",
     endCaseNotSaved:     "The end time was not saved. Check the end on the Time tab.",
     resumeCase:          "Resume",
     continuePostop:      "Continue to Postoperative →",
@@ -2043,7 +2046,7 @@ export const CLINICAL_STRINGS = {
     ehrDecline:          "Не предлагай повече",
     ehrCurrentValue:     "Вие въведохте",
     ehrConflictNote:     "Докоснете, за да използвате стойността на болницата вместо вашата.",
-    ehrEarlierResults:   "по-ранни резултата",
+    ehrEarlierResults:   "по-ранни резултати",
     ehrModeBlockedTitle: "Първо превключете на педиатричен режим",
     ehrModeBlockedMsg:   "Тази възраст е педиатрична, но случаят е в режим за възрастни. Превключването изчиства рисковите скорове за възрастни и записаните жизнени показатели, затова LOSPOR няма да го направи вместо вас. Сменете режима сами и след това възрастта може да бъде добавена.",
     ehrTakenAt:          "Взета",
@@ -2815,6 +2818,9 @@ export const CLINICAL_STRINGS = {
 
     // Intraop — case ended
     caseEnded:           "✓ Случаят е приключен",
+    caseClosedReadOnly:  "Записът е затворен: може да се чете, но не и да се променя.",
+    preopOverviewButton: "Всички раздели",
+    stoppedAtLabel:      "спрян",
     endCaseNotSaved:     "Краят не е записан. Проверете края в раздел Време.",
     resumeCase:          "Продължи",
     continuePostop:      "Продължи към следоперативно →",

@@ -71,7 +71,7 @@ function CalmLaneNamesComponent({ lanes, open }: { lanes: CalmLane[]; open: Anim
               paddingLeft: between(open, pad, 8), paddingRight: pad,
               borderRadius: 9, backgroundColor: shade("#0b1119ee"), borderWidth: 1, borderColor: lane.color,
             }}>
-              <Animated.View style={{ overflow: "hidden", maxWidth: between(open, 0, 200), marginRight: between(open, 0, 6) }}>
+              <Animated.View style={{ overflow: "hidden", maxWidth: between(open, 0, 290), marginRight: between(open, 0, 6) }}>
                 <Text numberOfLines={1} style={{ color: shade("#e2e8f0"), fontSize: 12, fontWeight: "700" }}>{lane.name}</Text>
               </Animated.View>
               <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: lane.color }} />
@@ -101,7 +101,7 @@ function CalmStripsComponent({ lanes, running }: { lanes: CalmLane[]; running: R
         if (!item) return null
         const place = lanePlace(index, lanes.length)
         const dashed = !!(item.planned || item.plannedStop || item.towardsPlannedStop)
-        const faint = !dashed && !!item.projected
+        const faint = !dashed && !!(item.projected || item.stopped)
         return (
           <Animated.View key={lane.id} testID={`row-strip-${item.id}`} style={{
             position: "absolute", top: 0, bottom: 0, alignItems: "center", justifyContent: "center",

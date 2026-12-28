@@ -25,6 +25,9 @@ export type RunningItem = {
   projected?: boolean
   /** 10.8.0: a row after now on the way to a planned stop: the side strip is dashed. */
   towardsPlannedStop?: boolean
+  /** Ended in this row, at this time when it is known (10.19.2): pale, and marked as stopped. */
+  stopped?: boolean
+  stoppedAt?: string
   /** The row a stop entered ahead reached, not yet confirmed; the stop to answer about. */
   stopUnconfirmed?: boolean
   stopEventId?: string
@@ -61,6 +64,8 @@ function presentRunningItem(item: CoreRunningItem, nameOf: RunningNameOf = store
   if (item.projected) presented.projected = true
   if (item.towardsPlannedStop) presented.towardsPlannedStop = true
   if (item.stopUnconfirmed) presented.stopUnconfirmed = true
+  if (item.stopped) presented.stopped = true
+  if (item.stoppedAt) presented.stoppedAt = item.stoppedAt
   if (item.stopEventId) presented.stopEventId = item.stopEventId
   if (item.eventIds?.length) presented.eventIds = item.eventIds
   if (item.startCol != null) presented.startCol = item.startCol

@@ -5,7 +5,7 @@ import { SIDE_SCROLL_STYLE } from "@/lib/gesture-style"
 import { buildRecordEpisodes, buildRecordEventLog } from "@lospor/core/record-log"
 import { recordLabels } from "@lospor/core/record-labels"
 import { layoutRecordChart, type ChartScene, type SceneItem } from "@lospor/core/record-chart-layout"
-import { buildRecordTimetable, recordOptionalVitals, recordSystolicLow, type RecordClock } from "@lospor/core/record-timetable"
+import { buildRecordTimetable, recordOptionalVitals, recordCuffText, recordVitalLow, type RecordClock } from "@lospor/core/record-timetable"
 import { usePreferences } from "@/lib/preferences-context"
 import { PALETTES } from "@/components/case-detail/record-palettes"
 
@@ -117,16 +117,16 @@ export function RecordVitalsTable({ keyEvents, clock, ageDays = null, defaultOpe
       {open ? (
         <ScrollView horizontal style={SIDE_SCROLL_STYLE} showsHorizontalScrollIndicator={false}><View style={{ marginTop: 8 }}>
           <View style={{ flexDirection: "row", borderBottomWidth: 1, borderBottomColor: P.grid, paddingBottom: 3 }}>
-            {[R.time, language === "bg" ? "АН" : "BP", language === "bg" ? "Пулс" : "HR", "SpO₂", "EtCO₂", "T °C", ...optional.map(({ label }) => label)].map((h, i) => <Text key={i} style={{ color: P.muted, fontSize: 12, width: i === 1 || h.length > 5 ? 68 : 46, fontWeight: "700" }}>{h}</Text>)}
+            {[R.time, language === "bg" ? "АН" : "BP", language === "bg" ? "Пулс" : "HR", "SpO₂", "EtCO₂", "T °C", ...optional.map(({ label }) => label)].map((h, i) => <Text key={i} style={{ color: P.muted, fontSize: 12, width: i === 1 || h === "IBP" ? 92 : h.length > 5 ? 68 : 46, fontWeight: "700" }}>{h}</Text>)}
           </View>
           {model.vitals.map(v => {
-            const low = recordSystolicLow(v.systolic, ageDays)
+            const low = recordVitalLow(v, ageDays)
             return (
               <View key={v.col} style={{ flexDirection: "row", paddingVertical: 2 }}>
                 {cell(`${model.time(v.col)}${v.autoFilled ? "*" : ""}`, 46, low)}
-                {cell(v.systolic != null && v.diastolic != null ? `${v.systolic}/${v.diastolic}` : undefined, 68, low)}
+                {cell(recordCuffText(v) ?? undefined, 92, low)}
                 {cell(v.heartRate, 46, low)}{cell(v.spO2, 46)}{cell(v.etco2, 46)}{cell(v.temp != null ? Math.round(v.temp * 10) / 10 : undefined, 46)}
-                {optional.map(({ key, label }) => <React.Fragment key={key}>{cell(v[key], label.length > 5 ? 68 : 46)}</React.Fragment>)}
+                {optional.map(({ key, label, text }) => <React.Fragment key={key}>{cell(text(v) ?? undefined, key === "ibp" ? 92 : label.length > 5 ? 68 : 46, key === "ibp" && low)}</React.Fragment>)}
               </View>
             )
           })}

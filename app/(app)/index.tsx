@@ -461,7 +461,7 @@ export default function DashboardScreen() {
       >
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
           <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6, marginRight: 8 }}>
-            <Text style={{ color: colors.textPrimary, fontWeight: "800", flex: 1, fontSize: 14 }} numberOfLines={2}>
+            <Text style={{ color: colors.textPrimary, fontWeight: "800", flex: 1, fontSize: 14 }} numberOfLines={4}>
               {getCaseLabel(item, t("unnamedCase"), language)}
             </Text>
             {hasPendingSync ? (
@@ -692,6 +692,7 @@ export default function DashboardScreen() {
           right: 24,
           backgroundColor: colors.primary,
           minWidth: 112,
+          paddingHorizontal: 18,
           height: 54,
           borderRadius: 999,
           alignItems: "center",

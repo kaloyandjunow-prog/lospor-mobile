@@ -33,7 +33,7 @@ type Props = {
   onEditVitals?: (col: number) => void
 }
 
-const LABEL_W = 112
+const LABEL_W = 136
 const TOP_BAR = 48
 const AXIS = 22
 /** Room for a bolus's words beside its five-minute bar. */
@@ -178,7 +178,7 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
           {bars.map(({ lane }) => (
             <View key={lane.id} style={{ height: laneH, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 14, paddingRight: 6, borderBottomWidth: 1, borderBottomColor: shade("#141c26") }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: lane.color }} />
-              <Text numberOfLines={1} style={{ flex: 1, color: shade("#e2e8f0"), fontSize: 12, fontWeight: "700" }}>{lane.bolus ? `${tc("fluidBolusMode")} ${lane.name}` : lane.name}</Text>
+              <Text numberOfLines={laneH >= 30 ? 2 : 1} style={{ flex: 1, color: shade("#e2e8f0"), fontSize: 12, lineHeight: 14, fontWeight: "700" }}>{lane.bolus ? `${tc("fluidBolusMode")} ${lane.name}` : lane.name}</Text>
             </View>
           ))}
         </View>

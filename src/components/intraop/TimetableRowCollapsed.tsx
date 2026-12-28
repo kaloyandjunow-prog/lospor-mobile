@@ -61,12 +61,12 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
           </View>
         </View>
       ) : null}
-      {/* Now line at exact fractional position within this row */}
+      {/* Now, at its exact place within this row: a mark on the time line only, so it never strikes out the readings (10.19.2) */}
       {isNow && (
         <View
           pointerEvents="none"
           style={{
-            position: "absolute", left: 0, right: 0,
+            position: "absolute", left: 52, width: 22, borderRadius: 2,
             top: (nowSlotPercent / 100) * rowHeight - 1,
             height: 2,
             backgroundColor: shade("#f97316"),

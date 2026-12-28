@@ -1,6 +1,16 @@
 import { Text, TouchableOpacity, View } from "react-native"
 import { useShade } from "@/theme/colors"
 import type { RunningItem } from "@/lib/intraop-running"
+import { usePreferences } from "@/lib/preferences-context"
+import { formatDateHHMM } from "@/lib/intraop-projection"
+
+/** "stopped 13:40" beside an item that ended in this row (10.19.2); nothing for one that runs. */
+export function StoppedMark({ item }: { item: RunningItem }) {
+  const shade = useShade()
+  const { tc } = usePreferences()
+  if (!item.stopped) return null
+  return <Text testID={`running-stopped-${item.id}`} style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", marginRight: 6 }}>{[tc("stoppedAtLabel"), item.stoppedAt ? formatDateHHMM(new Date(item.stoppedAt)) : null].filter(Boolean).join(" ")}</Text>
+}
 
 /** What stopped before a row and was not started again: one line, each name opens its menu (Resume, ...) (10.8.0). */
 export function RowStopped({ stopped, col, label, onOpen }: {
@@ -32,7 +42,7 @@ export function RunningStrips({ running }: { running: RunningItem[] }) {
     <View pointerEvents="none" style={{ flexDirection: "row", alignSelf: "stretch", gap: 1 }}>
       {running.slice().reverse().map(item => {
         const dashed = !!(item.planned || item.plannedStop || item.towardsPlannedStop)
-        const faint = !dashed && !!item.projected
+        const faint = !dashed && !!(item.projected || item.stopped)
         return (
           <View key={item.id} testID={`row-strip-${item.id}`} style={{ width: 6, alignItems: "center", justifyContent: "center",
             backgroundColor: dashed ? "transparent" : item.color + (faint ? "33" : "99"),

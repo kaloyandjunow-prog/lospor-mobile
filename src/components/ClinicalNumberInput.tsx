@@ -258,7 +258,7 @@ export function ClinicalNumberInput({
           <View style={{ opacity: wheelOpen ? 0 : 1 }}>
             <Pressable
               onPress={openWheel}
-              style={{ minHeight: 48, borderRadius: 14, borderCurve: "continuous", alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: withAlpha(colors.primary, "55") }}
+              style={{ minHeight: 60, paddingVertical: 6, borderRadius: 14, borderCurve: "continuous", alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: withAlpha(colors.primary, "55") }}
             >
               <Text style={{ color: value == null ? colors.textMuted : colors.textPrimary, fontSize: 21, fontWeight: "900", fontVariant: ["tabular-nums"] }}>
                 {value == null ? placeholder : formatValue(value, precision)}{unit ? <Text style={{ color: colors.textMuted, fontSize: 13 }}> {unit}</Text> : null}

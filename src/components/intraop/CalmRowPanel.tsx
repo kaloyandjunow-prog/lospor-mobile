@@ -14,7 +14,7 @@ import { fluidStatusFocus } from "@/lib/fluid-status-focus"
 import { defibrillationSheet } from "@/lib/defibrillation-knob"
 import { CalmMasterSearch, quickPickOf, type MasterRow } from "./CalmMasterSearch"
 import { LabDrawDetail } from "./LabDrawCell"
-import { RowStopped } from "./TimetableRowParts"
+import { RowStopped, StoppedMark } from "./TimetableRowParts"
 import { TimetableRowEntries, isRowEntry } from "./TimetableRowEntries"
 
 const ADD_COLOR: Record<CalmAddAction, string> = {
@@ -144,7 +144,7 @@ export function CalmRowPanel({
                   disabled={!onOpenRunning}
                   activeOpacity={0.7}
                   onPress={() => { onClose(); onOpenRunning?.(item, col) }}
-                  style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10, borderBottomWidth: 1, borderBottomColor: shade("#141c26") }}
+                  style={{ opacity: item.stopped ? 0.55 : 1, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10, borderBottomWidth: 1, borderBottomColor: shade("#141c26") }}
                 >
                   <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: item.color,
                     opacity: item.planned || item.plannedStop || item.plannedChange ? 0.5 : 1 }} />
@@ -154,6 +154,7 @@ export function CalmRowPanel({
                     </Text>
                     {item.total ? <Text testID={`running-total-${item.id}`} style={{ color: shade("#64748b"), fontSize: 12, fontWeight: "600", fontVariant: ["tabular-nums"] }}>Σ {item.total}</Text> : null}
                   </View>
+                  <StoppedMark item={item} />
                   {item.stopUnconfirmed ? <Text style={{ color: shade("#fbbf24"), fontSize: 16, fontWeight: "900" }}>?</Text> : null}
                   {onOpenRunning ? <Text style={{ color: shade("#64748b"), fontSize: 18, paddingRight: 4 }}>⋯</Text> : null}
                 </TouchableOpacity>
