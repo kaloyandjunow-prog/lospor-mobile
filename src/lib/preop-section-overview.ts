@@ -98,7 +98,9 @@ export function buildPreopSectionItems(
   // The examination is required only while the hospital requires a reading of it.
   const examRequired = !vitals || vitals.bloodPressure || vitals.heartRate || vitals.respiratoryRate
   const requiredSections = new Set<PreopSection>([
-    "patient", "case", "airway", "risk",
+    "patient", "case", "risk",
+    // A small child does not open the mouth on request: no Mallampati is asked for.
+    ...(mallampatiRequired(values as Record<string, unknown>) ? ["airway" as const] : []),
     ...(examRequired ? ["exam" as const] : []),
   ])
   const hasBP = values.bpSystolic != null || !!values.bpUnobtainable

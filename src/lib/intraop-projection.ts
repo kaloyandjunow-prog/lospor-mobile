@@ -157,6 +157,7 @@ export function loadedTimetableStateFromLegacySnapshot(value: unknown): {
     vitals: parsed.vitals ?? [],
     drugs: parsed.drugs ?? [],
     fluids: parsed.fluids ?? [],
+    fluidTotals: parsed.fluidTotals ?? [],
     infusions: parsed.infusions ?? [],
     agents: parsed.agents ?? [],
     gasSettings: parsed.gasSettings ?? [],

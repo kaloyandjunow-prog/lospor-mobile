@@ -52,12 +52,13 @@ export function AirwayExchangeSheet({ entries, devices, reason: fixedReason, at,
   }
 
   return (
-    <Sheet visible onClose={onClose} title={tc("awxTitle")} full footer={
+    <Sheet visible onClose={onClose} title={tc("awxTitle")} full footer={<>
+      {!device || !reason ? <Text testID="airway-exchange-needs" style={{ color: shade("#fbbf24"), fontSize: 12, textAlign: "center", marginBottom: 8 }}>{tc("awxNeeds")}</Text> : null}
       <TouchableOpacity testID="airway-exchange-save" disabled={!device || !reason} onPress={save}
         style={{ minHeight: 52, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: device && reason ? shade("#22c55e") : shade("#262626") }}>
         <Text style={{ color: device && reason ? shade("#04210f") : shade("#64748b"), fontWeight: "800" }}>{tc("awxSave")}</Text>
       </TouchableOpacity>
-    }>
+    </>}>
       {!fixedReason && (
         <View style={{ marginBottom: 12 }}>
           <Text style={{ color: shade("#94a3b8"), marginBottom: 6 }}>{tc("awxWhy")}</Text>

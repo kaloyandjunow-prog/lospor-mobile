@@ -81,9 +81,10 @@ function IntraopScreenChromeBody({
   const [compactHeight, setCompactHeight] = useState(104)
   useEffect(() => setCollapseRoom(expandedHeight - compactHeight), [compactHeight, expandedHeight, setCollapseRoom])
   const frameHeight = progress.interpolate({ inputRange: [0, 1], outputRange: [expandedHeight, compactHeight] })
-  const fullOpacity = progress.interpolate({ inputRange: [0, 0.78, 1], outputRange: [1, 1, 0] })
+  // One after the other, never both at once: the open header is gone before the folded one appears.
+  const fullOpacity = progress.interpolate({ inputRange: [0, 0.35, 0.6, 1], outputRange: [1, 1, 0, 0] })
   const fullTranslateY = progress.interpolate({ inputRange: [0, 1], outputRange: [0, -18] })
-  const compactOpacity = progress.interpolate({ inputRange: [0, 0.72, 1], outputRange: [0, 0, 1] })
+  const compactOpacity = progress.interpolate({ inputRange: [0, 0.6, 0.85, 1], outputRange: [0, 0, 1, 1] })
   const compactTranslateY = progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] })
   return (
     <>

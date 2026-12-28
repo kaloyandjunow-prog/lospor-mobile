@@ -5,6 +5,7 @@ import { LAB_CATEGORIES, getLabOutOfRange, parseLabValue, searchLabs, type LabTe
 import { usePreferences } from "@/lib/preferences-context"
 import { labEntryShown, labUnitOptions, withLabEntry } from "@lospor/core/lab-unit-conversion"
 import { LabUnitWheelField } from "@/components/LabUnitWheelField"
+import { LabCheck } from "@/components/ValueCheck"
 import { colors } from "@/theme/colors"
 
 // `source` is per-item provenance ("manual" | "ai-scan" | "import") shared
@@ -43,7 +44,8 @@ export function ManualLabPanel({ value, onChange, labelManualLabEntry, labelHide
             const shown = labEntryShown(row)
             const flag = testDef && numeric != null ? getLabOutOfRange(testDef, numeric) : null
             return (
-              <View key={row.test} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderBottomWidth: idx < value.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
+              <View key={row.test} style={{ padding: 10, borderBottomWidth: idx < value.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Text style={{ flex: 1, color: colors.textSecondary, fontSize: 12, fontWeight: "900" }} numberOfLines={1}>{displayClinicalCode("labTest", row.test, language, { label: row.test })}</Text>
                 <TextInput
                   value={shown.value}
@@ -61,6 +63,8 @@ export function ManualLabPanel({ value, onChange, labelManualLabEntry, labelHide
                 <Pressable onPress={() => onChange(value.filter((item) => item.test !== row.test))}>
                   <Text style={{ color: colors.danger, fontSize: 16, fontWeight: "900" }}>✕</Text>
                 </Pressable>
+              </View>
+              <LabCheck test={row.test} value={numeric} unit={row.unit} />
               </View>
             )
           })}

@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity } from "react-native"
 import * as Haptics from "expo-haptics"
 import { AIRWAY_HAS_SUBOPTIONS } from "@/lib/airway-ventilation"
 import { usePreferences } from "@/lib/preferences-context"
+import { TubeSizeCheck } from "@/components/ValueCheck"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import {
   DLT_SIDES,
@@ -205,6 +206,7 @@ export function AirwayDevicePanels({
               ))}
             </View>
           </OverflowCueScrollView>
+          <TubeSizeCheck device="ORAL_ETT" size={awOralTubeSize} />
           <Text style={{ color:shade("#64748b"), fontSize:12, fontWeight:"700", textTransform:"uppercase",
             letterSpacing:1, marginBottom:6 }}>{tc("awCuff")}</Text>
           <View style={{ flexDirection:"row", gap:8 }}>
@@ -240,6 +242,7 @@ export function AirwayDevicePanels({
               ))}
             </View>
           </OverflowCueScrollView>
+          <TubeSizeCheck device="NASAL_ETT" size={awNasalTubeSize} />
           <Text style={{ color:shade("#64748b"), fontSize:12, fontWeight:"700", textTransform:"uppercase",
             letterSpacing:1, marginBottom:6 }}>{tc("awCuff")}</Text>
           <View style={{ flexDirection:"row", gap:8 }}>

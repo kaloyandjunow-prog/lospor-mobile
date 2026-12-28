@@ -3,6 +3,7 @@ import { useAgentQuickPick } from "@/components/intraop/use-sheet-quick-pick"
 import { inhalationalFiLabel } from "@lospor/core/agent-labels"
 import { Sheet } from "@/components/intraop/Sheet"
 import { agentEntry, type AgentRuleProfile } from "@lospor/core/agent-entry"
+import { FeedbackPressable } from "@/components/intraop/FeedbackPressable"
 import { DoseSelector } from "@/components/intraop/DoseSelector"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import { usePreferences } from "@/lib/preferences-context"
@@ -41,8 +42,22 @@ export function AgentSheet({
   // Chosen in the row panel's search (new layout): picked as a tap below would.
   const notEntered = useAgentQuickPick({ visible, agents, select: setAgPick, setPercent: setAgPercent, prefill: name => entryFor(name).prefill, picked: agPick?.name, percent: agPercent })
 
+  const disabled = (agPercent ?? 0) <= 0
+
+  // The button is the sheet's footer, so it stays in view on a low screen.
   return (
-    <Sheet visible={visible} onClose={onClose} title={tc("sasInhaledAgent")}>
+    <Sheet visible={visible} onClose={onClose} title={tc("sasInhaledAgent")} footer={agPick ? (
+      <FeedbackPressable testID="agent-sheet-confirm" onPress={onConfirm} disabled={disabled} accessibilityState={{ disabled }}
+        style={{ backgroundColor: disabled ? shade("#1e2d40") : agPick.color, borderRadius: 14, padding: 18, alignItems: "center" }}>
+        <Text style={{ color: shade("#fff"), fontSize: 16, fontWeight: "700" }}>
+          {formatMessage(
+            tc(runningNames.includes(agPick.name) ? "changeAgent"
+              : activeAgent && activeAgent.name !== agPick.name ? "switchToAgent" : "startAgent"),
+            { name: agentLabel(agPick.name) },
+          )}
+        </Text>
+      </FeedbackPressable>
+    ) : undefined}>
       <View style={{ flexDirection:"row", gap:10, marginBottom:18 }}>
         {agents.map(a => {
           return (
@@ -69,13 +84,6 @@ export function AgentSheet({
             onValueChange={v => setAgPercent?.(v.trim() ? parseFloat(v) || 0 : null)}
             min={entry.min} max={entry.max} step={entry.step} sliderStep={entry.sliderStep} precision={entry.precision}
             valuePlaceholder="Fi%" unitSuffix="%" notice={notEntered}
-            confirmLabel={formatMessage(
-              tc(runningNames.includes(agPick.name) ? "changeAgent"
-                : activeAgent && activeAgent.name !== agPick.name ? "switchToAgent" : "startAgent"),
-              { name: agentLabel(agPick.name) },
-            )}
-            onConfirm={onConfirm}
-            confirmDisabled={(agPercent ?? 0) <= 0}
           />
         </>
       )}

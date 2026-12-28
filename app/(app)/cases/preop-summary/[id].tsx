@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ScrollView, Text } from "react-native"
 import { Stack, useLocalSearchParams, useRouter } from "expo-router"
 import {
@@ -10,6 +10,7 @@ import {
 } from "@lospor/core/preop-documents"
 import { consentTechniquesForPlan } from "@lospor/core/preop-plan"
 import { apiFetch, apiJson } from "@/lib/api"
+import { useReloadWhenCaseChanges } from "@/lib/use-case-version"
 import { notify } from "@/lib/notify"
 import { openPrintCase } from "@/lib/print-case"
 import { startIntraop } from "@/lib/start-intraop"
@@ -40,6 +41,7 @@ export default function PreopSummaryScreen() {
   // The case read: what the reader may do, the planned date, the nurses (the case menu, 2026-12-11).
   const [detail, setDetail] = useState<SummaryCase | null>(null)
   const [reloads, setReloads] = useState(0)
+  const techniquesFilled = useRef(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<"print" | "start" | null>(null)
   const [techniques, setTechniques] = useState<ConsentTechnique[]>([])
@@ -54,7 +56,9 @@ export default function PreopSummaryScreen() {
         if (cancelled) return
         setData(summary)
         // Layout C starts from the anaesthesia planned at the preop visit.
-        setTechniques(consentTechniquesForPlan(summary.preop?.plannedAnaesthesia))
+        // A later read (changed on another device) leaves the ticks as they are.
+        if (!techniquesFilled.current) setTechniques(consentTechniquesForPlan(summary.preop?.plannedAnaesthesia))
+        techniquesFilled.current = true
         setDetail(detail)
         setCanWrite(detail?.capabilities?.canWrite !== false && detail?.status !== "CANCELLED")
       })
@@ -62,6 +66,8 @@ export default function PreopSummaryScreen() {
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [id, reloads])
+
+  useReloadWhenCaseChanges(id, !loading && data !== null, () => setReloads(count => count + 1))
 
   const consent = data?.preopDocuments?.consentEnabled === true
   const layout = data?.preopDocuments?.layout ?? "B"

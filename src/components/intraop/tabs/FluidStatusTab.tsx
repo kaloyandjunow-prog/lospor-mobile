@@ -1,7 +1,9 @@
 import { View, Text } from "react-native"
 import type { ClinicalStringKey } from "@/lib/preferences-context"
-import { ClinicalNumberInput } from "@/components/ClinicalNumberInput"
+import { VolumeInput } from "@/components/VolumeInput"
 import { useShade } from "@/theme/shade"
+import type { FluidProductTotal } from "@lospor/core/intraop-totals"
+import { FluidTotalsEditor } from "@/components/intraop/FluidTotalsEditor"
 import { FluidStatusHybrid } from "@/components/intraop/tabs/FluidStatusHybrid"
 import { useIntraopHeaderScroll } from "../IntraopHeaderCollapse"
 import { OverflowCueScrollView } from "../OverflowCueScrollView"
@@ -43,6 +45,9 @@ export type FluidStatusTabProps = {
   bloodMl: number | null
   /** Millilitres through drug infusions with a known pump rate (2026-10-18). */
   infusionsMl?: number | null
+  /** Each fluid given, with its calculated total and the one entered by hand. */
+  fluidRows?: readonly FluidProductTotal[]
+  onSetFluidTotal?: (row: FluidProductTotal, volumeMl: number | null) => void
   urinaryCatheter: boolean
   // Both are persisted when the tab is left, the same way premedication is,
   // so there is no save control here.
@@ -68,7 +73,7 @@ function LegacyFluidStatusTab({
   urinaryCatheter,
   urineMl, setUrineMl,
   bloodLossMl, setBloodLossMl,
-  tc,
+  tc, fluidRows = [], onSetFluidTotal,
   provisional = false,
 }: FluidStatusTabProps) {
   const shade = useShade()
@@ -120,6 +125,7 @@ function LegacyFluidStatusTab({
             </View>
           ))}
         </View>
+        <FluidTotalsEditor rows={fluidRows} onSet={onSetFluidTotal} />
       </View>
 
       {/* Only offered once a urinary catheter is recorded in monitoring, which
@@ -127,12 +133,7 @@ function LegacyFluidStatusTab({
       {urinaryCatheter && (
         <View style={{ marginBottom:24 }}>
           <SectionLabel>{tc("urineOutputLabel")}</SectionLabel>
-          <ClinicalNumberInput
-            value={urineMl}
-            onChange={value => setUrineMl(value ?? null)}
-            unit="mL" min={0} max={20000} step={50}
-            quickValues={[100, 250, 500, 1000]}
-          />
+          <VolumeInput field="urineMl" value={urineMl} onChange={setUrineMl} />
         </View>
       )}
 
@@ -141,12 +142,7 @@ function LegacyFluidStatusTab({
         {/* The stepper hands back `undefined` when the field is emptied. It is
             coalesced to null here so the clear reaches the server instead of
             being dropped from the patch as an unmentioned key. */}
-        <ClinicalNumberInput
-          value={bloodLossMl}
-          onChange={value => setBloodLossMl(value ?? null)}
-          unit="mL" min={0} max={20000} step={50}
-          quickValues={[100, 250, 500, 1000]}
-        />
+        <VolumeInput field="bloodLossMl" value={bloodLossMl} onChange={setBloodLossMl} />
         <Text style={{ color:shade("#475569"), fontSize:12, fontStyle:"italic", marginTop:8 }}>
           {tc("bloodLossOptionalHint")}
         </Text>

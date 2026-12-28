@@ -25,6 +25,13 @@ describe("the row panel's search over everything", () => {
     expect(masterSearch("hypot", entries)[0]).toMatchObject({ name: "Hypotension", complication: true })
   })
 
+  it("puts a medicine typed by its name before the complications it is one of the words for", () => {
+    const list = [entry("event", "Hyperglycaemia", { label: "Хипергликемия", complication: true }), entry("event", "Hyperkalaemia", { label: "Хиперкалиемия", complication: true }),
+      entry("drug", "Regular insulin / Actrapid"), entry("infusion", "Regular insulin / Actrapid")]
+    for (const query of ["инсулин", "insulin"]) expect(masterSearch(query, list).slice(0, 2).map(hit => hit.kind), query).toEqual(["drug", "infusion"])
+    expect(masterSearch("хипергл", list)[0]).toMatchObject({ name: "Hyperglycaemia" })
+  })
+
   it("finds a medicine named in Latin script from Bulgarian letters", () => {
     expect(masterSearch("проп", entries).map(hit => hit.name)).toContain("Propofol")
     expect(masterSearch("сево", entries)[0]).toMatchObject({ name: "Sevoflurane" })

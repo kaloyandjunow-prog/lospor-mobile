@@ -15,6 +15,7 @@ import {
   type EndCaseCleanupItem,
   type EndCaseStopContext,
 } from "./EndCaseSheet"
+import type { FluidProductTotal } from "@lospor/core/intraop-totals"
 import { PumpTotalField } from "./TciSheetFields"
 import { VitalStepper } from "@/components/VitalStepper"
 
@@ -35,7 +36,7 @@ function wheelTime(tree: Tree): string {
 }
 
 
-function renderSheet(items: EndCaseCleanupItem[], onFinalize = vi.fn()) {
+function renderSheet(items: EndCaseCleanupItem[], onFinalize = vi.fn(), fluidTotalsAt?: (endTs: string) => FluidProductTotal[]) {
   const decisions = Object.fromEntries(items.map(item => [item.key, "stop" as const]))
   const tree = render(
     <EndCaseSheet
@@ -46,13 +47,17 @@ function renderSheet(items: EndCaseCleanupItem[], onFinalize = vi.fn()) {
       continueLabel="Finalise"
       onDecision={() => {}}
       onFinalize={onFinalize}
+      fluidTotalsAt={fluidTotalsAt}
     />,
   )
   return { tree, onFinalize }
 }
 
 describe("EndCaseSheet fluid cleanup", () => {
-  it("defaults a bag to its planned amount and sends the clinician's edited actual volume", async () => {
+  it("stops a bag with what was calculated and passes the total entered by hand on its own", async () => {
+    const row = (name: string, ml: number): FluidProductTotal => ({ key: `${name.toLowerCase()}|`, name, category: "Crystalloids", calculatedMl: ml, manualMl: null, manualTs: null, countedMl: ml })
+    // Stopped earlier in the case: it can be corrected here too.
+    const rows = [row("Saline", 500), row("Gelatin", 250)]
     const stopFluid = vi.fn(async (_context?: EndCaseStopContext) => {})
     const { tree, onFinalize } = renderSheet([{
       key:"fluid-bag-1",
@@ -61,11 +66,15 @@ describe("EndCaseSheet fluid cleanup", () => {
       color:"#06b6d4",
       fluidVolume:{ mode:"VOLUME", atEnd:() => 500 },
       onStop:stopFluid,
-    }])
+    }], vi.fn(), () => rows)
 
-    const input = tree.root.findByProps({ testID:"end-case-fluid-actual-fluid-bag-1" }).findByType(VitalStepper)
-    expect(input.props.value).toBe(500)
+    act(() => tree.root.findByProps({ testID:"fluid-total-edit-gelatin|" }).props.onPress())
+    const input = tree.root.findByProps({ testID:"fluid-total-editor-gelatin|" }).findByType(VitalStepper)
+    expect(input.props.value).toBe(250)
     act(() => input.props.onChange(175))
+    act(() => tree.root.findByProps({ testID:"fluid-total-done-gelatin|" }).props.onPress())
+    expect(tree.root.findByProps({ testID:"fluid-total-value-gelatin|" }).props.children).toEqual([175, " mL"])
+    expect(tree.root.findByProps({ testID:"fluid-total-value-saline|" }).props.children).toEqual([500, " mL"])
 
     await act(async () => {
       await tree.root.findByProps({ testID:"end-case-finalize" }).props.onPress()
@@ -77,9 +86,18 @@ describe("EndCaseSheet fluid cleanup", () => {
     if (!context) throw new Error("Missing fluid stop context")
     expect(context).toEqual({
       endTs:expect.any(String),
-      administeredVolumeMl:175,
+      administeredVolumeMl:500,
     })
-    expect(onFinalize).toHaveBeenCalledWith([], context.endTs)
+    expect(onFinalize).toHaveBeenCalledWith([], context.endTs, [{ row: rows[1], volumeMl: 175 }])
+  })
+
+  it("records a total typed and not confirmed with Done", async () => {
+    const saline: FluidProductTotal = { key: "saline|", name: "Saline", category: "Crystalloids", calculatedMl: 500, manualMl: null, manualTs: null, countedMl: 500 }
+    const { tree, onFinalize } = renderSheet([], vi.fn(), () => [saline])
+    act(() => tree.root.findByProps({ testID:"fluid-total-edit-saline|" }).props.onPress())
+    act(() => tree.root.findByProps({ testID:"fluid-total-editor-saline|" }).findByType(VitalStepper).props.onChange(650))
+    await act(async () => { await tree.root.findByProps({ testID:"end-case-finalize" }).props.onPress() })
+    expect(onFinalize).toHaveBeenCalledWith([], expect.any(String), [{ row: saline, volumeMl: 650 }])
   })
 
   // 1.4.9: only items marked "stop" get a stop, all at one end time. Items
@@ -135,7 +153,7 @@ describe("EndCaseSheet fluid cleanup", () => {
     expect(onFinalize).toHaveBeenCalledWith([
       "Glucose (70 mL/h - fluid)",
       "Sevoflurane (Volatile - inhalational)",
-    ], fluidContext.endTs)
+    ], fluidContext.endTs, [])
   })
 
   it("cannot finalise while an entry lies after the end", () => {
@@ -212,7 +230,7 @@ describe("End at (10.1.0)", () => {
     expect(onFinalize).not.toHaveBeenCalled()
     setWheel(tree as never, "1100")
     await act(async () => { await byId("end-case-finalize").props.onPress() })
-    expect(onFinalize).toHaveBeenCalledWith([], "2026-10-29T09:00:00.000Z")
+    expect(onFinalize).toHaveBeenCalledWith([], "2026-10-29T09:00:00.000Z", [])
   })
 
   it("tells the screen the end chosen, so entries after it are asked about before ending", () => {
@@ -292,7 +310,7 @@ describe("a case started days back asks for its end (10.9.0)", () => {
     const tree = sheet(true, onFinalize)
     setWheel(tree as never, "1145")
     await act(async () => { await byId(tree, "end-case-finalize")!.props.onPress() })
-    expect(onFinalize).toHaveBeenCalledWith([], "2026-10-27T09:45:00.000Z")
+    expect(onFinalize).toHaveBeenCalledWith([], "2026-10-27T09:45:00.000Z", [])
   })
 
   it("does not ask or open on a given end when the sheet was opened the ordinary way", () => {

@@ -23,6 +23,8 @@ import { dashboardCaseTarget, dashboardTabCounts, caseMatchesDashboardTab, type 
 import { preopReadyForAllocation } from "@lospor/core/clinical-validation"
 import { useDashboardPagination } from "@/lib/use-dashboard-pagination"
 import { caseIsWritable } from "@lospor/core/case-capabilities"
+import { caseWhenLabel } from "@/lib/case-when"
+import { dashboardCaseMatches } from "@/lib/dashboard-case-search"
 import { isSameCalendarDay, isSameCalendarMonth } from "@lospor/core/dashboard-date-scope"
 import type { CaseTheatreView } from "@lospor/core/operating-theatres"
 import { dashboardFilterQuery, useOperatingTheatres, type DashboardFilter } from "@/lib/use-operating-theatres"
@@ -51,6 +53,7 @@ type CaseItem = {
     procedureUndetermined?: boolean
     diagnoses?: { label: string }[]
     procedures?: { label: string }[]
+    procedureGroups?: string[]; diagnosisCodes?: string[]
   }
   intraop?: { monthYear?: string; endTime?: string | null; startedAt?: string | null; startTime?: string | null }
   postop?: { disposition?: string }
@@ -427,11 +430,7 @@ export default function DashboardScreen() {
 
   const trimmedQuery = query.trim().toLowerCase()
   const filteredCases = useMemo(() => cases.filter((c) => {
-    if (trimmedQuery) {
-      const haystack = [getCaseLabel(c, t("unnamedCase"), language), c.preop?.diagnosis, c.preop?.plannedProcedure, c.caseCode, c.user?.name]
-        .filter(Boolean).join(" ").toLowerCase()
-      if (!haystack.includes(trimmedQuery)) return false
-    }
+    if (!dashboardCaseMatches(trimmedQuery, getCaseLabel(c, t("unnamedCase"), language), c)) return false
     return caseMatchesDashboardTab(c, activeTab, isToday, isThisMonth)
   }), [cases, activeTab, language, t, trimmedQuery])
 
@@ -492,6 +491,7 @@ export default function DashboardScreen() {
           ) : null}
           <CaseTeamText doctor={item.user?.name} nurses={(item as { nurses?: { user?: { name?: string | null } | null }[] }).nurses} language={language} />
           <Text style={{ color: colors.textMuted, fontSize: 12, fontVariant: ["tabular-nums"] }}>{item.caseCode}</Text>
+          <Text testID={`case-when-${item.id}`} style={{ color: colors.textMuted, fontSize: 12, fontVariant: ["tabular-nums"] }}>{caseWhenLabel(item, language)}</Text>
         </View>
       </TouchableOpacity>
       </Animated.View>

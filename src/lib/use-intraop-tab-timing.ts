@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { intraopTabForFocus, type IntraopTab } from "@/lib/intraop-tabs"
+import { fluidStatusFocus } from "@/lib/fluid-status-focus"
 import { recordIntraopTabTiming, takeRenderPhases } from "@/lib/diagnostics"
 
 /**
@@ -40,5 +41,7 @@ export function useIntraopTabTiming(focus: string | undefined, pendingSaves: () 
       renderPhases: takeRenderPhases(),
     })
   }, [tab])
+  // Urine or blood loss chosen in the chart's search.
+  useEffect(() => fluidStatusFocus.onAsk(() => selectTab("fluids")), [selectTab])
   return { tab, selectTab }
 }

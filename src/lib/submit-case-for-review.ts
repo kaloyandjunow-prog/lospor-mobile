@@ -1,3 +1,7 @@
+import { readinessFromRefusal } from "@lospor/core/case-readiness"
+import { READINESS_COPY } from "@/lib/readiness-copy"
+import type { ClinicalStringKey } from "@/lib/preferences-context"
+import { serverMessage } from "@/lib/server-message"
 import { apiFetch } from "@/lib/api"
 
 /**
@@ -24,6 +28,8 @@ export type SubmitForReviewResult =
   | { ok: false; reason: "blocked"; blockers: SubmitForReviewBlocker[] }
   /** Finalised meanwhile (for example on the web): nothing left to submit. */
   | { ok: false; reason: "finalised" }
+  /** Refused for another reason (cancelled, handed over, not in progress), in the server's words. */
+  | { ok: false; reason: "refused"; message: string }
   /** No answer, or one that did not confirm the new status. */
   | { ok: false; reason: "unreachable" }
 
@@ -45,6 +51,8 @@ export async function submitCaseForReview(id: string): Promise<SubmitForReviewRe
   }
   // Said as what it is, not as the server being unreachable.
   if (res.status === 409 && body?.code === "CASE_ALREADY_FINALISED") return { ok: false, reason: "finalised" }
+  // Any other refusal says why: it used to read as "try again when online".
+  if (!res.ok && typeof body?.error === "string" && body.error) return { ok: false, reason: "refused", message: body.error }
   return { ok: false, reason: "unreachable" }
 }
 
@@ -52,7 +60,16 @@ export async function submitCaseForReview(id: string): Promise<SubmitForReviewRe
  * What to tell the clinician about a refusal. Here rather than at the call site
  * so the two reasons stay beside the code that distinguishes them.
  */
-export function submitForReviewMessage(result: SubmitForReviewResult & { ok: false }): "submitForReviewBlocked" | "submitForReviewFinalised" | "submitForReviewUnreachable" {
-  if (result.reason === "finalised") return "submitForReviewFinalised"
-  return result.reason === "blocked" ? "submitForReviewBlocked" : "submitForReviewUnreachable"
+export function submitForReviewMessage(
+  result: SubmitForReviewResult & { ok: false },
+  tc: (key: ClinicalStringKey) => string,
+  language: string,
+): string {
+  if (result.reason === "finalised") return tc("submitForReviewFinalised")
+  if (result.reason === "refused") return serverMessage(result.message)
+  if (result.reason === "unreachable") return tc("submitForReviewUnreachable")
+  // Each missing part by name, as the summary lists them.
+  const copy = READINESS_COPY[language === "bg" ? "bg" : "en"]
+  const items = readinessFromRefusal(result)?.blockers.map(item => `• ${copy[item.kind]}`) ?? []
+  return items.length ? `${tc("submitForReviewBlockedList")}\n\n${items.join("\n")}` : tc("submitForReviewBlocked")
 }

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react"
 import { Text, TouchableOpacity, View } from "react-native"
 import type { IntraopAttentionAction, IntraopAttentionKind } from "@lospor/core/intraop-attention"
+import type { FluidProductTotal } from "@lospor/core/intraop-totals"
 import type { PumpTotalUnit } from "@lospor/core/intraop-types"
 import { AttentionAnswers } from "./AttentionAnswers"
 import { CELL_MENU_COPY } from "@/lib/intraop-cell-menu-copy"
 import { Sheet } from "./Sheet"
 import { PumpTotalField } from "./TciSheetFields"
-import { formatMessage } from "@/i18n/locale"
 import { usePreferences } from "@/lib/preferences-context"
 import { clockTimeFromHhmm, formatClockTime } from "@lospor/core/time-entry"
 import { TimeWheel } from "@/components/TimeWheel"
@@ -15,7 +15,7 @@ import { useShade } from "@/theme/shade"
 import { DayStepper } from "@/components/DayStepper"
 import { useEndCaseTime, type EndCasePreset } from "@/lib/use-end-case-time"
 import { serverNow } from "@/lib/server-clock"
-import { VitalStepper } from "@/components/VitalStepper"
+import { FluidTotalsEditor, type OpenFluidTotal } from "./FluidTotalsEditor"
 
 export type EndCaseStopContext = {
   endTs: string
@@ -60,7 +60,9 @@ type Props = {
   decisions: Record<string, "stop" | "continue">
   continueLabel: string
   onDecision: (key: string, decision: "stop" | "continue") => void
-  onFinalize: (continuedItems: string[], endTs: string) => void
+  onFinalize: (continuedItems: string[], endTs: string, fluidTotals?: { row: FluidProductTotal; volumeMl: number | null }[]) => void
+  /** Every fluid given by this end, stopped ones too, with its total (one row a fluid). */
+  fluidTotalsAt?: (endTs: string) => FluidProductTotal[]
   /** The case start and zone, for End at (10.1.0). */
   startedAt?: Date | null
   timeZone?: string | null
@@ -82,6 +84,7 @@ export function EndCaseSheet({
   continueLabel,
   onDecision,
   onFinalize,
+  fluidTotalsAt,
   startedAt = null,
   timeZone = null,
   onChosenEnd,
@@ -95,19 +98,23 @@ export function EndCaseSheet({
   // Entries after a chosen end are answered before the case ends, not after.
   const chosenEnd = end.mode === "at" ? end.endTs : null
   useEffect(() => { onChosenEnd?.(chosenEnd) }, [chosenEnd, onChosenEnd])
-  const [fluidActualVolumes, setFluidActualVolumes] = useState<Record<string, string>>({})
+  // Totals entered here; nothing is saved until the case is ended. null: back to the calculated amount.
+  const [totalDrafts, setTotalDrafts] = useState<Record<string, number | null>>({})
+  // A number in a box still open is on screen, so confirming the end takes it as it stands.
+  const [openTotal, setOpenTotal] = useState<OpenFluidTotal | null>(null)
+  const savedRows = fluidTotalsAt?.(end.endTs ?? serverNow().toISOString()) ?? []
+  const fluidRows = savedRows.map(row => {
+    const draft = totalDrafts[row.key]
+    return draft === undefined ? row : { ...row, manualMl: draft, countedMl: draft ?? row.calculatedMl }
+  })
   const [pumpTotals, setPumpTotals] = useState<Record<string, EndCaseStopContext["pump"]>>({})
   const allDecided = items.length === 0 || items.every(item => !!decisions[item.key])
-  const endedFluidVolumesValid = items.every(item => {
-    if (!decisions[item.key] || !item.fluidVolume) return true
-    const edited = fluidActualVolumes[item.key]
-    return edited === undefined || (edited.trim() !== "" && Number.isFinite(Number(edited)) && Number(edited) >= 0)
-  })
   // Nothing may remain after the end (1.4.9).
-  const canFinalize = allDecided && endedFluidVolumesValid && afterEnd.length === 0 && end.endTs != null
+  const canFinalize = allDecided && afterEnd.length === 0 && end.endTs != null
 
   function close() {
-    setFluidActualVolumes({})
+    setTotalDrafts({})
+    setOpenTotal(null)
     setPumpTotals({})
     onClose()
   }
@@ -141,9 +148,9 @@ export function EndCaseSheet({
               {tc("endCaseDuration")}: {formatCaseDuration(Date.parse(end.endTs) - startedAt.getTime())}
             </Text>
           ) : null}
-          {end.error === "before_start" || end.error === "future" ? (
+          {end.error ? (
             <Text testID="end-case-at-error" style={{ color:shade("#f87171"), fontSize:12, marginTop:6 }}>
-              {end.error === "before_start" ? tc("endCaseAtBeforeStart") : tc("endCaseAtFuture")}
+              {end.error === "before_start" ? tc("endCaseAtBeforeStart") : end.error === "future" ? tc("endCaseAtFuture") : tc("endCaseAtInvalid")}
             </Text>
           ) : null}
         </View>
@@ -163,20 +170,6 @@ export function EndCaseSheet({
               <Text style={{ color:item.color, fontWeight:"700" }}>{item.label}</Text>
               <Text style={{ color:shade("#94a3b8"), fontSize:12 }}>{item.sublabel}</Text>
             </View>
-            {dec === "stop" && item.fluidVolume ? (
-              <View style={{ marginBottom:10 }}>
-                <Text style={{ color:shade("#94a3b8"), fontSize:12, marginBottom:5 }}>
-                  {item.fluidVolume.mode === "RATE" ? tc("calculatedPumpActual") : tc("actualAdministeredVolume")}
-                </Text>
-                {/* 10.13.2: +/- and the app's keypad, as every other amount; it was a box typed on the system keyboard. */}
-                <View testID={`end-case-fluid-actual-${item.key}`} accessibilityLabel={formatMessage(tc("actualVolumeAccessibility"), { name: item.label })}>
-                  <VitalStepper
-                    value={Number(fluidActualVolumes[item.key] ?? item.fluidVolume.atEnd(end.endTs ?? serverNow().toISOString()))}
-                    onChange={value => setFluidActualVolumes(current => ({ ...current, [item.key]: value == null ? "" : String(value) }))}
-                    min={0} max={5000} step={10} precision={0} unit="mL" />
-                </View>
-              </View>
-            ) : null}
             {dec === "stop" && item.pumpTotal ? (
               <View style={{ marginBottom:10 }}>
                 <PumpTotalField key={item.key} amountUnit={item.pumpTotal.amountUnit} color={item.color}
@@ -186,24 +179,29 @@ export function EndCaseSheet({
             <View style={{ flexDirection:"row", gap:8 }}>
               <TouchableOpacity
                 onPress={() => onDecision(item.key, "stop")}
-                style={{ flex:1, paddingVertical:8, borderRadius:8, alignItems:"center",
+                style={{ flex:1, paddingVertical:8, borderRadius:8, alignItems:"center", justifyContent:"center", paddingHorizontal:8,
                   backgroundColor: dec === "stop" ? shade("#2a0a0a") : shade("#1c1c1c"),
                   borderWidth:1, borderColor: dec === "stop" ? shade("#ef4444") : shade("#ef444433") }}>
                 <Text style={{ color: dec === "stop" ? shade("#ef4444") : shade("#64748b"),
-                  fontWeight:"700", fontSize:13 }}>{tc("stopLabel")}</Text>
+                  fontWeight:"700", fontSize:13, textAlign:"center" }}>{tc("stopLabel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => onDecision(item.key, "continue")}
-                style={{ flex:1, paddingVertical:8, borderRadius:8, alignItems:"center",
+                style={{ flex:1, paddingVertical:8, borderRadius:8, alignItems:"center", justifyContent:"center", paddingHorizontal:8,
                   backgroundColor: dec === "continue" ? shade("#0a1f2a") : shade("#1c1c1c"),
                   borderWidth:1, borderColor: dec === "continue" ? shade("#38bdf8") : shade("#38bdf833") }}>
                 <Text style={{ color: dec === "continue" ? shade("#38bdf8") : shade("#64748b"),
-                  fontWeight:"700", fontSize:13 }}>{tc("continuePostopShort")}</Text>
+                  fontWeight:"700", fontSize:13, textAlign:"center" }}>{tc("continuePostopShort")}</Text>
               </TouchableOpacity>
             </View>
           </View>
         )
       })}
+      {fluidRows.length > 0 ? (
+        <View style={{ marginBottom:14 }}>
+          <FluidTotalsEditor rows={fluidRows} onDraft={setOpenTotal} onSet={(row, volumeMl) => setTotalDrafts(current => ({ ...current, [row.key]: volumeMl }))} />
+        </View>
+      ) : null}
       {afterEnd.length > 0 && (
         <View testID="end-case-after-end" style={{ marginTop:6, marginBottom:10 }}>
           <Text style={{ color:shade("#fbbf24"), fontWeight:"700", fontSize:13 }}>{tc("endCaseAfterEndTitle")}</Text>
@@ -233,18 +231,17 @@ export function EndCaseSheet({
             await Promise.all(items.filter(item => decisions[item.key] === "stop" || decisions[item.key] === "continue").map(item => {
               const goesOn = decisions[item.key] === "continue" ? { continuesAfterEnd: true } : {}
               if (!item.fluidVolume) return item.onStop({ endTs, ...goesOn, ...(pumpTotals[item.key] ? { pump: pumpTotals[item.key] } : {}) })
-              const edited = fluidActualVolumes[item.key]
-              const administeredVolumeMl = edited === undefined
-                ? item.fluidVolume.atEnd(endTs)
-                : Number(edited)
-              return item.onStop({ endTs, administeredVolumeMl, ...goesOn })
+              return item.onStop({ endTs, administeredVolumeMl: item.fluidVolume.atEnd(endTs), ...goesOn })
             }))
             const continued = items
               .filter(item => decisions[item.key] === "continue")
               .map(item => `${item.label} (${item.sublabel})`)
-            setFluidActualVolumes({})
+            const drafts = openTotal?.volumeMl != null && openTotal.volumeMl !== openTotal.row.countedMl ? { ...totalDrafts, [openTotal.row.key]: openTotal.volumeMl } : totalDrafts
+            const totals = savedRows.flatMap(row => drafts[row.key] === undefined ? [] : [{ row, volumeMl: drafts[row.key]! }])
+            setTotalDrafts({})
+            setOpenTotal(null)
             setPumpTotals({})
-            onFinalize(continued, endTs)
+            onFinalize(continued, endTs, totals)
           }}
           style={{ marginTop:8, backgroundColor:canFinalize ? shade("#1a2e1a") : shade("#1c1c1c"), borderRadius:12,
             padding:18, alignItems:"center", borderWidth:1, borderColor:shade("#22c55e") }}>

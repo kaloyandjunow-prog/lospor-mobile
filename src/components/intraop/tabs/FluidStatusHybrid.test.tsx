@@ -8,8 +8,9 @@ vi.mock("@expo/vector-icons/Ionicons", () => ({
   default: ({ name }: { name: string }) => <>{name}</>,
 }))
 
-import { render } from "@/test/render"
+import { renderWithPreferences as render } from "../fluid-sheet-test-fixtures"
 import { FluidStatusHybrid } from "./FluidStatusHybrid"
+import { fluidStatusFocus } from "@/lib/fluid-status-focus"
 
 const props = {
   infusionTotals: [{ name: "Noradrenaline", total: 2, unit: "mg" }],
@@ -28,6 +29,13 @@ const props = {
 }
 
 describe("the Hybrid fluid status summary", () => {
+  it("opens on the number chosen in the row panel's search, once", () => {
+    fluidStatusFocus.ask("blood")
+    const shows = (id: string) => render(<FluidStatusHybrid {...props} />).root.findAll(node => node.props?.testID === id).length > 0
+    expect(shows("fluid-blood-loss-editor")).toBe(true)
+    expect(shows("fluid-blood-loss-editor")).toBe(false)
+  })
+
   it("starts as a summary and exposes edit only for clinician measurements", () => {
     const tree = render(<FluidStatusHybrid {...props} />)
     const byId = (id: string) => tree.root.findAll(node => node.props?.testID === id)[0]

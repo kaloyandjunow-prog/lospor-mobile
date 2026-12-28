@@ -5,6 +5,7 @@ import { totalsProvisional } from "@lospor/core/intraop-save-state"
 import {
   calcInfusionTotals,
   calculateDeliveredFluidTotals, deliveredInfusionVolumesByName,
+  fluidProductTotals,
   formatInfusionTotal,
   infusionLocalAnaestheticMg,
   type WeightBasisMap,
@@ -20,7 +21,7 @@ type Builder = IntraopTabContentBuilderProps
  * The Fluids tab's totals. Derived, not held in state: a pure function of the
  * timetable, computed only while that tab is shown.
  */
-export function fluidsTabTotals({ timetable, preop, caseIbw, caseTbw, caseBsa, infusionWeightBasis, tc, attention }: {
+export function fluidsTabTotals({ timetable, preop, caseIbw, caseTbw, caseBsa, infusionWeightBasis, tc, attention, onSetFluidTotal }: {
   timetable: Builder["timetable"]
   preop: Builder["preop"]
   caseIbw: number | null
@@ -29,6 +30,7 @@ export function fluidsTabTotals({ timetable, preop, caseIbw, caseTbw, caseBsa, i
   infusionWeightBasis: WeightBasisMap
   tc: Builder["tc"]
   attention: Builder["attention"]
+  onSetFluidTotal?: Builder["setFluidTotal"]
 }) {
   const infusionRows = calcInfusionTotals(
     timetable.infusions ?? [], caseIbw, caseTbw, infusionWeightBasis, caseBsa, tciPatientFromPreop(preop),
@@ -43,7 +45,7 @@ export function fluidsTabTotals({ timetable, preop, caseIbw, caseTbw, caseBsa, i
   if (bsaUsed != null) weightParts.push(`BSA ${bsaUsed} m²`)
   // Delivered volume, not the stored `volume` (written only when a fluid stops, so a running one read 0).
   // Infusions count in the balance by their pump rates, each drug's mL beside its amount (2026-10-18).
-  const fluidTotals = calculateDeliveredFluidTotals(timetable.fluids, serverNow(), timetable.infusions ?? [], tciPatientFromPreop(preop))
+  const fluidTotals = calculateDeliveredFluidTotals(timetable.fluids, serverNow(), timetable.infusions ?? [], tciPatientFromPreop(preop), timetable.fluidTotals)
   const volumeByName = deliveredInfusionVolumesByName(timetable.infusions ?? [], serverNow(), tciPatientFromPreop(preop))
   return {
     infusionTotals: infusionRows.map(row => ({
@@ -55,6 +57,7 @@ export function fluidsTabTotals({ timetable, preop, caseIbw, caseTbw, caseBsa, i
     })),
     bolusTotals: calculateDrugTotals(timetable), provisional: !!attention?.saveState && totalsProvisional(timetable, attention.saveState),
     weightNote: weightParts.length ? `† ${weightParts.join(" / ")}` : null,
+    fluidRows: fluidProductTotals(timetable, serverNow()), onSetFluidTotal,
     crystalloidsMl: fluidTotals.crystalloids, colloidsMl: fluidTotals.colloids, bloodMl: fluidTotals.blood, infusionsMl: fluidTotals.infusions,
   }
 }

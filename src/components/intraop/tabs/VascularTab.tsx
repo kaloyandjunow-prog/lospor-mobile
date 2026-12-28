@@ -270,6 +270,7 @@ export function VascularTab({
                 </View>
               </>
             )}
+            {vascDetailSize ? null : <Text testID="vascular-size-missing" style={{ color:shade("#fbbf24"), fontSize:12, marginBottom:8 }}>{tc("vtChooseSize")}</Text>}
             <View style={{ flexDirection:"row", gap:8 }}>
               <TouchableOpacity disabled={!vascDetailSize} onPress={() => {
                 if (!vascDetailSize || !vascPending) return

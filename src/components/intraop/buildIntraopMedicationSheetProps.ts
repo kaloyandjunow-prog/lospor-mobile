@@ -178,6 +178,8 @@ export type IntraopMedicationSheetBuilderProps = {
   setFlEntryMode: FluidProps["setFlEntryMode"]
   flRate: FluidProps["flRate"]
   setFlRate: FluidProps["setFlRate"]
+  flBolus?: FluidProps["flBolus"]
+  setFlBolus?: FluidProps["setFlBolus"]
   resetFluidDraft: () => void
   confirmFluid: FluidProps["onConfirm"]
   FLUID_QUICK_VOLUMES: FluidProps["quickVolumes"]
@@ -436,6 +438,8 @@ export function buildIntraopMedicationSheetProps(props: IntraopMedicationSheetBu
       setFlEntryMode,
       flRate,
       setFlRate,
+      flBolus: props.flBolus,
+      setFlBolus: props.setFlBolus,
       patientWeightKg: preop?.weight ?? undefined,
       onConfirm: confirmFluid,
       quickVolumes: FLUID_QUICK_VOLUMES,

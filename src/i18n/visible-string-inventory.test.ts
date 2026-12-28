@@ -30,7 +30,7 @@ const INTENTIONAL_LATIN_TOKENS = new Set([
   "C", "CO₂", "COLDS", "CVP", "DBP", "E", "ECG", "EEG", "EMG", "EN", "EtCO₂",
   "FGF", "Fi", "FiO2", "FiO₂", "Fr", "G", "HH", "HR", "IBW", "IM",
   "FLACC", "FPS-R", "IV", "J", "L", "LOSPOR", "MAC", "MM", "McLaren", "NIPS", "NIRS", "NRS", "P10", "PAED",
-  "P5", "P50", "PO", "POVOC", "RCRI", "RR", "SBP", "SC", "SpO₂",
+  "P5", "P50", "PEEP", "PO", "POVOC", "RCRI", "RR", "SBP", "SC", "SpO₂",
   "STOP-BANG", "TCI", "TIVA", "TOF", "Temp", "ULBT", "adrenaline", "bpm",
   "cm", "cmH₂O", "d", "g", "h", "hospital", "kg", "kPa", "lb", "m2", "mcg",
   "mg", "min", "mL", "ml", "mmHg", "mo", "org", "q", "you", "y",

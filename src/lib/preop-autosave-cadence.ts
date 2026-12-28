@@ -40,3 +40,15 @@ export function isDiscreteTapChange(
 export function autosaveDelayMs(discreteTap: boolean): number {
   return discreteTap ? DISCRETE_TAP_DEBOUNCE_MS : TYPING_DEBOUNCE_MS
 }
+
+/**
+ * Whether a form still holds only what it opened with. Nothing has been entered yet, so there is nothing to save and
+ * nothing to say about saving: opening a new case showed "Not saved" on an empty form.
+ */
+export function stillAsOpened(opened: { current: Record<string, unknown> | null }, current: Record<string, unknown>): boolean {
+  const first = opened.current ??= current
+  if (first === current) return true
+  const blank = (value: unknown) => value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0)
+  return [...new Set([...Object.keys(first), ...Object.keys(current)])]
+    .every(key => first[key] === current[key] || (blank(first[key]) && blank(current[key])))
+}

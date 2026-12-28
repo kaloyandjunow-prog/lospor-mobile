@@ -1,27 +1,31 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Text, TouchableOpacity, View } from "react-native"
 import Ionicons from "@expo/vector-icons/Ionicons"
 import type { FluidStatusTabProps, FluidStatusTotalRow } from "@/components/intraop/tabs/FluidStatusTab"
-import { ClinicalNumberInput } from "@/components/ClinicalNumberInput"
+import { FluidTotalsEditor } from "@/components/intraop/FluidTotalsEditor"
+import { VolumeInput } from "@/components/VolumeInput"
+import { fluidStatusFocus } from "@/lib/fluid-status-focus"
 import { useShade } from "@/theme/shade"
 import { useIntraopHeaderScroll } from "../IntraopHeaderCollapse"
 import { OverflowCueScrollView } from "../OverflowCueScrollView"
 
 /**
  * The default fluid screen: a compact summary first, with drill-down groups.
- * Timetable totals deliberately have no edit affordance. Urine and blood loss
- * are clinician measurements, so they are the only values that can be edited.
+ * A fluid's total can be entered by hand, since boluses given from a pump often go uncharted; the category sums above it
+ * follow from those rows and are not edited themselves. Urine and blood loss are the clinician's own measurements.
  */
 export function FluidStatusHybrid({
   infusionTotals, bolusTotals, weightNote,
   crystalloidsMl, colloidsMl, bloodMl, infusionsMl = null,
-  urinaryCatheter, urineMl, setUrineMl, bloodLossMl, setBloodLossMl, tc,
+  urinaryCatheter, urineMl, setUrineMl, bloodLossMl, setBloodLossMl, tc, fluidRows = [], onSetFluidTotal,
   provisional = false,
 }: FluidStatusTabProps) {
   const shade = useShade()
   const { onScroll, scrollEventThrottle } = useIntraopHeaderScroll()
-  const [open, setOpen] = useState<"given" | "output" | "losses" | null>(null)
-  const [editing, setEditing] = useState<"urine" | "blood" | null>(null)
+  // Chosen in the row panel's search: open on that number.
+  const [editing, setEditing] = useState(fluidStatusFocus.current)
+  const [open, setOpen] = useState<"given" | "output" | "losses" | null>(editing === "urine" ? "output" : editing === "blood" ? "losses" : null)
+  useEffect(() => fluidStatusFocus.clear(), [])
   const totalIn = [crystalloidsMl, colloidsMl, bloodMl, infusionsMl].every(value => value == null)
     ? null
     : [crystalloidsMl, colloidsMl, bloodMl, infusionsMl].reduce<number>((sum, value) => sum + (value ?? 0), 0)
@@ -60,6 +64,7 @@ export function FluidStatusHybrid({
           [tc("bloodProductsLabel"), bloodMl],
           [tc("drugInfusionsLabel"), infusionsMl],
         ].map(([label, value]) => <ReadOnlyRow key={String(label)} label={String(label)} value={rowValue(value as number | null)} shade={shade} />)}
+        <FluidTotalsEditor rows={fluidRows} onSet={onSetFluidTotal} />
         {infusionTotals.length > 0 && (
           <ReadOnlyList title={`${provisional ? "≈ " : ""}${tc("infusionTotalsLabel")}`} rows={infusionTotals} weightNote={weightNote} shade={shade} />
         )}
@@ -78,7 +83,7 @@ export function FluidStatusHybrid({
         {urinaryCatheter ? (
           editing === "urine" ? (
             <EditableMeasurement
-              testID="fluid-urine-editor"
+              testID="fluid-urine-editor" check="urineMl"
               label={tc("urineOutputLabel")}
               value={urineMl}
               onChange={value => setUrineMl(value ?? null)}
@@ -103,7 +108,7 @@ export function FluidStatusHybrid({
       >
         {editing === "blood" ? (
           <EditableMeasurement
-            testID="fluid-blood-loss-editor"
+            testID="fluid-blood-loss-editor" check="bloodLossMl"
             label={tc("bloodLossLabel")}
             value={bloodLossMl}
             onChange={value => setBloodLossMl(value ?? null)}
@@ -176,10 +181,10 @@ function EditableRow({ testID, label, value, editLabel, onPress, shade }: { test
   </View>
 }
 
-function EditableMeasurement({ testID, label, value, onChange, onDone, doneLabel, shade }: { testID: string; label: string; value: number | null; onChange: (value: number | null) => void; onDone: () => void; doneLabel: string; shade: (hex: string) => string }) {
+function EditableMeasurement({ testID, check, label, value, onChange, onDone, doneLabel, shade }: { testID: string; check: "urineMl" | "bloodLossMl"; label: string; value: number | null; onChange: (value: number | null) => void; onDone: () => void; doneLabel: string; shade: (hex: string) => string }) {
   return <View testID={testID}>
     <Text style={{ color: shade("#cbd5e1"), fontSize: 13, fontWeight: "700", marginBottom: 8 }}>{label}</Text>
-    <ClinicalNumberInput value={value} onChange={onChange} unit="mL" min={0} max={20000} step={50} quickValues={[100, 250, 500, 1000]} />
+    <VolumeInput field={check} value={value} onChange={onChange} />
     <TouchableOpacity testID={`${testID}-done`} accessibilityRole="button" onPress={onDone} style={{ alignSelf: "flex-end", minWidth: 64, minHeight: 38, marginTop: 8, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: shade("#164e63") }}><Text style={{ color: shade("#ecfeff"), fontSize: 12, fontWeight: "800" }}>{doneLabel}</Text></TouchableOpacity>
   </View>
 }

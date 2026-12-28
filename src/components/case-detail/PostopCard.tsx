@@ -3,6 +3,7 @@ import { View, Text } from "react-native"
 import { colors, withAlpha } from "@/theme/colors"
 import { usePreferences, type ClinicalStringKey, type TranslationKey } from "@/lib/preferences-context"
 import { displayClinicalCode } from "@/lib/clinical-display"
+import { preopAgeDays } from "@lospor/core/vital-questions"
 import { SummaryCard, Divider, AldreteRow } from "./CaseDetailPrimitives"
 import {
   formatHandoverItem,
@@ -18,8 +19,10 @@ type AldreteCriterion = {
   descriptions: [string, string, string]
 }
 
-export function PostopCard({ postop, tc, t, pediatric = false }: {
+export function PostopCard({ postop, preop, tc, t, pediatric = false }: {
   postop: CaseData["postop"]
+  /** Whose age the handover limits go by. */
+  preop?: CaseData["preop"]
   tc: (key: ClinicalStringKey) => string
   t: (key: TranslationKey) => string
   /** A child's case: scored on Steward instead of Aldrete (10.0.0). */
@@ -101,7 +104,7 @@ export function PostopCard({ postop, tc, t, pediatric = false }: {
           borderWidth: 1, borderColor: withAlpha(totalColor, "66"),
         }}>
           <Text style={{ color: totalColor, fontSize: 14, fontWeight: "900" }}>
-            {total}/{pediatric ? 6 : 10} — {totalLabel}
+            {total == null ? "" : `${total}/${pediatric ? 6 : 10} — `}{totalLabel}
           </Text>
         </View>
       </View>
@@ -213,6 +216,10 @@ export function PostopCard({ postop, tc, t, pediatric = false }: {
         </View>
       )}
 
+      {postop.dispositionNotes ? (
+        <Text testID="postop-disposition-notes" style={{ color: colors.textSecondary, fontSize: 12, lineHeight: 18, marginBottom: 10 }}>{postop.dispositionNotes}</Text>
+      ) : null}
+
       {(postop.handoverItems?.length ?? 0) > 0 && (
         <View>
           <Text style={{
@@ -228,7 +235,7 @@ export function PostopCard({ postop, tc, t, pediatric = false }: {
             }}>
               <View style={{ width: 7, height: 7, borderRadius: 999, backgroundColor: colors.success }} />
               <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
-                {formatHandoverItem(item, language)}
+                {formatHandoverItem(item, language, preopAgeDays(preop))}
               </Text>
             </View>
           ))}

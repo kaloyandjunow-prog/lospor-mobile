@@ -95,6 +95,11 @@ describe("a number the quick-add search does not take", () => {
     expect(search("sevo 12").ids).toContain("calm-master-out-of-range")
   })
 
+  it("finds urine and blood loss, in both languages", () => {
+    for (const query of ["диуреза", "урина", "urine"]) expect(search(query).ids, query).toContain("calm-master-hit-action-urineOutputLabel")
+    for (const query of ["кръвозагуба", "blood loss"]) expect(search(query).ids, query).toContain("calm-master-hit-action-bloodLossLabel")
+  })
+
   it("keeps a drug or fluid whose amount is too high, and says the most that can be entered", () => {
     const { text, ids, doses } = search("fent 1000000")
     expect(text("calm-master-refused")).toBe("The most that can be entered is 100000 mcg. Check the dose and the unit.")

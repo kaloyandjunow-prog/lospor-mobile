@@ -12,12 +12,14 @@ import type { EndCaseAfterEndItem, EndCaseCleanupItem, EndCaseStopContext } from
 import type { RunningAgent } from "@/lib/use-intraop-running-state"
 import { formatDateHHMM } from "@/lib/intraop-projection"
 import { formatMessage } from "@/i18n/locale"
-import { intraopEndCaseStopIds } from "@lospor/core/intraop-commands"
+import { caseEndCovering, intraopEndCaseStopIds } from "@lospor/core/intraop-commands"
 import { intraopAttentionItems, intraopAttentionText, type IntraopAttentionAction } from "@lospor/core/intraop-attention"
 import { localTimeOf } from "@lospor/core/intraop-time"
 import type { EndCasePreset } from "@/lib/use-end-case-time"
 import { clockTimeFromHhmm, instantForTimeInCase, instantWithinCase } from "@lospor/core/time-entry"
 import { startAsksForEnd } from "@lospor/core/intraop-commands"
+import { setFluidTotal as logWithFluidTotal, type FluidProductTotal } from "@lospor/core/intraop-totals"
+import { uid } from "@/lib/intraop-log-event"
 import { logAfterAttentionAnswer, useIntraopAttention } from "@/lib/use-intraop-attention"
 import type { SuggestionContext } from "@lospor/core/intraop-suggestions"
 import { useCaseSaveState } from "@/lib/use-case-save-state"
@@ -67,7 +69,7 @@ type CaseInfoState = {
 type SaveEvent = SaveIntraopEvent
 /** Resolves false when the change was refused or could not be saved. */
 type SaveTiming = (overrides?: IntraopTimingOverrides) => Promise<boolean | void>
-type PatchIntraopSection = (payload: Record<string, unknown>) => Promise<unknown>
+type PatchIntraopSection = (payload: Record<string, unknown>) => Promise<{ result?: string } | void | undefined>
 
 type UseIntraopCaseLifecycleArgs = {
   startRef: MutableRefObject<Date | null>
@@ -167,7 +169,9 @@ export function useIntraopCaseLifecycle({
   // sheet, before the case ends, and "happened" moves an entry to it. Null
   // while the sheet says End now, which keeps the minute it opened at.
   const [chosenEndTs, setChosenEndTs] = useState<string | null>(null)
-  const afterEndAt = chosenEndTs ? new Date(chosenEndTs) : endCaseAt
+  // Both are whole minutes: what was charted within that minute belongs to the case (caseEndCovering).
+  const endMinute = chosenEndTs ? new Date(chosenEndTs) : endCaseAt
+  const afterEndAt = endMinute ? caseEndCovering(timeline.log, endMinute) : null
   const attention = useIntraopAttention({
     log: timeline.log,
     logRef: timeline.logRef,
@@ -257,9 +261,20 @@ export function useIntraopCaseLifecycle({
     setResumeSecsLeft(next.resumeSecsLeft)
   }
 
-  async function finaliseCase(continuedItems: string[], endTs = serverNow().toISOString()) {
+  /** A fluid's total entered by hand (null: back to the calculated one), for everything given up to now or the case end. */
+  async function setFluidTotal(row: FluidProductTotal, volumeMl: number | null, at?: string) {
+    const now = serverNow()
+    const ended = timeline.endedAtRef.current
+    const upTo = at ?? (ended && ended.getTime() < now.getTime() ? ended : now).toISOString()
+    await timeline.syncLog(logWithFluidTotal(timeline.logRef.current as never, row, volumeMl, upTo, now, uid) as LogEvent[])
+  }
+
+  async function finaliseCase(continuedItems: string[], endAt = serverNow().toISOString(), totals: { row: FluidProductTotal; volumeMl: number | null }[] = []) {
     // Ending an ended case again would move its saved end to now.
     if (caseEndedAtRef.current) return
+    const endTs = Number.isNaN(Date.parse(endAt)) ? endAt : caseEndCovering(timeline.logRef.current, endAt).toISOString()
+    // After the stops, so each total covers everything given up to the end.
+    for (const { row, volumeMl } of totals) await setFluidTotal(row, volumeMl, endTs)
     setEndCaseOpen(false)
     const parsedEnd = new Date(endTs)
     const next = buildFinaliseCaseState(
@@ -371,7 +386,10 @@ export function useIntraopCaseLifecycle({
     timeline.endedAtRef.current = null
     setResumeSecsLeft(next.resumeSecsLeft)
     setCaseEndTime(next.endTime)
-    patchIntraopSection(next.patch).catch(() => {})
+    // Refused or not stored at all: said, or the chart would run here while the case is ended on the server.
+    void patchIntraopSection(next.patch).then(saved => saved?.result, () => undefined).then(result => {
+      if (result === undefined || result === "blocked") notify(tc("errorLabel"), tc("resumeNotSaved"))
+    })
     // Offer to take back the stops End case made, so those items run again.
     const stopIds = new Set(intraopEndCaseStopIds(timeline.logRef.current))
     if (stopIds.size > 0 && await confirmAction(
@@ -473,6 +491,7 @@ export function useIntraopCaseLifecycle({
     startCaseAt,
     openEndCase,
     finaliseCase,
+    setFluidTotal,
     resumeCase,
     endCaseRunningItems,
     afterEndItems,

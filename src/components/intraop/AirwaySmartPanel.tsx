@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
 import { Text, TouchableOpacity, View } from "react-native"
 import { DepthWheelField, TimeWheelField } from "@/components/TimeWheel"
+import { TubeSizeCheck } from "@/components/ValueCheck"
 import { CELL_MENU_COPY } from "@/lib/intraop-cell-menu-copy"
 import { airwayPrimaryConflict, airwayDevicesInUse, hasActiveTrachealTube, type AirwayDeviceEntry, type AirwayExchangeReason } from "@lospor/core/airway-device-entries"
 import {
@@ -153,6 +154,7 @@ export function AirwaySmartPanel({
               </TouchableOpacity>
             ))}
           </View>
+          {ask.field === "oralTubeSize" || ask.field === "nasalTubeSize" ? <TubeSizeCheck device={request.device} size={details[ask.field]} patient={patient} /> : null}
         </View>
       ))}
 
@@ -192,6 +194,7 @@ export function AirwaySmartPanel({
       {timeMissing ? <Text testID="airway-smart-time-missing" style={{ color: shade("#fde68a"), backgroundColor: shade("#3b2f12"), borderRadius: 8, padding: 8, fontSize: 12, marginBottom: 8 }}>
         {tc("asmTimeMissing")}
       </Text> : null}
+      {replacementId && !reason ? <Text testID="airway-smart-reason-missing" style={{ color: shade("#fbbf24"), fontSize: 12, marginBottom: 8 }}>{tc("asmNeedsReason")}</Text> : null}
       <TouchableOpacity testID="airway-smart-add" disabled={(!!replacementId && !reason) || timeMissing} onPress={save}
         style={{ minHeight: 52, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: ((replacementId && !reason) || timeMissing) ? shade("#262626") : shade("#a67cff") }}>
         <Text style={{ color: ((replacementId && !reason) || timeMissing) ? shade("#64748b") : shade("#12082b"), fontWeight: "800", fontSize: 15 }}>{tc("asmAdd")}</Text>

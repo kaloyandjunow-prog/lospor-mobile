@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity } from "react-native"
 import { useFluidQuickPick } from "@/components/intraop/use-sheet-quick-pick"
 import { Sheet } from "@/components/intraop/Sheet"
 import { DoseSelector } from "@/components/intraop/DoseSelector"
+import { useValueCheck } from "@/components/ValueCheck"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import {
   calculatePediatricMaintenanceRateMlPerHour,
@@ -9,7 +10,7 @@ import {
   resolveFluidEntryModeProfile,
   resolvePediatricMaintenanceWeightKg,
 } from "@/lib/fluid-entry"
-import type { FluidEntryMode } from "@/lib/intraop-log-event"
+import type { FluidSheetMode } from "@/lib/intraop-log-event"
 import { usePreferences } from "@/lib/preferences-context"
 import {
   applicablePediatricFluidProfiles,
@@ -17,7 +18,7 @@ import {
   type PediatricFluidProfileRule,
 } from "@lospor/core/clinical-rules"
 import { resolveDrugSelectionSurface } from "@lospor/core/drug-selection"
-import { fluidStartVolume } from "@lospor/core/intraop-fluids"
+import { fluidBolusSlider, fluidBolusVolumes, fluidStartVolume } from "@lospor/core/intraop-fluids"
 import { canonicalizeDoseProfile } from "@lospor/core/clinical-rule-vocabulary"
 import type { PediatricAgeInput } from "@lospor/core/pediatric"
 import type { DoseProfile } from "@lospor/core/catalog"
@@ -40,7 +41,7 @@ function suggestedBagVolume(
 
 export function FluidSheet({
   visible, onClose, fluidList, flFluid, setFlFluid, flVol, setFlVol, onConfirm,
-  flEntryMode, setFlEntryMode, flRate, setFlRate, patientWeightKg,
+  flEntryMode, setFlEntryMode, flRate, setFlRate, flBolus = "", setFlBolus, patientWeightKg,
   quickVolumes = {}, routes = {}, flRoute, setFlRoute,
   concentrations = {}, defaultConcentrations = {}, flConcentration, setFlConcentration, pediatricMode = false,
   pediatricFluidProfiles = [], patientAge, setFlRule, prospectiveGuidanceEnabled = true,
@@ -52,10 +53,13 @@ export function FluidSheet({
   setFlFluid: (f: FluidOption) => void
   flVol: string
   setFlVol: (v: string) => void
-  flEntryMode: FluidEntryMode
-  setFlEntryMode: (mode: FluidEntryMode) => void
+  flEntryMode: FluidSheetMode
+  setFlEntryMode: (mode: FluidSheetMode) => void
   flRate: string
   setFlRate: (rate: string) => void
+  flBolus?: string
+  /** Without it the sheet offers no bolus. */
+  setFlBolus?: (volume: string) => void
   patientWeightKg?: number
   onConfirm: () => void
   quickVolumes?: Record<string, number[]>
@@ -133,6 +137,8 @@ export function FluidSheet({
 
   const selectFluid = (fluid: FluidOption) => {
     setFlFluid(fluid)
+    // The volume belonged to the other fluid.
+    setFlBolus?.("")
     if (!prospectiveGuidanceEnabled) {
       setFlVol("")
       setFlRate("")
@@ -183,10 +189,21 @@ export function FluidSheet({
       ? suggestedMaintenanceRate(fluid, concentration, rule)
       : "")
   }
+  const isBolus = flEntryMode === "BOLUS"
+  const clinicalMode = pediatricMode ? "PEDIATRIC" as const : "ADULT" as const
+  const bolusVolumes = flFluid && isBolus && prospectiveGuidanceEnabled
+    ? fluidBolusVolumes({ name: flFluid.name, category: flFluid.cat, concentration: flConcentration, clinicalMode, weightKg: patientWeightKg })
+    : []
+  const bolusSlider = fluidBolusSlider({ clinicalMode, weightKg: patientWeightKg })
   // Chosen in the row panel's search (new layout): picked here as a tap in this list would, with a typed volume.
-  const notEntered = useFluidQuickPick({ visible, fluids: fluidList, select: selectFluid, picked: flFluid?.name, value: flEntryMode === "RATE" ? flRate : flVol, setVolume: setFlVol, setRate: setFlRate })
+  const notEntered = useFluidQuickPick({ visible, fluids: fluidList, select: selectFluid, picked: flFluid?.name, value: flEntryMode === "RATE" ? flRate : isBolus ? flBolus : flVol, setVolume: setFlVol, setRate: setFlRate })
+  // One fluid at a time: a bolus or a bag. A rate runs on, and its total is not known here.
+  const volume = isBolus ? flBolus : flEntryMode === "VOLUME" ? flVol : ""
+  const volumeCheck = useValueCheck("fluidMl", volume ? Number(volume.replace(",", ".")) : null)
 
-  function selectMode(mode: FluidEntryMode) {
+  function selectMode(mode: FluidSheetMode) {
+    if (mode === "BOLUS") { setFlEntryMode(mode); return }
+    if (flFluid && isBolus && !prospectiveGuidanceEnabled) { setFlEntryMode("VOLUME"); return }
     if (!prospectiveGuidanceEnabled) return
     if (!flFluid || !selectedProfile?.fluidEntryModes.includes(mode)) return
     setFlEntryMode(mode)
@@ -256,7 +273,7 @@ export function FluidSheet({
             accessibilityRole="tablist"
             style={{ flexDirection:"row", gap:8, marginBottom:14 }}
           >
-            {(selectedProfile?.fluidEntryModes ?? ["VOLUME"]).map(mode => (
+            {([...(selectedProfile?.fluidEntryModes ?? ["VOLUME"]), ...(setFlBolus ? ["BOLUS"] : [])] as FluidSheetMode[]).map(mode => (
               <TouchableOpacity
                 key={mode}
                 testID={`fluid-mode-${mode}`}
@@ -268,12 +285,31 @@ export function FluidSheet({
                   borderWidth:1, borderColor:flFluid.color + "66" }}
               >
                 <Text style={{ color: flEntryMode === mode ? shade("#fff") : flFluid.color, fontSize:13, fontWeight:"700" }}>
-                  {mode === "VOLUME" ? tc("fluidBagMode") : tc("rateLabel")}
+                  {mode === "VOLUME" ? tc("fluidBagMode") : mode === "RATE" ? tc("rateLabel") : tc("fluidBolusMode")}
                 </Text>
               </TouchableOpacity>
             ))}
           </View>
-          <DoseSelector
+          {isBolus ? (
+            <DoseSelector
+              key="bolus"
+              color={flFluid.color}
+              operationalVolumePresets={bolusVolumes.map(item => item.volumeMl)}
+              presetNotes={bolusVolumes.map(item => item.mlPerKg == null ? "mL" : `${item.mlPerKg} mL/kg`)}
+              value={flBolus}
+              onValueChange={value => setFlBolus?.(value)}
+              min={bolusSlider.min} max={bolusSlider.max} step={bolusSlider.step} manualMax={5000}
+              valuePlaceholder={tc("fluidVolume")}
+              unitSuffix="mL"
+              notice={notEntered ?? volumeCheck}
+              manualEntryOnly={!prospectiveGuidanceEnabled}
+              concentrationOptions={prospectiveGuidanceEnabled ? selectedSurface?.concentrationOptions ?? concentrations[flFluid.name] : undefined}
+              concentration={flConcentration} onConcentrationChange={changeConcentration}
+              confirmLabel={`${tc("fluidBolusMode")} ${fluidLabel(flFluid.name)}${Number(flBolus) > 0 ? ` ${flBolus} mL` : ""}`}
+              onConfirm={onConfirm}
+              confirmDisabled={!(Number(flBolus) > 0)}
+            />
+          ) : <DoseSelector
             color={flFluid.color}
             operationalVolumePresets={flEntryMode === "VOLUME"
               ? prospectiveGuidanceEnabled
@@ -288,7 +324,7 @@ export function FluidSheet({
             step={flEntryMode === "VOLUME" ? selectedSurface?.step ?? 50 : FLUID_RATE_SLIDER.step}
             valuePlaceholder={flEntryMode === "VOLUME" ? tc("fluidVolume") : tc("rateLabel")}
             unitSuffix={flEntryMode === "VOLUME" ? "mL" : "mL/h"}
-            notice={notEntered}
+            notice={notEntered ?? volumeCheck}
             manualEntryOnly={!prospectiveGuidanceEnabled}
             routes={selectedSurface?.routes ?? routes[flFluid.name]}
             route={selectedSurface?.route ?? flRoute}
@@ -300,7 +336,7 @@ export function FluidSheet({
             confirmLabel={`${flEntryMode === "RATE" ? tc("startLabel") : tc("dsAdd")} ${fluidLabel(flFluid.name)} ${flEntryMode === "RATE" ? flRate : flVol} ${flEntryMode === "RATE" ? "mL/h" : "mL"}`}
             onConfirm={onConfirm}
             confirmDisabled={!(flEntryMode === "RATE" ? Number(flRate) > 0 : Number(flVol) > 0)}
-          />
+          />}
             </>
           )}
         </View>

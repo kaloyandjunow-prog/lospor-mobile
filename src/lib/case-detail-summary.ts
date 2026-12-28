@@ -9,6 +9,7 @@ import { calculateDrugTotals } from "@lospor/core/intraop-summary"
 import { airwayDeviceEntryLines, parseAirwayDeviceEntries } from "@lospor/core/airway-device-entries"
 import { localTimeOf } from "@lospor/core/intraop-time"
 import { handoverLabel } from "@lospor/core/postop"
+import { handoverItemText } from "@lospor/core/handover-limits"
 import type {
   CaseDetailDto,
   ClinicalTagDto,
@@ -275,9 +276,10 @@ export function formatAirway(intraop: CaseData["intraop"], locale: string): stri
   return label
 }
 
-export function formatHandoverItem(code: string, locale: string): string {
+/** With the patient's own limits where the item names some: an adult's heart rate is not a newborn's. */
+export function formatHandoverItem(code: string, locale: string, ageDays: number | null): string {
   const canonical = handoverLabel(code)
-  return displayClinicalCode("option:HANDOVER_ITEM", code, locale, { label: canonical })
+  return handoverItemText(code, displayClinicalCode("option:HANDOVER_ITEM", code, locale, { label: canonical }), ageDays, locale)
 }
 
 export function computedDisplayStatus(data: CaseData): string {

@@ -93,6 +93,12 @@ describe("preop section overview", () => {
     expect(items.find((item) => item.key === "case")?.summary).toBe("Appendectomy")
   })
 
+  it("does not ask for the airway of a child too small for a Mallampati", () => {
+    const airway = (ageValue: number) => buildPreopSectionItems({ clinicalMode: "PEDIATRIC", ageValue, ageUnit: "YEARS", ageYears: ageValue }, labels, text).find(item => item.key === "airway")!
+    expect(airway(4).required).toBe(false)
+    expect(airway(6).required).toBe(true)
+  })
+
   it("accepts unobtainable exam and airway values as completed gates", () => {
     const items = buildPreopSectionItems({
       bpUnobtainable: true,

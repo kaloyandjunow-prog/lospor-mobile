@@ -8,6 +8,8 @@ import type { ClinicalStringKey } from "@/lib/preferences-context"
 export type FluidConflictCheck = {
   running: ActiveFluid[]
   ask: (existing: ActiveFluid, choose: { stopFirst: () => void; parallel: () => void }) => void
+  /** A bolus of the fluid that hangs as a bag: from that bag it is already in the bag's volume. */
+  askSameBag?: (existing: ActiveFluid, choose: (fromRunningBag: boolean) => void) => void
 }
 
 /**
@@ -23,6 +25,14 @@ export function fluidConflictCheck(running: ActiveFluid[], tc: (key: ClinicalStr
       actionSheet(formatMessage(tc("fluidAlreadyRunning"), { name }), undefined, [
         { label: formatMessage(tc("fluidStopRunning"), { name }), onPress: choose.stopFirst },
         { label: tc("fluidRunParallel"), onPress: choose.parallel },
+        { label: tc("cancelLabel"), cancel: true },
+      ])
+    },
+    askSameBag: (existing, choose) => {
+      const name = displayClinicalCode("option:INTRAOP_FLUID", existing.name, language, { label: existing.name })
+      actionSheet(tc("fluidSameBagTitle"), formatMessage(tc("fluidSameBagHint"), { name, volume: String(existing.bagVolumeMl ?? existing.volume) }), [
+        { label: tc("fluidSameBagYes"), onPress: () => choose(true) },
+        { label: tc("fluidSameBagNo"), onPress: () => choose(false) },
         { label: tc("cancelLabel"), cancel: true },
       ])
     },

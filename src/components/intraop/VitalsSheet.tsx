@@ -3,6 +3,7 @@ import { FeedbackPressable } from "./FeedbackPressable"
 import { MonitorScanButton } from "./MonitorScanButton"
 import { vitalFeedbackText } from "./vitals-feedback-text"
 import { Sheet } from "./Sheet"
+import { useValueCheckPatient } from "@/components/ValueCheck"
 import { usePreferences } from "@/lib/preferences-context"
 import { formatMessage } from "@/i18n/locale"
 import type { IntraopVitalKey } from "@lospor/core/intraop-vitals"
@@ -50,8 +51,9 @@ export function VitalsSheet({
   onConfirm,
 }: VitalsSheetProps) {
   const shade = useShade()
-  const { tc } = usePreferences()
-  const feedbackText = (field: IntraopVitalKey) => vitalFeedbackText(feedback, field, tc as never)
+  const { tc, language } = usePreferences()
+  const { ageDays } = useValueCheckPatient()
+  const feedbackText = (field: IntraopVitalKey) => vitalFeedbackText(feedback, field, tc as never, ageDays, language)
   function renderFeedback(field: IntraopVitalKey) {
     const message = feedbackText(field)
     return message ? (

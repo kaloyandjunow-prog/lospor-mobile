@@ -3,7 +3,7 @@ import { useState, type Dispatch, type SetStateAction } from "react"
 
 import { actionSheet, confirmAction, notify } from "@/lib/notify"
 import { formatTs } from "@/lib/intraop-format"
-import { applyIntraopEventEdit, intraopEventEditDraft } from "@/lib/intraop-event-edit"
+import { applyIntraopEventEdit, editedAmount, intraopEventEditDraft } from "@/lib/intraop-event-edit"
 import { buildIntraopEventActions, repeatDrugEventPayload } from "@/lib/intraop-event-actions"
 import { dispatchRowQuickAdd, slotIsoTimestamp, type RowQuickAddAction } from "@/lib/intraop-row-quick-add"
 import type { LogEvent } from "@/lib/intraop-log-event"
@@ -110,7 +110,7 @@ export function useIntraopEventActions({
     }
     const newLog = timeChanged
       ? applyIntraopEventEdit(log, editEv.id, editTime, editDose, editedInstant)
-      : log.map(event => event.id === editEv.id && event.type === "drug" ? { ...event, dose: editDose } : event)
+      : log.map(event => event.id === editEv.id ? { ...event, ...editedAmount(event, editDose) } : event)
     syncLog(newLog)
     setEditOpen(false)
     setEditEv(null)

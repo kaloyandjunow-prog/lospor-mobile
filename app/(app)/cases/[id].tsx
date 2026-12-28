@@ -5,10 +5,12 @@ import {
 } from "react-native"
 import { useLocalSearchParams, useRouter, Stack } from "expo-router"
 import { apiJson } from "@/lib/api"
+import { useReloadWhenCaseChanges } from "@/lib/use-case-version"
 import { notify, confirmAction } from "@/lib/notify"
 import { useCaseDelete } from "@/lib/use-case-delete"
 import { openPrintCase } from "@/lib/print-case"
-import { caseMetaParts } from "@/lib/case-meta"
+import { recordDiagnoses } from "@lospor/core/record-facts"
+import { caseMetaParts, caseProcedureTitle } from "@/lib/case-meta"
 import { useCaseFinalize } from "@/lib/use-case-finalize"
 import { useCaseUnfinalize } from "@/lib/use-case-unfinalize"
 import { CaseReadinessCard, FinaliseLabel } from "@/components/CaseReadinessCard"
@@ -29,7 +31,6 @@ import { INTRAOP_RESUME_WINDOW_MS } from "@lospor/core/intraop-engine"
 import { caseIsWritable } from "@lospor/core/case-capabilities"
 import { cancellationReasonLabel } from "@lospor/core/case-cancellation"
 import { caseScreenActions } from "@/lib/case-actions"
-import { plannedProcedureLabel } from "@lospor/core/procedure-codes"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -54,6 +55,8 @@ export default function CaseSummaryScreen() {
   }, [id, tc])
 
   useEffect(() => { loadCase() }, [loadCase])
+  // Changed on another device: read again, quietly. A look that fails leaves what is shown.
+  useReloadWhenCaseChanges(id, !loading && caseData !== null, () => apiJson<CaseData>(`/api/cases/${id}?deleted=1`).then(setCaseData, () => {}))
 
   const editWindowOpen = useMemo(() => {
     if (!caseData?.finalizedAt) return true
@@ -110,13 +113,9 @@ export default function CaseSummaryScreen() {
 
   const screenTitle = caseData?.caseCode ?? (loading ? "…" : tc("cardPreop"))
 
-  const procedureTitle = (caseData?.preop?.procedureUndetermined ? plannedProcedureLabel(caseData.preop, language) : null)
-    ?? caseData?.preop?.proceduresJson?.[0]?.label
-    ?? (caseData?.preop?.plannedProcedure || null)
-    ?? t("caseDetails")
+  const procedureTitle = caseProcedureTitle(caseData?.preop, language) ?? t("caseDetails")
 
-  const diagnosisSubtitle = caseData?.preop?.diagnosesJson?.[0]?.label
-    ?? caseData?.preop?.diagnosis
+  const diagnosisSubtitle = recordDiagnoses(caseData?.preop)
 
   const metaParts = caseMetaParts(caseData, tc, language)
 
@@ -362,7 +361,7 @@ export default function CaseSummaryScreen() {
           actionLabel={screenActions.timetableReadOnly ? tc("summaryViewTimetable") : undefined}
         />
         <IntraopCard intraop={caseData.intraop} preop={caseData.preop} clinicalMode={caseData.clinicalMode} tc={tc} t={t} />
-        <PostopCard postop={caseData.postop} tc={tc} t={t} pediatric={caseData.clinicalMode === "PEDIATRIC"} />
+        <PostopCard postop={caseData.postop} preop={caseData.preop} tc={tc} t={t} pediatric={caseData.clinicalMode === "PEDIATRIC"} />
         <LabCard labResults={caseData.preop?.labResults ?? undefined} tc={tc} />
       </ScrollView>
     </View>

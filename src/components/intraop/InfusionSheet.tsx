@@ -24,6 +24,7 @@ import { useInfusionQuickPick } from "@/components/intraop/use-sheet-quick-pick"
 import { activeInfusionSurface, filterInfusionPickerResults, pediatricInfusionProfile, type ActiveInfProfile, type InfProfile, type InfusionOption, type Range } from "@/components/intraop/infusion-sheet-helpers"
 import { useInfusionRateFields } from "@/components/intraop/use-infusion-rate-fields"
 import { infusionConfirmProblem, infusionEntryWeightKg, type InfusionRecord } from "@lospor/core/infusion-entry"
+import { infusionAdvisoryText } from "@lospor/core/infusion-advisory"
 import { syringeStrengthProps } from "@/components/intraop/SyringeStrength"
 import { OverflowCueScrollView } from "@/components/intraop/OverflowCueScrollView"
 import { TciOrRate } from "@/components/intraop/TciSheetFields"
@@ -363,7 +364,7 @@ export function InfusionSheet({
             formulationOptions={activeProfile?.formulationOptions}
             formulation={infFormulation}
             onFormulationChange={setInfFormulation}
-            extraHint={[fields.readout, activeProfile?.advisory].filter(Boolean).join(" · ") || undefined}
+            extraHint={[fields.readout, infusionAdvisoryText(activeProfile?.advisory, language)].filter(Boolean).join(" · ") || undefined}
             confirmLabel={`${tc("dsStart")} ${infusionLabel(infDrug.name)} ${infRate} ${fields.selector.unitSuffix}`}
             onConfirm={() => onConfirm(fields.record() ?? undefined)}
             confirmDisabled={!!blocked || (pediatricMode && !infRule) || strength.customInvalid}

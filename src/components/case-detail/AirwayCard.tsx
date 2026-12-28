@@ -42,7 +42,7 @@ export function AirwayCard({ preop, tc }: { preop: CaseData["preop"]; tc: (key: 
   const hasData = preop?.mallampati || preop?.mouthOpeningCm != null
     || preop?.thyromental != null || preop?.neckMobility
     || preop?.upperLipBiteTest || preop?.cormackLehane
-    || features.length > 0 || preop?.difficultAirwayHistory
+    || features.length > 0 || preop?.difficultAirwayHistory || preop?.anticipatedDifficultAirway
 
   if (!hasData) {
     return (
@@ -70,6 +70,10 @@ export function AirwayCard({ preop, tc }: { preop: CaseData["preop"]; tc: (key: 
           ) : null}
         </View>
       )}
+
+      {preop?.anticipatedDifficultAirway ? (
+        <Text testID="summary-anticipated-airway" style={{ color: colors.danger, fontSize: 13, fontWeight: "700", marginBottom: 12 }}>{"⚠️"} {tc("anticipatedDifficultAirway")}</Text>
+      ) : null}
 
       <View style={{ flexDirection: "row", gap: 16 }}>
         <View style={{ flex: 1 }}>

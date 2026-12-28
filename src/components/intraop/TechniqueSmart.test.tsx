@@ -126,6 +126,14 @@ describe("Smart selection, the Technique tab on the phone (10.2.0)", () => {
     expect(onChange).toHaveBeenCalledWith(["GENERAL_TIVA"], {}, ["GENERAL_TIVA"])
   })
 
+  it("shows what is to be read about a technique beside it, in the list and in use", () => {
+    const { tr } = setup({ techniques: ["GENERAL_TIVA"], warningFor: code => <React.Fragment>{`warning ${code}`}</React.Fragment> })
+    const count = () => JSON.stringify(tr.toJSON()).split("warning GENERAL_TIVA").length - 1
+    expect(count()).toBe(1)
+    press(tr, "technique-node-GENERAL")
+    expect(count()).toBe(2)
+  })
+
   it("adds a free-text technique from Other", () => {
     const { tr, onChange } = setup({ techniques: [] })
     type(tr, "technique-other", "Hypnosis")

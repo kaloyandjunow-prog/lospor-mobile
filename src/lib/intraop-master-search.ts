@@ -1,5 +1,5 @@
 import { catalogueNameBg, soundScore } from "@lospor/core/bulgarian-search"
-import { eventSearchScore } from "@lospor/core/event-synonyms"
+import { eventSearchScore, foldSearchText } from "@lospor/core/event-synonyms"
 import { DEFIBRILLATION_MAX_J, DEFIBRILLATION_MIN_J } from "@lospor/core/defibrillation"
 import { agentEntry } from "@lospor/core/agent-entry"
 import { otherUnitReason } from "@lospor/core/dose-entry"
@@ -27,7 +27,7 @@ export type MasterEntry = {
   color: string
   /** Other words it is found by (an action's: "O2", "кислород" for FGF). */
   keywords?: readonly string[]
-  action?: CalmAddAction | "shock"
+  action?: CalmAddAction | "shock" | "urine" | "blood"
   searchOnly?: boolean
   complication?: boolean
 }
@@ -52,9 +52,13 @@ const KIND_ORDER: Record<MasterEntry["kind"], number> = { action: 0, drug: 1, in
 // How a match by sound ranks beside eventSearchScore's: a name's start, a word's start, inside a word, none.
 const SOUND_SCORE = [1, 2, 3, null] as const
 
+/** A word of the query's length or more says a name; fewer letters may be an abbreviation colleagues use ("PE", "VF"). */
+const NAME_LETTERS = 4
+
 export function masterSearch(query: string, entries: readonly MasterEntry[], limit = 20): MasterHit[] {
   if (!query.trim()) return []
   const queries = [query, ...latinQueries(query)]
+  const word = foldSearchText(query)
   const seen = new Set<string>()
   const hits: MasterHit[] = []
   for (const entry of entries) {
@@ -72,8 +76,13 @@ export function masterSearch(query: string, entries: readonly MasterEntry[], lim
     seen.add(key)
     hits.push({ ...entry, score })
   }
+  // "инсулин" is the medicine first, not the hyperglycaemia it is one of the words for: a tap on that charts a complication.
+  const named = (hit: MasterHit) => [hit.name, hit.label].some(name => foldSearchText(name).split(" ").some(part => part.startsWith(word)))
+  const medicineNamed = word.length >= NAME_LETTERS && hits.some(hit => hit.score <= 2 && hit.kind !== "event" && hit.kind !== "action")
+  const byOtherWord = (hit: MasterHit) => Number(medicineNamed && hit.kind === "event" && !named(hit))
   return hits
-    .sort((a, b) => a.score - b.score
+    .sort((a, b) => byOtherWord(a) - byOtherWord(b)
+      || a.score - b.score
       || Number(!!a.searchOnly) - Number(!!b.searchOnly)
       || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]
       || a.label.localeCompare(b.label))

@@ -40,7 +40,7 @@ function props(): ComponentProps<typeof VitalsSheet> {
     cvp: "",
     ibp: { ibpSystolic: "", ibpDiastolic: "", ibpMap: "", nibpMap: "" },
     onIbpChange: vi.fn(),
-    feedback: { errors: {}, warnings: {}, hasHardErrors: false },
+    feedback: { errors: {}, values: {}, hasHardErrors: false },
     onClose: vi.fn(),
     onScan: vi.fn(),
     onSystolicChange: vi.fn(),
@@ -60,7 +60,7 @@ describe("VitalsSheet validation feedback", () => {
   it("shows a device-scale error and disables Save", () => {
     const sheetProps = props()
     sheetProps.bis = "101"
-    sheetProps.feedback = { errors: { bis: "above_max" }, warnings: {}, hasHardErrors: true }
+    sheetProps.feedback = { errors: { bis: "above_max" }, values: {}, hasHardErrors: true }
     const tree = renderWithPreferences(<VitalsSheet {...sheetProps} />)
 
     expect(getByText(tree, "BIS must be a whole number from 0 to 100.")).toBeTruthy()
@@ -72,10 +72,10 @@ describe("VitalsSheet validation feedback", () => {
   it("shows an amber plausibility warning without disabling Save", () => {
     const sheetProps = props()
     sheetProps.systolic = "301"
-    sheetProps.feedback = { errors: {}, warnings: { systolic: "high" }, hasHardErrors: false }
+    sheetProps.feedback = { errors: {}, values: { systolic: 301 }, hasHardErrors: false }
     const tree = renderWithPreferences(<VitalsSheet {...sheetProps} />)
 
-    expect(getByText(tree, "Unusually high systolic pressure (>300 mmHg). Verify the reading.")).toBeTruthy()
+    expect(getByText(tree, "Are you sure? Above 230 mmHg is unusual.")).toBeTruthy()
     pressByText(tree, "Save vitals")
     expect(sheetProps.onConfirm).toHaveBeenCalledOnce()
   })
@@ -84,11 +84,21 @@ describe("VitalsSheet validation feedback", () => {
     const sheetProps = props()
     sheetProps.spo2 = "75"
     sheetProps.etco2 = "20"
-    sheetProps.feedback = { errors: {}, warnings: { spO2: "low", etco2: "low" }, hasHardErrors: false }
+    sheetProps.feedback = { errors: {}, values: { spO2: 75, etco2: 20 }, hasHardErrors: false }
     const tree = renderWithPreferences(<VitalsSheet {...sheetProps} />)
 
-    expect(getByText(tree, "Low SpO₂ (<80 %). Verify the reading.")).toBeTruthy()
-    expect(getByText(tree, "Low EtCO₂ (<25 mmHg / 3.3 kPa). Verify the reading.")).toBeTruthy()
+    expect(getByText(tree, "Are you sure? Below 80 % is unusual.")).toBeTruthy()
+    expect(getByText(tree, "Are you sure? Below 25 mmHg / 3.3 kPa is unusual.")).toBeTruthy()
+  })
+
+  it("asks under the diastolic when it is not below the systolic", () => {
+    const sheetProps = props()
+    sheetProps.feedback = { errors: {}, values: { systolic: 80, diastolic: 120 }, hasHardErrors: false }
+    const tree = renderWithPreferences(<VitalsSheet {...sheetProps} />)
+
+    expect(getByText(tree, "Are you sure? The diastolic is not below the systolic.")).toBeTruthy()
+    pressByText(tree, "Save vitals")
+    expect(sheetProps.onConfirm).toHaveBeenCalledOnce()
   })
 
   it("reveals a hidden hard-invalid field in BP mode so Save explains why it is blocked", () => {
@@ -96,7 +106,7 @@ describe("VitalsSheet validation feedback", () => {
     sheetProps.mode = "bp"
     sheetProps.showEtco2 = false
     sheetProps.etco2 = "-1"
-    sheetProps.feedback = { errors: { etco2: "below_min" }, warnings: {}, hasHardErrors: true }
+    sheetProps.feedback = { errors: { etco2: "below_min" }, values: {}, hasHardErrors: true }
     const tree = renderWithPreferences(<VitalsSheet {...sheetProps} />)
 
     expect(getByText(tree, "Enter a number of 0 or greater.")).toBeTruthy()
@@ -109,7 +119,7 @@ describe("VitalsSheet validation feedback", () => {
     const sheetProps = props()
     sheetProps.showBis = false
     sheetProps.bis = "101"
-    sheetProps.feedback = { errors: { bis: "above_max" }, warnings: {}, hasHardErrors: true }
+    sheetProps.feedback = { errors: { bis: "above_max" }, values: {}, hasHardErrors: true }
     const tree = renderWithPreferences(<VitalsSheet {...sheetProps} />)
 
     expect(getByText(tree, "BIS must be a whole number from 0 to 100.")).toBeTruthy()

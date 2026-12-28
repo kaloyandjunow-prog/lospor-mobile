@@ -4,6 +4,7 @@ import {
   TYPING_DEBOUNCE_MS,
   autosaveDelayMs,
   isDiscreteTapChange,
+  stillAsOpened,
 } from "./preop-autosave-cadence"
 
 describe("isDiscreteTapChange", () => {
@@ -52,5 +53,16 @@ describe("autosaveDelayMs", () => {
   it("saves a tap quickly and typing slowly", () => {
     expect(autosaveDelayMs(true)).toBe(DISCRETE_TAP_DEBOUNCE_MS)
     expect(autosaveDelayMs(false)).toBe(TYPING_DEBOUNCE_MS)
+  })
+})
+
+describe("stillAsOpened", () => {
+  it("knows an empty form from one something was entered in", () => {
+    const opened = { current: null as Record<string, unknown> | null }
+    expect(stillAsOpened(opened, { clinicalMode: "ADULT", diagnoses: [] })).toBe(true)
+    // Another draw of the same empty form: new lists, fields registered without a value.
+    expect(stillAsOpened(opened, { clinicalMode: "ADULT", diagnoses: [], ageYears: undefined, notes: "" })).toBe(true)
+    expect(stillAsOpened(opened, { clinicalMode: "ADULT", diagnoses: [], ageYears: 0 })).toBe(false)
+    expect(stillAsOpened(opened, { clinicalMode: "PEDIATRIC", diagnoses: [] })).toBe(false)
   })
 })

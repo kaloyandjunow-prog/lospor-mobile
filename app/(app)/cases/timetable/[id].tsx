@@ -7,6 +7,7 @@ import { recordLabels } from "@lospor/core/record-labels"
 import { buildRecordTimetable } from "@lospor/core/record-timetable"
 import { plannedProcedureLabel } from "@lospor/core/procedure-codes"
 import { apiJson } from "@/lib/api"
+import { useReloadWhenCaseChanges } from "@/lib/use-case-version"
 import { usePreferences } from "@/lib/preferences-context"
 import { AppHeader } from "@/components/AppHeader"
 import { ScreenState } from "@/components/clinical-ui"
@@ -54,8 +55,10 @@ export default function TimetableViewerScreen() {
     }
   }, [id, tc])
   // Re-read whenever the screen is focused, not only on mount: reachable from the live cockpit, so a case can
-  // gain vitals and drugs between two visits. No polling: this is opened, read and closed.
+  // gain vitals and drugs between two visits. While it stays open it reads
+  // the case again only when it changed (use-case-version).
   useFocusEffect(useCallback(() => { void load() }, [load]))
+  useReloadWhenCaseChanges(id, caseData !== null, () => apiJson<CaseData>(`/api/cases/${id}?view=timetable&deleted=1`).then(setCaseData, () => {}))
 
   const kev = caseData?.intraop?.keyEvents
   const intraop = caseData?.intraop

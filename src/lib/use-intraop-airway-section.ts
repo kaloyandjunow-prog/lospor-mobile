@@ -12,6 +12,12 @@ type AirwayDeviceConfirmed = (
 ) => boolean | void
 type AirwayDeviceRemoved = (device: string) => void | Promise<void>
 
+/** The airway section's values, as the screen holds them. */
+export type AirwayValues = Omit<Parameters<typeof buildAirwaySectionPatch>[0], "awDltType" | "awDltSide"> & {
+  awDltType: "Carlens" | "Robertshaw" | null
+  awDltSide: "Left" | "Right" | null
+}
+
 export function useIntraopAirwaySection(
   caseLoaded: boolean,
   patchIntraopSection: PatchIntraopSection,
@@ -93,10 +99,7 @@ export function useIntraopAirwaySection(
   // saveAirwaySection; firing an event from an effect made the two writes race
   // and left the PWA with a local retry / 409 conflict.
   useEffect(() => {
-    if (!caseLoaded) {
-      previousDevicesRef.current = null
-      return
-    }
+    if (!caseLoaded) return
     if (previousDevicesRef.current === null) previousDevicesRef.current = awDevices
   }, [awDevices, caseLoaded])
 
@@ -149,6 +152,31 @@ export function useIntraopAirwaySection(
       void saveAirwayRef.current()
     }, 600)
   }, [caseLoaded, airwayKey])
+
+  /**
+   * Shows the section as the server holds it: on open, and when another device changed it. It becomes what an edit
+   * here is compared against, so it is neither sent back nor charted a second time as a new device.
+   */
+  const adoptAirway = useCallback((values: AirwayValues) => {
+    savedAirwayKeyRef.current = JSON.stringify(buildAirwaySectionPatch(values))
+    previousDevicesRef.current = values.awDevices
+    setAwTools(values.awTools)
+    setAwDevices(values.awDevices)
+    setAwLmaSize(values.awLmaSize)
+    setAwOralTubeSize(values.awOralTubeSize)
+    setAwOralCuffed(values.awOralCuffed)
+    setAwNasalTubeSize(values.awNasalTubeSize)
+    setAwNasalCuffed(values.awNasalCuffed)
+    setAwDltType(values.awDltType)
+    setAwDltSide(values.awDltSide)
+    setAwDltSize(values.awDltSize)
+    setAwEbSize(values.awEbSize)
+    setAwClGrade(values.awClGrade)
+    setAwVentModes(values.awVentModes)
+    setAwNotes(values.awNotes)
+    setAwPresentsIntubated(values.awPresentsIntubated)
+    setAwNotApplicable(values.awNotApplicable)
+  }, [])
 
   // Leaving the screen inside the 600 ms pause used to drop the change.
   useEffect(() => () => {
@@ -215,5 +243,6 @@ export function useIntraopAirwaySection(
     setAwNotApplicable,
     airwaySectionSaving,
     saveAirwaySection,
+    adoptAirway,
   }
 }

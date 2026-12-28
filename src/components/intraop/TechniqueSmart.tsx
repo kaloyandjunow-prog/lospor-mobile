@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { Text, TextInput, TouchableOpacity, View } from "react-native"
 import {
   TECHNIQUE_SIDES, plannedTechniquesLeft, searchTechniques, setTechniqueSide, techniqueHasSide, techniqueSidesFor,
@@ -32,7 +32,7 @@ function findNodePath(value: string, nodes: readonly TechniqueNode[], trail: Tec
  * opening in place under four families. Finding, sides and the usual list are Core's (technique-smart);
  * the saved data is still the list of technique codes, with the side beside it by code.
  */
-export function TechniqueSmart({ techniques, sides, onChange, tree, label, color, planned, recents, saving = false, saveError = false }: {
+export function TechniqueSmart({ techniques, sides, onChange, tree, label, color, planned, recents, saving = false, saveError = false, warningFor }: {
   techniques: readonly string[]
   sides: Record<string, TechniqueSide>
   /** The new list and sides; the caller saves both together and remembers what was used. */
@@ -45,12 +45,16 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
   recents: readonly string[]
   saving?: boolean
   saveError?: boolean
+  /** What is to be read about a chosen technique in this patient: shown beside it, wherever it was chosen. */
+  warningFor?: (code: string) => ReactNode
 }) {
   const shade = useShade()
   const { tc } = usePreferences()
   const [query, setQuery] = useState("")
   const [browsePath, setBrowsePath] = useState<string[]>([])
   const [otherText, setOtherText] = useState("")
+  // Chosen from the search or the usual ones: its warning is read there, the list of what is in use may be off the screen.
+  const [lastAdded, setLastAdded] = useState<string | null>(null)
   // The breadcrumb above the browser already gives the path, so its rows show only the last level. Everywhere else
   // (in use, planned, found, usual) the whole name: "Lumbar" alone is a spinal and an epidural (10.18.0).
   const shortLabel = (code: string) => code.startsWith("OTHER:")
@@ -98,7 +102,8 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
     if (isLeaf) {
       const on = techniques.includes(node.v)
       return (
-        <TouchableOpacity key={`${node.v}-${index}`} testID={`technique-leaf-${node.v}`} accessibilityLabel={label(node.v)} accessibilityState={{ selected: on }} onPress={() => toggle(node.v)}
+        <View key={`${node.v}-${index}`}>
+        <TouchableOpacity testID={`technique-leaf-${node.v}`} accessibilityLabel={label(node.v)} accessibilityState={{ selected: on }} onPress={() => toggle(node.v)}
           style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, borderRadius: 10, borderWidth: 1, paddingHorizontal: 10, marginVertical: 3,
             borderColor: on ? shade("#22c55e") : shade("#2a3140"), backgroundColor: on ? shade("#0f2a1a") : shade("#171c26") }}>
           <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center", borderColor: on ? shade("#22c55e") : shade("#334155"), backgroundColor: on ? shade("#22c55e") : "transparent" }}>
@@ -106,6 +111,8 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
           </View>
           <Text style={{ color: shade("#f8fafc"), fontSize: 14, flex: 1 }}>{shortLabel(node.v)}</Text>
         </TouchableOpacity>
+        {on ? warningFor?.(node.v) : null}
+        </View>
       )
     }
     const count = leavesOf(node).filter(leaf => techniques.includes(leaf.v)).length
@@ -152,6 +159,7 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
                   ))}
                 </View>
               ) : null}
+              {warningFor?.(code)}
             </View>
           )
         })}</View>
@@ -178,7 +186,7 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
       {query.trim() ? (
         <View style={{ marginTop: 6, borderRadius: 12, borderWidth: 1, borderColor: shade("#2a3140"), overflow: "hidden" }}>
           {hits.length === 0 ? <Text style={{ color: shade("#94a3b8"), padding: 12 }}>{tc("tchNoMatch")}</Text> : hits.map(hit => (
-            <TouchableOpacity key={hit.code} testID={`technique-hit-${hit.code}`} onPress={() => { toggle(hit.code); setQuery("") }} style={{ minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, justifyContent: "center", backgroundColor: shade("#171c26") }}>
+            <TouchableOpacity key={hit.code} testID={`technique-hit-${hit.code}`} onPress={() => { toggle(hit.code); setLastAdded(hit.code); setQuery("") }} style={{ minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, justifyContent: "center", backgroundColor: shade("#171c26") }}>
               <Text accessibilityLabel={label(hit.code)} style={{ color: shade("#f8fafc"), fontWeight: "700", fontSize: 14 }}>{nameOf(hit.code)}{techniques.includes(hit.code) ? " ✓" : ""}</Text>
             </TouchableOpacity>
           ))}
@@ -190,7 +198,7 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
             {recents.map((code, index) => {
               const on = techniques.includes(code)
               return (
-                <TouchableOpacity key={`${code}-${index}`} testID={`technique-recent-${code}`} accessibilityState={{ selected: on }} onPress={() => toggle(code)}
+                <TouchableOpacity key={`${code}-${index}`} testID={`technique-recent-${code}`} accessibilityState={{ selected: on }} onPress={() => { toggle(code); setLastAdded(code) }}
                   style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, justifyContent: "center",
                     borderColor: on ? shade("#22c55e") : shade("#2a3140"), backgroundColor: on ? shade("#0f2a1a") : shade("#171c26") }}>
                   <Text style={{ color: on ? shade("#86efac") : shade("#e2e8f0"), fontWeight: "700", fontSize: 13 }}>{pillLabel(code)}</Text>
@@ -200,6 +208,8 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
           </View>
         </>
       ) : null}
+
+      {lastAdded && techniques.includes(lastAdded) ? <View style={{ marginTop: 8 }}>{warningFor?.(lastAdded)}</View> : null}
 
       {browsePath.length > 0 ? (
         <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, marginBottom: 4 }}>

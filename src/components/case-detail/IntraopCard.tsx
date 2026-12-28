@@ -1,6 +1,6 @@
 import React from "react"
 import { projectIntraopEvents } from "@lospor/core/intraop-engine"
-import { formatInfusionTotal } from "@lospor/core/intraop-totals"
+import { deliveredInfusionVolumesByName, formatInfusionTotal, manualFluidTotalsText } from "@lospor/core/intraop-totals"
 import { weightBasisMap } from "@lospor/core/option-library"
 import { calculateMostellerBsa } from "@lospor/core/pediatric-calculators"
 import { useOptionLibrary } from "@/lib/use-option-library"
@@ -89,8 +89,14 @@ export function IntraopCard({ intraop, preop, clinicalMode, tc, t }: { intraop: 
   // restarts are separate runs, and continued items stop at the case end.
   const timedLog = parseLogEvents((intraop.keyEvents?.log ?? []).filter(event => typeof event.ts === "string"))
   const chartStart = intraop.startedAt ?? timedLog.map(event => event.ts).sort()[0]
-  const timetableInfusions = timedLog.length > 0 && chartStart
-    ? projectIntraopEvents(timedLog, { start: chartStart, endedAt: intraop.endedAt ?? null, openThrough: new Date() }).infusions
+  const chart = timedLog.length > 0 && chartStart
+    ? projectIntraopEvents(timedLog, { start: chartStart, endedAt: intraop.endedAt ?? null, openThrough: new Date() })
+    : null
+  const asOf = intraop.endedAt ?? new Date()
+  const infusionMl = deliveredInfusionVolumesByName(chart?.infusions ?? [], asOf, tciPatientFrom(preop ?? {}))
+  const manualFluids = chart ? manualFluidTotalsText(chart, asOf, language, name => displayClinicalCode("option:INTRAOP_FLUID", name, language, { label: name })) : ""
+  const timetableInfusions = chart
+    ? chart.infusions
       .map(infusion => ({
         ...infusion,
         rate: String(infusion.rate),
@@ -198,7 +204,9 @@ export function IntraopCard({ intraop, preop, clinicalMode, tc, t }: { intraop: 
         </View>
       )}
 
+      {intraop.cormackLehane ? <InfoRow label={tc("summaryCL")} value={intraop.cormackLehane} /> : null}
       {ventText ? <InfoRow label={tc("summaryVentilation")} value={ventText} /> : null}
+      {intraop.peepCmH2O != null ? <InfoRow label="PEEP" value={`${intraop.peepCmH2O} cmH₂O`} /> : null}
       {volatileStr ? <InfoRow label={tc("summaryAgent")} value={volatileStr} valueColor={colors.agent} /> : null}
 
       {positions.length > 0 && (
@@ -294,7 +302,7 @@ export function IntraopCard({ intraop, preop, clinicalMode, tc, t }: { intraop: 
             <View key={`it-${i}`} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: withAlpha(colors.border, "66") }}>
               <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{displayClinicalCode("option:INTRAOP_INFUSION", d.name, language, { label: d.name })}</Text>
               <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: "700" }}>
-                {formatInfusionTotal(d)}{d.tci ? ` ${tciTotalNote(d.tci, d.unit, tc)}` : ""}
+                {formatInfusionTotal(d)}{infusionMl.get(d.name) ? ` · ${infusionMl.get(d.name)} mL` : ""}{d.tci ? ` ${tciTotalNote(d.tci, d.unit, tc)}` : ""}
                 {d.weightUsed != null ? <Text style={{ color: colors.warning, fontSize: 12 }}> ≈</Text> : null}
               </Text>
             </View>
@@ -340,11 +348,12 @@ export function IntraopCard({ intraop, preop, clinicalMode, tc, t }: { intraop: 
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {([
-          { labelKey: "summaryCrystalloid" as ClinicalStringKey, value: intraop.crystalloidsMl ?? 0, color: colors.primary },
-          { labelKey: "summaryColloid" as ClinicalStringKey, value: intraop.colloidsMl ?? 0, color: shade("#38bdf8") },
-          { labelKey: "summaryBlood" as ClinicalStringKey, value: intraop.bloodMl ?? 0, color: colors.danger },
-          { labelKey: "summaryInfusions" as ClinicalStringKey, value: intraop.infusionsMl ?? 0, color: shade("#a855f7") },
-          { labelKey: "summaryUrineOut" as ClinicalStringKey, value: intraop.urineMl ?? 0, color: shade("#2dd4bf") },
+          { labelKey: "summaryCrystalloid" as ClinicalStringKey, value: intraop.crystalloidsMl, color: colors.primary },
+          { labelKey: "summaryColloid" as ClinicalStringKey, value: intraop.colloidsMl, color: shade("#38bdf8") },
+          { labelKey: "summaryBlood" as ClinicalStringKey, value: intraop.bloodMl, color: colors.danger },
+          { labelKey: "summaryInfusions" as ClinicalStringKey, value: intraop.infusionsMl, color: shade("#a855f7") },
+          { labelKey: "summaryUrineOut" as ClinicalStringKey, value: intraop.urineMl, color: shade("#2dd4bf") },
+          { labelKey: "fluidBloodLossLabel" as ClinicalStringKey, value: intraop.bloodLossMl, color: colors.danger },
         ]).map(item => (
           <View key={item.labelKey} style={{
             flex: 1, minWidth: 72,
@@ -352,13 +361,14 @@ export function IntraopCard({ intraop, preop, clinicalMode, tc, t }: { intraop: 
             borderWidth: 1, borderColor: withAlpha(item.color, "44"),
             borderRadius: 10, padding: 8, alignItems: "center",
           }}>
-            <Text style={{ color: item.color, fontSize: 16, fontWeight: "800" }}>{item.value}</Text>
+            <Text style={{ color: item.color, fontSize: 16, fontWeight: "800" }}>{item.value ?? "—"}</Text>
             <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
               {tc(item.labelKey)} mL
             </Text>
           </View>
         ))}
       </View>
+      {manualFluids ? <Text testID="summary-manual-fluids" style={{ color: colors.textMuted, fontSize: 12, marginTop: 6 }}>{manualFluids}</Text> : null}
 
       {intraop.complications ? (
         <View style={{ marginTop: 10 }}>

@@ -4,6 +4,7 @@ import { differingFieldKeys } from "@lospor/core/sync"
 import { apiJson } from "@/lib/api"
 import { autosaveManager } from "@/lib/autosave-manager"
 import { onCaseActivityFreshFields } from "@/lib/case-activity-store"
+import { useCaseVersion } from "@/lib/use-case-version"
 
 type Part = "preop" | "postop"
 type Values = Record<string, unknown>
@@ -75,8 +76,8 @@ export function resetFormActivityForTests() {
 }
 
 /**
- * An open preop or postop form takes in what a colleague changed in it (10.15.0). Only with editing cues on: the
- * cues are what notice another person's change, so a hospital with them off is as before.
+ * An open preop or postop form takes in what a colleague changed in it (10.15.0): at once where
+ * editing cues are on, and otherwise at the next look at the case's version (use-case-version, every 15 s).
  *
  * It never writes and never decides between two versions of a field. It waits until everything typed here has
  * been saved and the person is not in the middle of something, then reads the case and fills in the fields that
@@ -86,6 +87,11 @@ export function resetFormActivityForTests() {
 export function useLiveSectionPull(caseId: string | null | undefined, part: Part, form: LiveSectionForm, enabled = true) {
   const formRef = useRef(form)
   useEffect(() => { formRef.current = form })
+  const changedRef = useRef<() => void>(() => {})
+  useCaseVersion(caseId, version => {
+    const revision = version[`${part}Revision`]
+    if (caseId && revision != null && revision !== autosaveManager.getRevision(caseId, part)) changedRef.current()
+  }, enabled)
   useEffect(() => {
     if (!caseId || !enabled) return
     let timer: ReturnType<typeof setTimeout> | null = null
@@ -109,8 +115,10 @@ export function useLiveSectionPull(caseId: string | null | undefined, part: Part
       if (running) again = true
       else if (!timer) void attempt()
     })
+    changedRef.current = () => { if (!running && !timer) void attempt() }
     return () => {
       stopped = true
+      changedRef.current = () => {}
       off()
       if (timer) clearTimeout(timer)
     }
