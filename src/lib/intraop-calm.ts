@@ -107,13 +107,13 @@ export function calmFolds(
 export const CALM_FOLD_HEIGHT = 32
 
 /** The height of every row in list order (a folded stretch: its first row is the fold line, the rest are 0). */
-export function calmRowHeights(chartRows: readonly number[], rowHeight: number, folds: ReadonlyMap<number, number>): number[] {
+export function calmRowHeights(chartRows: readonly number[], heightOf: (col: number) => number, folds: ReadonlyMap<number, number>): number[] {
   const heights: number[] = []
   let foldEnd = -Infinity
   for (const col of chartRows) {
     const end = folds.get(col)
     if (end !== undefined) { heights.push(CALM_FOLD_HEIGHT); foldEnd = end; continue }
-    heights.push(col <= foldEnd ? 0 : rowHeight)
+    heights.push(col <= foldEnd ? 0 : heightOf(col))
   }
   return heights
 }

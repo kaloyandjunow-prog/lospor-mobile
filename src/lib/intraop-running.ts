@@ -1,10 +1,12 @@
 import { intraopRunTotalLabel, type RunTotalContext } from "@lospor/core/intraop-run-totals"
+import { cvpToDisplay, type CvpUnit } from "@lospor/core/monitoring-values"
 import type { TciPatient } from "@lospor/core/tci"
 import type { TimetableData, VitalsEntry } from "@/components/IntraopTimetable"
 import type { LogEvent } from "@/lib/intraop-log-event"
 import {
   buildRowSummary as buildCoreRowSummary,
   runningItemsAt as coreRunningItemsAt,
+  rowVitalLimits,
   runningItemsByColumn,
   vitalAbbreviations,
   vitalSummaryParts,
@@ -159,17 +161,39 @@ export function vitalSummary(vital?: VitalsEntry, language?: string): string {
   return vitalSummaryParts(vital, language).join("  ")
 }
 
+/** One entry of the wide row, in the colour the row's panel gives it. */
+export type RowEntry = { text: string; color: string }
+
 export type RowSummary = {
   criticalParts: string[]
   normalParts: string[]
   drugParts: string[]
   hasCritical: boolean
   hasUnsynced: boolean
+  /** Everything entered in the five minutes, for the row tapped wide (10.20.0): the readings, and each entry on its own line. */
+  full?: { criticalParts: string[]; normalParts: string[]; entries: RowEntry[] }
 }
 
 const SUMMARY_EVENT_TYPES: ReadonlySet<string> = new Set(["drug", "clinical_event", "complication", "defibrillation"])
 /** What a closed row names: drugs and events, and a fluid given as a bolus. */
 const isSummaryEvent = (event: LogEvent) => SUMMARY_EVENT_TYPES.has(event.type) || (event.type === "fluid_start" && event.bolus === true)
+
+/** The readings Core's row leaves out: the arterial line, BIS, train-of-four and CVP. */
+function monitorParts(vital: VitalsEntry | undefined, ageDays: number | null | undefined, cvpUnit: CvpUnit) {
+  const critical: string[] = []
+  const normal: string[] = []
+  if (vital?.ibpSystolic != null) {
+    const low = vital.ibpSystolic < rowVitalLimits(ageDays).systolicBelow
+    ;(low ? critical : normal).push(`IBP ${vital.ibpSystolic}/${vital.ibpDiastolic ?? "?"}`)
+  }
+  if (vital?.bis != null) normal.push(`BIS ${vital.bis}`)
+  if (vital?.tofRatio != null) normal.push(`TOF ${vital.tofRatio}`)
+  if (vital?.cvp != null) normal.push(`CVP ${cvpToDisplay(vital.cvp, cvpUnit)} ${cvpUnit === "cmH2O" ? "cmH₂O" : "mmHg"}`)
+  return { critical, normal }
+}
+
+/** What the wide row lists under its readings: everything but the readings themselves and an answer to a question. */
+const isListedEvent = (event: LogEvent) => event.type !== "vital" && event.type !== "prompt_answer"
 
 export function buildRowSummary(
   vital: VitalsEntry | undefined,
@@ -177,12 +201,15 @@ export function buildRowSummary(
   labelOf: (event: LogEvent) => string,
   language?: string,
   /** The patient's age, for what is red; and the word shown before a reading that was copied, not measured (10.18.0). */
-  { ageDays, copiedTag }: { ageDays?: number | null; copiedTag?: string } = {},
+  { ageDays, copiedTag, cvpUnit = "mmHg", entryOf = labelOf, colorOf = event => event.color ?? "#6366f1" }: { ageDays?: number | null; copiedTag?: string; cvpUnit?: CvpUnit; entryOf?: (event: LogEvent) => string; colorOf?: (event: LogEvent) => string } = {},
 ): RowSummary {
   const summary = buildCoreRowSummary(vital, rowEvents, labelOf, language, ageDays)
   const bpPrefix = `${vitalAbbreviations(language).bp} `
   const copied = copiedTag && vital?.autoFilled ? [copiedTag] : []
   const normal = summary.normalParts.map(part => part.startsWith(bpPrefix) ? part.slice(bpPrefix.length) : part)
+  const more = monitorParts(vital, ageDays, cvpUnit)
+  const allCritical = [...summary.criticalParts, ...more.critical]
+  const allNormal = [...normal, ...more.normal]
   return {
     // The tag leads the first line of the reading, whichever that is.
     criticalParts: summary.criticalParts.length > 0 ? [...copied, ...summary.criticalParts] : [],
@@ -192,5 +219,10 @@ export function buildRowSummary(
     drugParts: rowEvents.filter(isSummaryEvent).slice(0, 6).map(labelOf),
     hasCritical: summary.hasCritical,
     hasUnsynced: summary.hasUnsynced,
+    full: {
+      criticalParts: allCritical.length > 0 ? [...copied, ...allCritical] : [],
+      normalParts: allCritical.length === 0 && allNormal.length > 0 ? [...copied, ...allNormal] : allNormal,
+      entries: rowEvents.filter(isListedEvent).map(event => ({ text: entryOf(event), color: colorOf(event) })).filter(entry => entry.text),
+    },
   }
 }

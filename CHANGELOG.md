@@ -1,5 +1,25 @@
 # Changelog - LOSPOR Mobile
 
+## [10.20.0] - 2026-12-28
+
+Released with Core 10.20.0, API 10.20.0 and Web 10.20.0.
+
+### Added
+
+- **A row of the timetable opens wide and names everything entered in its five minutes.** One tap opens it, with the strips at
+  the side; a second tap opens its menu. Scrolling folds it back slowly, and a tap on another row only folds it.
+
+### Fixed
+
+- **The orange line of the current time crosses the whole timetable again.** Since 10.19.2 it was a short mark beside the hour. It
+  runs behind the readings and stops at their words.
+- **A child without an approved profile for an infusion no longer gets an adult's quick rates**, when it is started or its rate is
+  changed. The rate is typed by hand.
+- **The table of vital signs colours values by the patient's age.** A normal infant pressure or heart rate was marked as an
+  adult's abnormal one.
+- The TOF ratio in the table reads 0.4, as everywhere else.
+- The event log gives the CVP in the unit chosen in the settings.
+
 ## [10.19.2] - 2026-12-28
 
 Released with Core 10.19.2, API 10.19.2 and Web 10.19.2.

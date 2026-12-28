@@ -1,4 +1,6 @@
+import { rowVitalLimits } from "@lospor/core/intraop-summary"
 import type { VitalsEntry } from "@lospor/core/intraop-types"
+import { fixedHypotension } from "@lospor/core/vital-questions"
 
 /**
  * The vitals grid of the sideways view (10.17.0): one row per sign, one cell per five minutes, coloured by how the
@@ -72,15 +74,17 @@ export function valueOf(sign: VitalsGridSign, vital: VitalsEntry | undefined): n
 }
 
 /**
- * How a reading stands. Red follows the row's own critical marks (Core: systolic under 90, pulse under 50 or over
- * 130, SpO₂ under 95, temperature under 35) and a mean under 65; EtCO₂ outside 25–60 is the vitals sheet's
- * warning. Nothing else is judged here: BIS, TOF and CVP are shown as read.
+ * How a reading stands. Red follows the row's own critical marks (Core, by the patient's age: in an adult systolic
+ * under 90, pulse under 50 or over 130; SpO₂ under 95 and temperature under 35 at any age). A mean under 65 is red
+ * in an adult only: a child's pressure is judged by the systolic, and a healthy infant's mean is lower. EtCO₂
+ * outside 25–60 is the vitals sheet's warning. Nothing else is judged here: BIS, TOF and CVP are shown as read.
  */
-export function vitalsGridTone(sign: VitalsGridSign, value: number): VitalsGridTone {
+export function vitalsGridTone(sign: VitalsGridSign, value: number, ageDays?: number | null): VitalsGridTone {
+  const limits = rowVitalLimits(ageDays)
   switch (sign) {
-    case "systolic": case "ibpSystolic": return value < 90 ? "critical" : "ok"
-    case "map": case "ibpMap": return value < 65 ? "critical" : "ok"
-    case "heartRate": return value < 50 ? "low" : value > 130 ? "high" : "ok"
+    case "systolic": case "ibpSystolic": return value < limits.systolicBelow ? "critical" : "ok"
+    case "map": case "ibpMap": return fixedHypotension(ageDays)?.sign !== "sbp" && value < 65 ? "critical" : "ok"
+    case "heartRate": return value < limits.heartRateBelow ? "low" : value > limits.heartRateAbove ? "high" : "ok"
     case "spO2": return value < 95 ? "critical" : "ok"
     case "temp": return value < 35 ? "low" : "ok"
     case "etco2": return value < 25 ? "low" : value > 60 ? "high" : "ok"
@@ -125,7 +129,7 @@ export function vitalsGridText(
     case "temp": return units.temp(value).toFixed(1)
     case "etco2": { const shown = units.etco2(value); return Number.isInteger(shown) ? String(shown) : shown.toFixed(1) }
     case "cvp": { const shown = units.cvp(value); return Number.isInteger(shown) ? String(shown) : shown.toFixed(1) }
-    case "tofRatio": return value.toFixed(2).replace(/^0(?=\.)/, "")
+    case "tofRatio": return String(Math.round(value * 100) / 100)
     default: return String(Math.round(value))
   }
 }

@@ -13,6 +13,8 @@ export function calmLaneWidth(count: number): { width: number } {
 }
 
 const LANE_GAP = 1
+/** The width the strips take from the words of a row. */
+export const calmStripsWidth = (count: number) => count * calmLaneWidth(count).width + Math.max(0, count - 1) * LANE_GAP
 const NAME_ROW = 22
 /** A strip's width at rest, when the strips sit packed against each other. */
 export const CALM_PACKED_W = 4
@@ -92,8 +94,7 @@ export const CalmLaneNames = memo(CalmLaneNamesComponent)
  */
 function CalmStripsComponent({ lanes, running }: { lanes: CalmLane[]; running: RunningItem[] }) {
   const spread = useContext(CalmSpread)
-  const { width } = calmLaneWidth(lanes.length)
-  const room = lanes.length * width + Math.max(0, lanes.length - 1) * LANE_GAP
+  const room = calmStripsWidth(lanes.length)
   return (
     <View pointerEvents="none" style={{ width: room, alignSelf: "stretch" }}>
       {lanes.map((lane, index) => {

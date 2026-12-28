@@ -77,7 +77,7 @@ describe("calmFolds", () => {
     expect([...calmFolds(rows, col => empty.has(col), -1, new Set([1]))]).toEqual([[8, 11]])
   })
   it("lays a fold out as one short line and keeps every index for scrolling", () => {
-    const heights = calmRowHeights(rows.slice(0, 5), 60, new Map([[1, 3]]))
+    const heights = calmRowHeights(rows.slice(0, 5), () => 60, new Map([[1, 3]]))
     expect(heights).toEqual([60, CALM_FOLD_HEIGHT, 0, 0, 60])
     expect(calmRowOffsets(heights)).toEqual([0, 60, 60 + CALM_FOLD_HEIGHT, 60 + CALM_FOLD_HEIGHT, 60 + CALM_FOLD_HEIGHT])
   })

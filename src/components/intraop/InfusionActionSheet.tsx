@@ -80,10 +80,13 @@ export function InfusionActionSheet({
   const range: Range = prof
     ? { min: prof.min, max: prof.max, step: prof.step }
     : (target ? ranges[target.name] : undefined) ?? { min: 0, max: 100, step: 1 }
-  const quickValues = prof?.quickValues ?? (target ? ratePresets[target.name]?.map(Number) : undefined)
   const laStrengths = prof?.concentrationOptions ?? (target ? laConcentrations[target.name] : undefined)
   const concentration = newConcentration ?? target?.concentration
   const ruleUnit = volumeRule?.unit ?? (target ? ruleUnits[target.name] : undefined) ?? target?.unit ?? ""
+  // A child gets the quick rates of the child's own rule, or none: the library's are an adult's.
+  const quickValues = pediatricMode
+    ? pediatricSurface?.unit === ruleUnit ? pediatricSurface.quickValues : undefined
+    : prof?.quickValues ?? (target ? ratePresets[target.name]?.map(Number) : undefined)
   // A new syringe may come with the change: the running one, the presets, or Other.
   const [custom, setCustom] = useState<string | undefined>(undefined)
   const strength = syringeStrengthProps({ name: target?.name, route: target?.route, doseUnit: ruleUnit, localAnaesthetic: laStrengths,

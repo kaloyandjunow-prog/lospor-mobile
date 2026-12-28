@@ -17,7 +17,8 @@ import {
 import type { LogEvent } from "@/lib/intraop-log-event"
 import { preopAgeDays } from "@lospor/core/vital-questions"
 import { buildRowSummary } from "@/lib/intraop-running"
-import { rowEventText } from "@/lib/intraop-event-label"
+import { rowEntryColor } from "./TimetableRowEntries"
+import { fullRowText, rowEventText } from "@/lib/intraop-event-label"
 import { usePreferences } from "@/lib/preferences-context"
 import { useStableRenderModel } from "@/lib/use-stable-render-model"
 
@@ -32,13 +33,16 @@ export function IntraopRenderSurface(props: IntraopRenderSurfaceProps) {
   const { screenWidth, tabSwipeResponder, tabMotion, eventLabel } = props
   useFluidsTabTick(props.tab === "fluids" && !props.caseEnded)
   // Vital abbreviations in the reader’s language (АН / СЧ in Bulgarian).
-  const { language, tc } = usePreferences()
+  const { language, tc, cvpUnit } = usePreferences()
   // What is red depends on the age: 80/45 and 140/min are normal in an infant.
   const ageDays = preopAgeDays(props.preop ? { ageValue: props.preop.ageValue, ageUnit: props.preop.ageUnit, ageYears: props.preop.age, ageApproxDays: props.preop.ageApproxDays } : null)
   const logEventText = useCallback((event: LogEvent) => rowEventText(event, eventLabel(event).text, tc("fluidBolusMode")), [eventLabel, tc])
   const logBuildSummary = useCallback(
-    (vital: VitalsEntry | undefined, rowEvents: LogEvent[]) => buildRowSummary(vital, rowEvents, logEventText, language, { ageDays, copiedTag: tc("autoFilledTag") }),
-    [ageDays, language, logEventText, tc],
+    (vital: VitalsEntry | undefined, rowEvents: LogEvent[]) => buildRowSummary(vital, rowEvents, logEventText, language, {
+      ageDays, copiedTag: tc("autoFilledTag"), cvpUnit, colorOf: rowEntryColor,
+      entryOf: event => fullRowText(event, logEventText(event), { started: tc("rowStartedTag"), planned: tc("ubItemPlanned") }),
+    }),
+    [ageDays, cvpUnit, language, logEventText, tc],
   )
   // Timed so a slow switch can be attributed to a specific step rather than to
   // "the render". `Profiler` supplies React's own measure of each subtree.
