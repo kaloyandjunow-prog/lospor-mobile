@@ -1,3 +1,4 @@
+import * as SecureStore from "expo-secure-store"
 import React, { useState } from "react"
 import { act } from "react-test-renderer"
 import { describe, expect, it, vi } from "vitest"
@@ -12,11 +13,16 @@ import { chartedDoseRange } from "@/lib/charted-dose-range"
 import { quickPick } from "@/lib/intraop-quick-pick"
 import type { LogEvent } from "@/lib/intraop-log-event"
 import { PreferencesProvider } from "@/lib/preferences-context"
+import { PRE_AUTH_LANGUAGE_KEY } from "@/lib/preferences-storage"
 import type { DrugEntryDraft } from "@/lib/use-drug-entry"
 import { pressByText, render } from "@/test/render"
 import { DoseSelector } from "./DoseSelector"
 import { DrugSheet } from "./DrugSheet"
 import { EditEventSheet } from "./EditEventSheet"
+
+// The provider replaces its first language with the stored one, or the appliance's Bulgarian, as soon as that is read; on a
+// busy machine that came before the English texts were checked. English is the stored one here.
+vi.mocked(SecureStore.getItemAsync).mockImplementation(async key => key === PRE_AUTH_LANGUAGE_KEY ? "en" : null)
 
 const wrap = (element: React.ReactElement) => render(
   <AuthProvider><PreferencesProvider initialLanguage="en">{element}</PreferencesProvider></AuthProvider>,
