@@ -17,6 +17,7 @@ import {
 import type { LogEvent } from "@/lib/intraop-log-event"
 import { preopAgeDays } from "@lospor/core/vital-questions"
 import { buildRowSummary } from "@/lib/intraop-running"
+import { rowEventText } from "@/lib/intraop-event-label"
 import { usePreferences } from "@/lib/preferences-context"
 import { useStableRenderModel } from "@/lib/use-stable-render-model"
 
@@ -34,7 +35,7 @@ export function IntraopRenderSurface(props: IntraopRenderSurfaceProps) {
   const { language, tc } = usePreferences()
   // What is red depends on the age: 80/45 and 140/min are normal in an infant.
   const ageDays = preopAgeDays(props.preop ? { ageValue: props.preop.ageValue, ageUnit: props.preop.ageUnit, ageYears: props.preop.age, ageApproxDays: props.preop.ageApproxDays } : null)
-  const logEventText = useCallback((event: LogEvent) => eventLabel(event).text, [eventLabel])
+  const logEventText = useCallback((event: LogEvent) => rowEventText(event, eventLabel(event).text, tc("fluidBolusMode")), [eventLabel, tc])
   const logBuildSummary = useCallback(
     (vital: VitalsEntry | undefined, rowEvents: LogEvent[]) => buildRowSummary(vital, rowEvents, logEventText, language, { ageDays, copiedTag: tc("autoFilledTag") }),
     [ageDays, language, logEventText, tc],

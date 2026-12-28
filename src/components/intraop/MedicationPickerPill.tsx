@@ -34,7 +34,7 @@ export function MedicationPickerPill({
         borderColor: selected ? color : color + "66",
       }}
     >
-      <Text style={{ color: selected ? shade("#fff") : color, fontWeight: "800", fontSize: 13 }} numberOfLines={1}>
+      <Text style={{ color: selected ? shade("#fff") : color, fontWeight: "800", fontSize: 13 }} numberOfLines={2}>
         {label}
       </Text>
       {sublabel ? (

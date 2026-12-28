@@ -33,6 +33,11 @@ export function buildEventLabel(
   }
 }
 
+/** An entry in its five-minute row: a fluid given as a bolus says so, or it reads like a bag of the same fluid. */
+export function rowEventText(event: Pick<LogEvent, "type" | "bolus">, text: string, bolusWord: string): string {
+  return event.type === "fluid_start" && event.bolus ? `${bolusWord} ${text}` : text
+}
+
 /**
  * A clinical event in the clinician's language (9.14.2).
  *

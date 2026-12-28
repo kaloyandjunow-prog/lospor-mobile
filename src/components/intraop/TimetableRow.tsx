@@ -5,7 +5,7 @@ import { LabDrawDetail } from "@/components/intraop/LabDrawCell"
 import type { IntraopLabDraw } from "@lospor/core/labs"
 import { View, Text, TouchableOpacity } from "react-native"
 import { useShade } from "@/theme/colors"
-import { RowStopped, RunningStrips } from "./TimetableRowParts"
+import { RowStopped, RunningStrips, StoppedMark } from "./TimetableRowParts"
 import { TimetableRowCollapsed } from "./TimetableRowCollapsed"
 import { timeAtCol, formatDateHHMM } from "@/lib/intraop-projection"
 import type { LogEvent, ActiveInfusion, ActiveFluid, ActiveGasSettings } from "@/lib/intraop-log-event"
@@ -193,7 +193,7 @@ function TimetableRowComponent({
                       else if (runningAgent) onStopAgent(runningAgent.name, col)
                     }}
                     style={{
-                      flexDirection: "row", alignItems: "center", minHeight: 48,
+                      flexDirection: "row", alignItems: "center", minHeight: 48, opacity: item.stopped ? 0.55 : 1,
                       backgroundColor: item.color + (dashed ? "08" : "14"),
                       borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10,
                       borderWidth: 1, borderColor: item.color + "44", borderStyle: dashed ? "dashed" : "solid",
@@ -209,6 +209,7 @@ function TimetableRowComponent({
                       {item.total ? <Text testID={`running-total-${item.id}`} style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] }}>Σ {item.total}</Text> : null}
                     </View>
                     {/* A stop entered ahead reached this row unconfirmed: answered in the bar under the tabs (10.8.0). */}
+                    <StoppedMark item={item} />
                     {item.stopUnconfirmed ? <Text style={{ color: shade("#fbbf24"), fontSize: 16, fontWeight: "900", marginRight: 8 }}>?</Text> : null}
                     {canOpen ? <Text style={{ color: shade("#64748b"), fontSize: 18 }}>⋯</Text> : null}
                   </TouchableOpacity>

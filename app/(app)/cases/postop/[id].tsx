@@ -55,10 +55,11 @@ import { OverflowCueScrollView } from "@/components/intraop/OverflowCueScrollVie
 import { PostopSectionPill } from "@/components/postop/PostopSectionPill"
 import { CaseActivityScope } from "@/lib/case-activity-context"
 import { usePostopActivityCues } from "@/lib/use-postop-activity-cues"
+import { useCaseVersion } from "@/lib/use-case-version"
+import { PostopSaveStatus, type AutosaveState } from "@/components/postop/PostopSaveStatus"
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
 
-type AutosaveState = "idle" | "saving" | "saved" | "queued" | "blocked" | "error"
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
@@ -349,8 +350,12 @@ export default function PostopFormScreen() {
       .finally(() => setLoading(false))
   }, [continuedItems, id, markSaveResult, payloadFrom, reset, t, tc, valuesFromPostop])
 
-  usePostopProcedurePrefill({ loading, plannedProcedures, getValues, setValue })
+  // Closed, here or on another device: the fields are only read, and nothing is sent.
+  const closed = caseStatus === "COMPLETE"
+  useCaseVersion(id, version => { if (version.status) setCaseStatus(version.status) }, !loading)
+  usePostopProcedurePrefill({ loading: loading || closed, plannedProcedures, getValues, setValue })
   const autosave = useCallback(async () => {
+    if (closed) return
     const parsed = postopFormSchema.safeParse(getValues())
     if (!parsed.success) {
       setAutosaveErrMsg(tc("postopValueOutOfRange"))
@@ -366,8 +371,8 @@ export default function PostopFormScreen() {
       setAutosaveErrMsg(tc("autosaveError"))
       setAutosaveState("error")
     }
-  }, [getValues, payloadFrom, persistPostop, tc])
-  usePostopAutosaveTimer({ timerRef: autosaveTimerRef, autosave, loading, values: formValues })
+  }, [closed, getValues, payloadFrom, persistPostop, tc])
+  usePostopAutosaveTimer({ timerRef: autosaveTimerRef, autosave, loading: loading || closed, values: formValues })
 
   useLiveRefresh(async () => {
     await autosaveManager.flushCase(id)
@@ -505,24 +510,14 @@ export default function PostopFormScreen() {
             ponv={ponv}
             compact={paged}
           />
-          <Text style={{ color: autosaveState === "error" || autosaveState === "blocked" ? colors.danger : autosaveState === "queued" ? colors.warning : colors.textMuted, fontSize: 12, fontWeight: "800", marginTop: 2, marginBottom: 4, textAlign: "right" }}>
-            {autosaveState === "saving"
-              ? tc("autosaveSaving")
-              : autosaveState === "queued"
-              ? tc("autosaveQueued")
-              : autosaveState === "blocked"
-              ? (autosaveErrMsg ?? tc("draftBlocked"))
-              : autosaveState === "error"
-              ? (autosaveErrMsg ?? tc("autosaveError"))
-              : lastSavedAt
-              ? `${t("savedAt")} ${lastSavedAt}`
-              : tc("autosaveReady")}
-          </Text>
+          <PostopSaveStatus closed={closed} state={autosaveState} message={autosaveErrMsg} savedAt={lastSavedAt} />
 
           <Animated.View style={pager.style} onLayout={event => { blockY.current = event.nativeEvent.layout.y }}>
+          <View testID="postop-fields" pointerEvents={closed ? "none" : "auto"} style={{ opacity: closed ? 0.6 : 1 }}>
           {(pager.shown("vitals") || pager.shown("score")) && <PostopVitalsAndScore showVitals={pager.shown("vitals")} showScore={pager.shown("score")} control={control} pediatricMode={pediatricMode} screenWidth={screenWidth} unitPrefs={unitPrefs} tc={tc} recoveryBpSystolicRange={recoveryBpSystolicRange} recoveryBpDiastolicRange={recoveryBpDiastolicRange} recoveryHeartRateRange={recoveryHeartRateRange} recoverySpo2Range={recoverySpo2Range} recoveryTemperatureRange={recoveryTemperatureRange} aldreteCriteria={ALDRETE_CRITERIA} stewardCriteria={STEWARD_CRITERIA} suggestions={suggestions} markY={markY} />}
 
           <PostopPainDisposition wardWarning={disposition === "WARD" && aldreteStatus !== "ready" ? aldreteTotal == null ? tc("postopWardNoScore") : tc("postopWardNotReady").replace("{score}", `${pediatricMode ? "Steward" : "Aldrete"} ${aldreteTotal}`) : undefined} control={control} setValue={setValue} tc={tc} handoverNotesPlaceholder={t("handoverNotesPlaceholder")} items={items} painLanguage={painLanguage} painScales={painScales} legacyPain={legacyPain} flacc={flacc} nips={nips} paed={paed} showPainSection={pager.shown("pain")} showDischargeSection={pager.shown("discharge")} showPain={showPain} showDelirium={showDelirium} showPonv={showPonv} ponv={ponv} disposition={disposition} procedureUndetermined={procedureUndetermined} showHandover={showHandover} blockedDispositionMessage={blockedIssue?.field === "dispositionNotes" && blockedIssue ? blockedMessage(blockedIssue) : undefined} markY={markY} />
+          </View>
 
           {nextSection ? (
             <TouchableOpacity
@@ -546,7 +541,7 @@ export default function PostopFormScreen() {
                 borderColor: withAlpha(colors.success, "99"),
                 boxShadow: "0 12px 26px rgba(0, 0, 0, 0.32)",
               }}
-              onPress={() => { void handleSubmit(onSubmit, () => notify(tc("errorLabel"), tc("postopValueOutOfRange")))() }}
+              onPress={() => { if (closed) { router.replace(`/(app)/cases/${id}`); return } void handleSubmit(onSubmit, () => notify(tc("errorLabel"), tc("postopValueOutOfRange")))() }}
               disabled={isWatching || saving}
             >
               {saving ? (

@@ -53,7 +53,7 @@ export function FluidTotalsEditor({ rows, onSet, onDraft }: {
               )}
               {onSet && !editing ? (
                 <TouchableOpacity testID={`fluid-total-edit-${row.key}`} accessibilityRole="button" accessibilityLabel={`${name}. ${tc("fluidEditLabel")}`}
-                  onPress={() => setDraft({ key: row.key, volumeMl: row.countedMl })} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 6 }}>
+                  onPress={() => setDraft({ key: row.key, volumeMl: row.countedMl })} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12 }}>
                   <Text style={{ color: shade("#60a5fa"), fontSize: 13, fontWeight: "700" }}>{tc("fluidEditLabel")}</Text>
                 </TouchableOpacity>
               ) : null}

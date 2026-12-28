@@ -166,17 +166,20 @@ export function IntraopTimetableTab({
       vital: VitalsEntry | undefined
       rowEvents: LogEvent[]
       running: RunningItem[]
+      /** A fluid given as a bolus: an entry of the row, drawn as a bar only in the sideways view. */
+      boluses: RunningItem[]
       summary: RowSummary
     }>()
     for (const col of chartRows) {
       const rowEvents = (eventRows[col] ?? []).slice().sort((a,b) =>
         new Date(a.ts).getTime() - new Date(b.ts).getTime())
       const vital = timetable.vitals[col]
-      const running = runningByCol.get(col) ?? []
+      const items = runningByCol.get(col) ?? []
       data.set(col, {
         vital,
         rowEvents,
-        running,
+        running: items.filter(item => !item.bolus),
+        boluses: items.filter(item => item.bolus),
         summary: buildSummary(vital, rowEvents),
       })
     }
@@ -214,7 +217,7 @@ export function IntraopTimetableTab({
   useBackLayer(!calm && expandedRow !== null, collapseExpandedRow)
   const runningByCol = useMemo(() => {
     const byCol = new Map<number, RunningItem[]>()
-    if (calm) for (const [col, data] of rowDataByCol) byCol.set(col, data.running)
+    if (calm) for (const [col, data] of rowDataByCol) byCol.set(col, data.boluses.length > 0 ? [...data.running, ...data.boluses] : data.running)
     return byCol
   }, [calm, rowDataByCol])
   const lanes = useMemo(() => calm ? calmLanes(chartRows, runningByCol) : [], [calm, chartRows, runningByCol])

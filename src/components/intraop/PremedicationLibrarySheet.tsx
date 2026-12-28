@@ -1,4 +1,5 @@
 import { doseEntryNotice } from "@lospor/core/dose-entry"
+import { premedicationHintText } from "@lospor/core/pediatric-premedication"
 import { Text, TouchableOpacity, View } from "react-native"
 import type { PremDrug } from "@/lib/intraop-types"
 import type { PediatricPremedDrug } from "@/lib/pediatric-premedication-library"
@@ -137,7 +138,7 @@ export function PremedicationLibrarySheet({
           <View>
             <DoseSelector
               color={shade("#3b82f6")}
-              hint={prospectiveGuidanceEnabled ? drug.hint : undefined}
+              hint={prospectiveGuidanceEnabled && drug.hint ? premedicationHintText(drug.hint, language) : undefined}
               value={dose}
               onValueChange={onDoseChange}
               freeTyping notice={doseNotice}

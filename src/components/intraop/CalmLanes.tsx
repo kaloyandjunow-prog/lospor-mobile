@@ -16,24 +16,27 @@ const LANE_GAP = 1
 const NAME_ROW = 22
 /** A strip's width at rest, when the strips sit packed against each other. */
 export const CALM_PACKED_W = 4
+/** Between packed strips, so two bags of one colour do not read as one thicker strip. */
+const PACKED_GAP = 2
+const PACKED_STEP = CALM_PACKED_W + PACKED_GAP
 
 /**
- * How far the strips are spread (10.13.0): 0 at rest, packed thin against each other at the right edge like one
- * band; 1 while the table moves, each in its own lane at full width with its name shown. One value for every row
+ * How far the strips are spread (10.13.0): 0 at rest, packed thin at the right edge with a hair's
+ * gap between them; 1 while the table moves, each in its own lane at full width with its name shown. One value for every row
  * and for the names, so they move together. Absent (a test host, a screen without it): always spread.
  */
 export const CalmSpread = createContext<Animated.Value | null>(null)
 
 /** Lane `index` of `count`: its right edge and width, packed and spread. */
-function lanePlace(index: number, count: number) {
+export function lanePlace(index: number, count: number) {
   const { width } = calmLaneWidth(count)
   const bar = Math.max(4, width - 7)
   const fromRight = count - 1 - index
   return {
     bar,
-    packedRight: fromRight * CALM_PACKED_W,
+    packedRight: fromRight * PACKED_STEP,
     spreadRight: fromRight * (width + LANE_GAP) + (width - bar) / 2,
-    packedCentre: fromRight * CALM_PACKED_W + CALM_PACKED_W / 2,
+    packedCentre: fromRight * PACKED_STEP + CALM_PACKED_W / 2,
     spreadCentre: fromRight * (width + LANE_GAP) + width / 2,
   }
 }
@@ -68,7 +71,7 @@ function CalmLaneNamesComponent({ lanes, open }: { lanes: CalmLane[]; open: Anim
               paddingLeft: between(open, pad, 8), paddingRight: pad,
               borderRadius: 9, backgroundColor: shade("#0b1119ee"), borderWidth: 1, borderColor: lane.color,
             }}>
-              <Animated.View style={{ overflow: "hidden", maxWidth: between(open, 0, 200), marginRight: between(open, 0, 6) }}>
+              <Animated.View style={{ overflow: "hidden", maxWidth: between(open, 0, 290), marginRight: between(open, 0, 6) }}>
                 <Text numberOfLines={1} style={{ color: shade("#e2e8f0"), fontSize: 12, fontWeight: "700" }}>{lane.name}</Text>
               </Animated.View>
               <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: lane.color }} />
@@ -98,7 +101,7 @@ function CalmStripsComponent({ lanes, running }: { lanes: CalmLane[]; running: R
         if (!item) return null
         const place = lanePlace(index, lanes.length)
         const dashed = !!(item.planned || item.plannedStop || item.towardsPlannedStop)
-        const faint = !dashed && !!item.projected
+        const faint = !dashed && !!(item.projected || item.stopped)
         return (
           <Animated.View key={lane.id} testID={`row-strip-${item.id}`} style={{
             position: "absolute", top: 0, bottom: 0, alignItems: "center", justifyContent: "center",

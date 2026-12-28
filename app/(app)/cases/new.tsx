@@ -1,14 +1,15 @@
 import { mallampatiRequired } from "@lospor/core/clinical-validation"
 import { NilByMouthSection } from "@/components/preop/NilByMouthSection"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Animated, Easing, KeyboardAvoidingView, PanResponder, Platform, Text, TouchableOpacity, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native"
+import { Animated, Easing, KeyboardAvoidingView, PanResponder, Platform, Text, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native"
 import { hapticTick } from "@/lib/haptic"
 import { Stack, useRouter, useLocalSearchParams } from "expo-router"
-import Ionicons from "@expo/vector-icons/Ionicons"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { ApiError, apiFetch } from "@/lib/api"
 import { autosaveManager, isServerRefusal } from "@/lib/autosave-manager"
+import { useCaseVersion } from "@/lib/use-case-version"
+import { ClosedCaseNotice } from "@/components/ClosedCaseNotice"
 import { usePreopProfile } from "@/lib/use-preop-profile"
 import { PREOP_MH_SUSCEPTIBILITY_GROUP, type PreopFormSection } from "@lospor/core/preop-assessment"
 import { fetchMissingRequiredPreop, missingRequiredPreopMessage } from "@/lib/preop-required"
@@ -201,6 +202,9 @@ export default function NewCaseScreen() {
   const [persistedPediatricRecord, setPersistedPediatricRecord] = useState(false)
   const [preopFinalizedAt, setPreopFinalizedAt] = useState<string | null>(null)
   const [preopCaseStatus,  setPreopCaseStatus]  = useState<string | null>(null)
+  // Closed, here or on another device: the fields are only read, and nothing is sent.
+  const closed = preopCaseStatus === "COMPLETE"
+  useCaseVersion(continueId, version => { if (version.status) setPreopCaseStatus(version.status) }, preopCaseStatus !== null)
 
   const vitalsRule = usePreopVitalsResolver()
   const { control, handleSubmit, setValue, getValues, reset, formState: { errors } } = useForm<FormInput, unknown, FormData>({
@@ -425,6 +429,7 @@ export default function NewCaseScreen() {
   // server-first, local fallback
   useEffect(() => {
     if (submittingRef.current) return
+    if (closed) { if (autosaveDraftRef.current) clearTimeout(autosaveDraftRef.current); return } // a closed case takes no change
     // Never autosave a reopened case before its server copy is in the form (blanks would overwrite it).
     if (continueId && !caseLoadedRef.current) return
     // "saving" is set in `runAutosave`, when a save begins: setting it here
@@ -516,7 +521,7 @@ export default function NewCaseScreen() {
     flushAutosaveRef.current = runAutosave
     autosaveDraftRef.current = setTimeout(runAutosave, autosaveDelayMs(discreteTap))
 
-  }, [_allFormValues, blockedMessage, clearLocalDraft, continueId, getValues, persistLocalDraft, rejectedFieldsMessage, tc, tryCreateServerCase])
+  }, [_allFormValues, blockedMessage, clearLocalDraft, closed, continueId, getValues, persistLocalDraft, rejectedFieldsMessage, tc, tryCreateServerCase])
 
   useEffect(() => {
     activeSectionRef.current = activeSection
@@ -879,7 +884,7 @@ export default function NewCaseScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         {preopMode === "overview" ? <PreopOverview tc={tc} shade={shade} items={computeSectionItems()} finalizedAt={preopFinalizedAt} caseStatus={preopCaseStatus} continueId={continueId ?? undefined} saving={saving || formLocked} onJump={jumpTo} onContinue={handleSubmit(onSubmit, onInvalid)} /> : <View style={{ flex: 1 }} {...(preopLayout === "sections" ? sectionSwipeResponder.panHandlers : {})}>
-        <PreopSectionRail labels={SECTION_LABELS} activeSection={activeSection} sectionRailRef={sectionRailRef} headerAnim={headerAnim} primaryHeaderHeight={primaryHeaderHeight} insetTop={insets.top} headerHidden={appHeaderHidden} title={tc("preopTitle")} homeLabel={t("dashboard")} onHome={() => router.replace("/(app)")} onJump={jumpTo} onPillLayout={(section, event) => { pillLayouts.current[section] = { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width } }} />
+        <PreopSectionRail onOverview={() => { preopModeRef.current = "overview"; setPreopMode("overview") }} overviewLabel={tc("preopOverviewButton")} labels={SECTION_LABELS} activeSection={activeSection} sectionRailRef={sectionRailRef} headerAnim={headerAnim} primaryHeaderHeight={primaryHeaderHeight} insetTop={insets.top} headerHidden={appHeaderHidden} title={tc("preopTitle")} homeLabel={t("dashboard")} onHome={() => router.replace("/(app)")} onJump={jumpTo} onPillLayout={(section, event) => { pillLayouts.current[section] = { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width } }} />
 
         <Animated.ScrollView
           ref={scrollRef}
@@ -893,10 +898,11 @@ export default function NewCaseScreen() {
           scrollEventThrottle={16}
           {...(preopLayout === "sections" ? sectionPan.panHandlers : {})}
         >
-          <Animated.View pointerEvents={formLocked ? "none" : "auto"} testID={formLocked ? "preop-form-loading" : undefined} style={preopLayout === "sections" ? { opacity: sectionFade, transform: [{ translateX: slideAnim }, { scale: gestureScale }] } : undefined}>
+          <Animated.View pointerEvents={formLocked || closed ? "none" : "auto"} testID={formLocked ? "preop-form-loading" : undefined} style={preopLayout === "sections" ? { opacity: sectionFade, transform: [{ translateX: slideAnim }, { scale: gestureScale }] } : undefined}>
           <PreopCaseNotices caseId={continueId ?? caseId} locked={formLocked} loadingLabel={tc("loadingCase")} failed={loadFailed} failedLabel={tc("caseLoadFailed")} retryLabel={tc("retryLabel")} onRetry={retry} />
-          <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
-            {draftState !== "idle" && (
+          <View style={{ paddingHorizontal: 20, paddingTop: 16, opacity: closed ? 0.6 : 1 }}>
+            {closed ? <ClosedCaseNotice /> : null}
+            {!closed && draftState !== "idle" && (
               <Text style={{ color: draftState === "blocked" ? colors.danger : draftState === "queued" ? colors.warning : colors.textMuted, fontSize: 12, fontWeight: "700", textAlign: "right", marginBottom: saveError ? 2 : 4 }}>
                 {draftState === "saving" ? tc("draftSaving") : draftState === "saved" ? tc("draftSaved") : draftState === "blocked" ? tc("draftBlocked") : tc("draftLocal")}
               </Text>
@@ -1188,18 +1194,6 @@ export default function NewCaseScreen() {
             </View>
           </View>
         ) : null}
-          {/* FAB — go back to section overview */}
-          <TouchableOpacity
-            onPress={() => { preopModeRef.current = "overview"; setPreopMode("overview") }}
-            style={{
-              position: "absolute", bottom: insets.bottom + 24, right: 20,
-              width: 50, height: 50, borderRadius: 25,
-              backgroundColor: colors.primary, alignItems: "center", justifyContent: "center",
-              shadowColor: shade("#000"), shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 8,
-            }}
-          >
-            <Ionicons name="grid-outline" size={23} color={shade("#fff")} />
-          </TouchableOpacity>
         </View>}
       </KeyboardAvoidingView>
     </ValueCheckProvider></CaseActivityScope>

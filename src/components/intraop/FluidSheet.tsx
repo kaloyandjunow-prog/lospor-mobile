@@ -197,9 +197,8 @@ export function FluidSheet({
   const bolusSlider = fluidBolusSlider({ clinicalMode, weightKg: patientWeightKg })
   // Chosen in the row panel's search (new layout): picked here as a tap in this list would, with a typed volume.
   const notEntered = useFluidQuickPick({ visible, fluids: fluidList, select: selectFluid, picked: flFluid?.name, value: flEntryMode === "RATE" ? flRate : isBolus ? flBolus : flVol, setVolume: setFlVol, setRate: setFlRate })
-  // One fluid at a time: a bolus or a bag. A rate runs on, and its total is not known here.
-  const volume = isBolus ? flBolus : flEntryMode === "VOLUME" ? flVol : ""
-  const volumeCheck = useValueCheck("fluidMl", volume ? Number(volume.replace(",", ".")) : null)
+  // Only a bolus is asked about: all of it goes in. A bag's volume is the size of what hangs, not what is given (10.19.2).
+  const volumeCheck = useValueCheck("fluidMl", isBolus && flBolus ? Number(flBolus.replace(",", ".")) : null)
 
   function selectMode(mode: FluidSheetMode) {
     if (mode === "BOLUS") { setFlEntryMode(mode); return }

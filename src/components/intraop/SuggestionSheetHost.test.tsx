@@ -123,5 +123,7 @@ describe("the phone sheets a card opens", () => {
     const fluids = [{ name: "Ringer", cat: "Crystalloids", color: "" }, { name: "NaCl 0.9%", cat: "Crystalloids", color: "" }]
     expect(phoneFluidFor("Crystalloids", [{ id: "f", ts: NOW, type: "fluid_start", name: "NaCl 0.9%", category: "Crystalloids" } as LogEvent], fluids)?.name).toBe("NaCl 0.9%")
     expect(phoneFluidFor("Crystalloids", [], fluids)?.name).toBe("Ringer")
+    // The last one charted, which the newest-first log has first.
+    expect(phoneFluidFor("Crystalloids", ["NaCl 0.9%", "Ringer"].map((name, i) => ({ id: name, ts: new Date(Date.parse(NOW) - i * 60_000).toISOString(), type: "fluid_start", name, category: "Crystalloids" }) as LogEvent), fluids)?.name).toBe("NaCl 0.9%")
   })
 })

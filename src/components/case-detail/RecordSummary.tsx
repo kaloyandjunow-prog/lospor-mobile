@@ -5,7 +5,7 @@ import { SIDE_SCROLL_STYLE } from "@/lib/gesture-style"
 import { buildRecordEpisodes, buildRecordEventLog } from "@lospor/core/record-log"
 import { recordLabels } from "@lospor/core/record-labels"
 import { layoutRecordChart, type ChartScene, type SceneItem } from "@lospor/core/record-chart-layout"
-import { buildRecordTimetable, type RecordClock } from "@lospor/core/record-timetable"
+import { buildRecordTimetable, recordOptionalVitals, recordCuffText, recordVitalLow, type RecordClock } from "@lospor/core/record-timetable"
 import { usePreferences } from "@/lib/preferences-context"
 import { PALETTES } from "@/components/case-detail/record-palettes"
 
@@ -98,13 +98,14 @@ export function RecordEventLog({ keyEvents, deletedEvents, timeZone }: { keyEven
 }
 
 /** The vitals every five minutes, shut until asked for: on a phone a hundred rows is a screen of scrolling. */
-export function RecordVitalsTable({ keyEvents, clock, defaultOpen = false }: { keyEvents: unknown; clock: Clock; defaultOpen?: boolean }) {
+export function RecordVitalsTable({ keyEvents, clock, ageDays = null, defaultOpen = false }: { keyEvents: unknown; clock: Clock; /** For what counts as a low pressure. */ ageDays?: number | null; defaultOpen?: boolean }) {
   const { theme, language } = usePreferences()
   const P = theme === "dark" ? PALETTES.dark : PALETTES.light
   const R = recordLabels(language)
   const model = useRecordModel(keyEvents, clock)
   const [open, setOpen] = useState(defaultOpen)
   if (model.vitals.length === 0) return null
+  const optional = recordOptionalVitals(model.vitals)
   const cell = (text: string | number | undefined, width: number, bad = false) => (
     <Text style={{ color: bad ? P.sbp : P.ink, fontSize: 12, width, fontVariant: ["tabular-nums"], fontWeight: bad ? "700" : "400" }}>{text ?? "—"}</Text>
   )
@@ -114,22 +115,23 @@ export function RecordVitalsTable({ keyEvents, clock, defaultOpen = false }: { k
         <Text style={{ color: P.title, fontSize: 12, fontWeight: "800" }}>{open ? "▾" : "▸"} {R.viewTable} · {model.vitals.length} {R.readings}</Text>
       </TouchableOpacity>
       {open ? (
-        <View style={{ marginTop: 8 }}>
+        <ScrollView horizontal style={SIDE_SCROLL_STYLE} showsHorizontalScrollIndicator={false}><View style={{ marginTop: 8 }}>
           <View style={{ flexDirection: "row", borderBottomWidth: 1, borderBottomColor: P.grid, paddingBottom: 3 }}>
-            {[R.time, language === "bg" ? "АН" : "BP", language === "bg" ? "Пулс" : "HR", "SpO₂", "EtCO₂", "T °C"].map((h, i) => <Text key={i} style={{ color: P.muted, fontSize: 12, width: i === 1 ? 62 : 46, fontWeight: "700" }}>{h}</Text>)}
+            {[R.time, language === "bg" ? "АН" : "BP", language === "bg" ? "Пулс" : "HR", "SpO₂", "EtCO₂", "T °C", ...optional.map(({ label }) => label)].map((h, i) => <Text key={i} style={{ color: P.muted, fontSize: 12, width: i === 1 || h === "IBP" ? 92 : h.length > 5 ? 68 : 46, fontWeight: "700" }}>{h}</Text>)}
           </View>
           {model.vitals.map(v => {
-            const low = typeof v.systolic === "number" && v.systolic < 90
+            const low = recordVitalLow(v, ageDays)
             return (
               <View key={v.col} style={{ flexDirection: "row", paddingVertical: 2 }}>
                 {cell(`${model.time(v.col)}${v.autoFilled ? "*" : ""}`, 46, low)}
-                {cell(v.systolic != null && v.diastolic != null ? `${v.systolic}/${v.diastolic}` : undefined, 62, low)}
+                {cell(recordCuffText(v) ?? undefined, 92, low)}
                 {cell(v.heartRate, 46, low)}{cell(v.spO2, 46)}{cell(v.etco2, 46)}{cell(v.temp != null ? Math.round(v.temp * 10) / 10 : undefined, 46)}
+                {optional.map(({ key, label, text }) => <React.Fragment key={key}>{cell(text(v) ?? undefined, key === "ibp" ? 92 : label.length > 5 ? 68 : 46, key === "ibp" && low)}</React.Fragment>)}
               </View>
             )
           })}
           {model.vitals.some(v => v.autoFilled) ? <Text testID="record-vitals-copied" style={{ color: P.muted, fontSize: 12, marginTop: 4 }}>{R.copiedVitals}</Text> : null}
-        </View>
+        </View></ScrollView>
       ) : null}
     </View>
   )
@@ -163,7 +165,7 @@ export function RecordEpisodes({ keyEvents, timeZone }: { keyEvents: unknown; ti
 type IntraopStart = { startedAt?: string | null; startTime?: string | null; timezone?: string | null; keyEvents?: unknown }
 
 /** The four parts of the record in the order the case summary shows them. */
-export function RecordSummary({ intraop, deletedEvents, onOpenTimetable, actionLabel }: { intraop?: IntraopStart | null; deletedEvents?: unknown; onOpenTimetable?: () => void; actionLabel?: string }) {
+export function RecordSummary({ intraop, deletedEvents, ageDays, onOpenTimetable, actionLabel }: { intraop?: IntraopStart | null; ageDays?: number | null; deletedEvents?: unknown; onOpenTimetable?: () => void; actionLabel?: string }) {
   const clock = useMemo<Clock>(
     () => ({ startedAt: intraop?.startedAt, startISO: intraop?.startTime, timezone: intraop?.timezone }),
     [intraop?.startedAt, intraop?.startTime, intraop?.timezone],
@@ -173,7 +175,7 @@ export function RecordSummary({ intraop, deletedEvents, onOpenTimetable, actionL
     <>
       <RecordTimetableCard keyEvents={keyEvents} clock={clock} onPress={onOpenTimetable} actionLabel={actionLabel} />
       <RecordEventLog keyEvents={keyEvents} deletedEvents={deletedEvents} timeZone={intraop?.timezone} />
-      <RecordVitalsTable keyEvents={keyEvents} clock={clock} />
+      <RecordVitalsTable keyEvents={keyEvents} clock={clock} ageDays={ageDays} />
       <RecordEpisodes keyEvents={keyEvents} timeZone={intraop?.timezone} />
     </>
   )

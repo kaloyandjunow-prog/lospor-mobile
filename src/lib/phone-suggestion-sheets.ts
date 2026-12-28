@@ -46,7 +46,8 @@ export type PhoneSheetDeps = {
 /** The fluid for a row that names a kind ("crystalloid"): the last of that kind charted, else the first listed. */
 export function phoneFluidFor(category: string | undefined, log: readonly LogEvent[], fluids: readonly Fluid[]): Fluid | null {
   if (!category) return null
-  const used = [...log].reverse().find(event => event.type === "fluid_start" && event.category === category)
+  // The phone's log is newest first.
+  const used = log.find(event => event.type === "fluid_start" && event.category === category)
   return fluids.find(fluid => fluid.name === used?.name) ?? fluids.find(fluid => fluid.cat === category) ?? null
 }
 

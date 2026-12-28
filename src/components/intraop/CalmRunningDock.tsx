@@ -4,6 +4,7 @@ import { createGestureHandle } from "@/lib/gesture-lock"
 import { useShade } from "@/theme/colors"
 import { usePreferences } from "@/lib/preferences-context"
 import type { RunningItem } from "@/lib/intraop-running"
+import { StoppedMark } from "./TimetableRowParts"
 
 /**
  * Under the tabs, everything that runs now, with its dose (10.13.0): read without scrolling the table. A chip
@@ -39,7 +40,7 @@ export function CalmRunningDock({ items, onOpen, onLanes }: {
             style={{
               minHeight: 44, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10, borderRadius: 10,
               backgroundColor: shade("#101418"), borderWidth: 1, borderColor: item.color + "55",
-              borderStyle: item.projected || item.planned ? "dashed" : "solid",
+              borderStyle: item.projected || item.planned ? "dashed" : "solid", opacity: item.stopped ? 0.55 : 1,
             }}
           >
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: item.color }} />
@@ -47,6 +48,7 @@ export function CalmRunningDock({ items, onOpen, onLanes }: {
               <Text numberOfLines={1} style={{ color: shade("#e2e8f0"), fontSize: 13, fontWeight: "800", maxWidth: 140 }}>{item.name ?? item.label}</Text>
               {item.dose ? <Text numberOfLines={1} style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "600", fontVariant: ["tabular-nums"], maxWidth: 140 }}>{item.dose}</Text> : null}
             </View>
+            <StoppedMark item={item} />
             {item.stopUnconfirmed ? <Text style={{ color: shade("#fbbf24"), fontSize: 15, fontWeight: "900" }}>?</Text> : null}
           </TouchableOpacity>
         ))}

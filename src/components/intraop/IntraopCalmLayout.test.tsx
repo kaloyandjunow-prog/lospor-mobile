@@ -13,7 +13,7 @@ import { gestureHeld } from "@/lib/gesture-lock"
 import { calmLanes } from "@/lib/intraop-calm"
 import { ActionSheetHost } from "@/components/ActionSheetHost"
 import { Animated } from "react-native"
-import { CalmLaneNames } from "./CalmLanes"
+import { CALM_PACKED_W, CalmLaneNames, lanePlace } from "./CalmLanes"
 import { CalmRowPanel } from "./CalmRowPanel"
 import { quickPick, quickPickCatalog } from "@/lib/intraop-quick-pick"
 import { defibrillationSheet } from "@/lib/defibrillation-knob"
@@ -169,6 +169,13 @@ describe("the strips' names", () => {
   })
 })
 
+describe("the strips at rest", () => {
+  it("leaves a gap between two, so two bags of one colour do not read as one", () => {
+    const [a, b] = [lanePlace(0, 2), lanePlace(1, 2)]
+    expect(a.packedRight).toBeGreaterThan(b.packedRight + CALM_PACKED_W)
+  })
+})
+
 describe("the sideways view", () => {
   const rowsUpTo = 14
   const chartRows = Array.from({ length: rowsUpTo }, (_, i) => i)
@@ -192,6 +199,17 @@ describe("the sideways view", () => {
     expect(has(tree, "lanes-now-line")).toBe(true)
     press(tree, "lanes-close")
     expect(has(tree, "intraop-lane-view")).toBe(false)
+  })
+
+  it("names a fluid bolus and its volume beside its five-minute bar, and leaves what runs as it is", () => {
+    const bolus: RunningItem = { id: "fluid-b", label: "Ringer 160mL", name: "Ringer", dose: "160mL", color: "#06b6d4", bolus: true }
+    const byCol = new Map(runningByCol).set(5, [remi, bolus])
+    const tree = render(<IntraopLaneView chartRows={chartRows} chartStart={START} currentCol={12} nowSlotPercent={40} rows={rows} runningByCol={byCol}
+      lanes={calmLanes(chartRows, byCol)} onOpenRunning={vi.fn()} onOpenRow={vi.fn()} vitalVisibility={noMonitors} />)
+    act(() => sidewaysView.open())
+    expect(byId(tree, "lane-bolus-fluid-b")[0]?.props.children).toBe("fluidBolusMode 160 mL")
+    expect(has(tree, "lane-bolus-inf-r1")).toBe(false)
+    expect(JSON.stringify(tree.toJSON())).toContain("fluidBolusMode Ringer")
   })
 
   it("opens a bar's menu at the column tapped, and an entry mark opens that row upright", () => {

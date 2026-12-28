@@ -10,7 +10,7 @@ import { colors, useShade } from "@/theme/colors"
  * conversion table knows for the test. Nothing is typed, so nothing can be
  * misspelt into a unit the register does not have.
  */
-export function LabUnitWheelField({ options, unit, onChange, chooseLabel, doneLabel, testID, width = 72 }: {
+export function LabUnitWheelField({ options, unit, onChange, chooseLabel, doneLabel, testID, width }: {
   options: string[]
   /** The unit shown; one not in `options` (a printed unit nobody recognised) shows in amber, to be chosen. */
   unit: string
@@ -18,6 +18,7 @@ export function LabUnitWheelField({ options, unit, onChange, chooseLabel, doneLa
   chooseLabel: string
   doneLabel: string
   testID: string
+  /** The least width; the field grows with its unit, so the unit is never cut (10.19.2). */
   width?: number
 }) {
   const shade = useShade()
@@ -26,15 +27,15 @@ export function LabUnitWheelField({ options, unit, onChange, chooseLabel, doneLa
   const [draft, setDraft] = useState(Math.max(0, current))
   const close = () => setOpen(false)
   if (options.length <= 1) {
-    return <Text style={{ width, color: colors.textMuted, fontSize: 12 }}>{options[0] ?? unit}</Text>
+    return <Text style={{ minWidth: width ?? 72, flexShrink: 0, color: colors.textMuted, fontSize: 12 }}>{options[0] ?? unit}</Text>
   }
   const unknown = current < 0
   return (
     <>
       <TouchableOpacity testID={`${testID}-unit`} accessibilityRole="button" accessibilityLabel={chooseLabel} accessibilityState={{ expanded: open }}
         onPress={() => { setDraft(Math.max(0, current)); setOpen(true) }}
-        style={{ width, minHeight: 36, justifyContent: "center", paddingHorizontal: 8, borderRadius: 10, borderCurve: "continuous", borderWidth: 1, borderColor: unknown ? colors.warning : colors.border, backgroundColor: colors.surface }}>
-        <Text numberOfLines={1} style={{ color: unknown ? colors.warning : colors.textPrimary, fontSize: 12, fontWeight: "800" }}>{(unit || chooseLabel) + " ▾"}</Text>
+        style={{ minWidth: width ?? 72, flexShrink: 0, minHeight: 36, justifyContent: "center", paddingHorizontal: 8, borderRadius: 10, borderCurve: "continuous", borderWidth: 1, borderColor: unknown ? colors.warning : colors.border, backgroundColor: colors.surface }}>
+        <Text style={{ color: unknown ? colors.warning : colors.textPrimary, fontSize: 12, fontWeight: "800" }}>{(unit || chooseLabel) + " ▾"}</Text>
       </TouchableOpacity>
       {open ? (
         <Modal transparent animationType="fade" visible onRequestClose={close}>

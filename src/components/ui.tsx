@@ -268,8 +268,8 @@ export function DispositionBadge({ disposition }: { disposition?: string | null 
 export function Chip({ label, onRemove }: { label: string; onRemove?: () => void }) {
   useThemeRefresh()
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: withAlpha(colors.primary, "55"), borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, marginRight: 6, marginBottom: 6, maxWidth: "100%" }}>
-      <Text style={{ color: colors.primary, fontSize: 12, marginRight: 4, fontWeight: "700" }} numberOfLines={1}>{label}</Text>
+    <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: withAlpha(colors.primary, "55"), borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, marginRight: 6, marginBottom: 6, maxWidth: "100%" }}>
+      <Text style={{ flexShrink: 1, color: colors.primary, fontSize: 12, marginRight: 4, fontWeight: "700" }} numberOfLines={4}>{label}</Text>
       {onRemove && (
         <TouchableOpacity onPress={onRemove} hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}>
           <Text style={{ color: colors.primary, fontSize: 12, fontWeight: "900" }}>×</Text>

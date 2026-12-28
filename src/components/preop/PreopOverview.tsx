@@ -35,7 +35,7 @@ export function PreopOverview({ tc, shade, items, finalizedAt, caseStatus, conti
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 24 }}>{items.map(({ key, label, done, required, summary }) => { const people = activity.enabled ? activity.peopleAt(`preop:${key}`) : []; return <TouchableOpacity key={key} onPress={() => onJump(key)} style={{ width: "47%", minHeight: 80, justifyContent: "center", gap: 4, borderRadius: 16, borderCurve: "continuous", paddingHorizontal: 14, paddingVertical: 12, backgroundColor: done ? withAlpha(colors.success, "12") : required ? withAlpha(colors.warning, "10") : colors.surfaceRaised, borderWidth: 1.5, borderColor: done ? withAlpha(colors.success, "77") : required ? withAlpha(colors.warning, "66") : colors.border }}>
         <Text style={{ color: done ? colors.success : required ? colors.warning : colors.textMuted, fontSize: 12, fontWeight: "900", textTransform: "uppercase", letterSpacing: 0.8 }}>{done ? tc("overviewReady") : required ? tc("overviewRequired") : tc("overviewOptional")}</Text>
         <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "900" }}>{label}</Text>
-        <Text style={{ color: colors.textMuted, fontSize: 12 }} numberOfLines={1}>{summary}</Text>
+        <Text style={{ color: colors.textMuted, fontSize: 12 }} numberOfLines={3}>{summary}</Text>
         {people.length ? (
           <View pointerEvents="none" testID={`overview-people-${key}`} style={{ position: "absolute", top: 8, right: 8, flexDirection: "row", gap: 2 }}>
             {people.slice(0, 2).map(person => <ActivityChip key={person.userId} name={person.name} colour={activity.colourOf(person.userId)} size="small" short />)}

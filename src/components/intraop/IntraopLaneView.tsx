@@ -33,9 +33,12 @@ type Props = {
   onEditVitals?: (col: number) => void
 }
 
-const LABEL_W = 112
+const LABEL_W = 136
 const TOP_BAR = 48
 const AXIS = 22
+/** Room for a bolus's words beside its five-minute bar. */
+const BOLUS_TEXT_W = 110
+
 /** A vitals grid row: tall enough to read at a glance, short enough to leave the lanes room. */
 const GRID_ROW_MAX = 22
 const GRID_ROW_MIN = 14
@@ -147,6 +150,10 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
   }
   const openRow = (col: number) => { sidewaysView.close(); onOpenRow(col) }
   const editVitals = onEditVitals ? (col: number) => { sidewaysView.close(); onEditVitals(col) } : undefined
+  const labelShift = (left: number, width: number) => {
+    const most = Math.max(0, width - 60)
+    return most === 0 ? 0 : offset.interpolate({ inputRange: [-(left + most), -left], outputRange: [most, 0], extrapolate: "clamp" })
+  }
   const nowX = currentCol >= first ? x(currentCol) + (nowSlotPercent / 100) * colW : null
 
   return (
@@ -171,11 +178,11 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
         {/* Names stay put while the time moves. */}
         <View style={{ width: LABEL_W, paddingTop: AXIS }}>
           <VitalsGridLabels signs={signs} rowH={gridRowH} />
-          <View style={{ height: MARKS }} />
+          <Text testID="lanes-marks-label" numberOfLines={1} style={{ height: MARKS, lineHeight: MARKS, paddingLeft: 14, color: shade("#94a3b8"), fontSize: 12, fontWeight: "700" }}>{tc("calmLanesEntries")}</Text>
           {bars.map(({ lane }) => (
             <View key={lane.id} style={{ height: laneH, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 14, paddingRight: 6, borderBottomWidth: 1, borderBottomColor: shade("#141c26") }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: lane.color }} />
-              <Text numberOfLines={1} style={{ flex: 1, color: shade("#e2e8f0"), fontSize: 12, fontWeight: "700" }}>{lane.name}</Text>
+              <Text numberOfLines={laneH >= 30 ? 2 : 1} style={{ flex: 1, color: shade("#e2e8f0"), fontSize: 12, lineHeight: 14, fontWeight: "700" }}>{lane.bolus ? `${tc("fluidBolusMode")} ${lane.name}` : lane.name}</Text>
             </View>
           ))}
         </View>
@@ -222,13 +229,25 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
                       const item = (runningByCol.get(col) ?? []).find(candidate => candidate.id === lane.id) ?? segment.item
                       return <Pressable key={col} testID={`lane-cell-${lane.id}-${col}`} disabled={!onOpenRunning} onPress={() => openBar(item, col)} style={{ width: colW, alignSelf: "stretch" }} />
                     })}
-                    {segment.dose && (segment.endCol - segment.startCol + 1) * colW > 44 ? (
-                      <Text numberOfLines={1} pointerEvents="none" style={{ position: "absolute", left: 6, right: 4, top: 0, bottom: 0, lineHeight: laneH - 8, color: shade("#f8fafc"), fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
+                    {!lane.bolus && segment.dose && (segment.endCol - segment.startCol + 1) * colW > 44 ? (
+                      // The dose stays in sight while its bar runs off to the left (10.19.2).
+                      <Animated.View pointerEvents="none" style={{ transform: [{ translateX: labelShift(x(segment.startCol), (segment.endCol - segment.startCol + 1) * colW) }], position: "absolute", left: 6, top: 0, bottom: 0 }}><Text numberOfLines={1} style={{ lineHeight: laneH - 8, color: shade("#f8fafc"), fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
                         {segment.dose}
-                      </Text>
+                      </Text></Animated.View>
                     ) : null}
                   </View>
                 ))}
+                {/* A bolus is one column wide, too narrow for its volume: said beside the bar, where its lane is always empty. */}
+                {lane.bolus ? segments.map(segment => {
+                  const left = x(segment.startCol)
+                  const right = x(segment.endCol + 1)
+                  const after = right + BOLUS_TEXT_W <= contentW
+                  return (
+                    <Text key={segment.startCol} testID={`lane-bolus-${lane.id}`} numberOfLines={1} pointerEvents="none" style={{ position: "absolute", top: 3, lineHeight: laneH - 6, width: BOLUS_TEXT_W - 6, left: after ? right + 6 : left - BOLUS_TEXT_W, textAlign: after ? "left" : "right", color: shade("#f8fafc"), fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] }}>
+                      {`${tc("fluidBolusMode")} ${segment.dose.replace(/(\d)mL$/, "$1 mL")}`}
+                    </Text>
+                  )
+                }) : null}
               </View>
             ))}
 

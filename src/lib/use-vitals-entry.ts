@@ -23,6 +23,8 @@ import {
   mmHgToKPa,
 } from "@lospor/core/units"
 import { cvpToCanonical, cvpToDisplay } from "@lospor/core/monitoring-values"
+import { INTRAOP_COLUMN_MS } from "@lospor/core/intraop-engine"
+import { airwayRemovedSince } from "@lospor/core/intraop-vitals"
 import { usePreferences } from "@/lib/preferences-context"
 import { serverNow } from "@/lib/server-clock"
 
@@ -122,7 +124,11 @@ export function useVitalsEntry(
     // changed. (The old code took the first vital in the log array here, which
     // is neither the previous cell nor reliably ordered — so carry-forward
     // pulled a stale value or nothing at all.)
-    const prefill = existingAtCol ?? carryForward
+    const source = existingAtCol ?? carryForward
+    // Not an EtCO2 read before the airway came out: saved with the rest it would stand as measured (10.19.2).
+    const until = ts ? Date.parse(ts) + INTRAOP_COLUMN_MS : serverNow().getTime() + 1
+    const copied = source != null && (source !== existingAtCol || !!source.autoFilled)
+    const prefill = copied && airwayRemovedSince(log, source.ts, until) ? { ...source, etco2: undefined } : source
     setVSys(prefill?.systolic  != null ? String(prefill.systolic)  : "")
     setVDia(prefill?.diastolic != null ? String(prefill.diastolic) : "")
     if (pressure) { setVSys(String(pressure.systolic)); setVDia(String(pressure.diastolic)) }

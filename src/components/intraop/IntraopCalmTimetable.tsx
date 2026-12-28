@@ -60,6 +60,8 @@ export function IntraopCalmTimetable(props: Props) {
     listRef, onScroll, scrollEventThrottle, expandedRow, onSetExpandedRow, log, eventText, stoppedForExpanded, gasRunning,
     isWatching, onQuickAdd, onOpenRunning, onOpenEvent, onOpenStopped, onOpenLabs, vitalVisibility,
   } = props
+  // The strips and their names say what runs; a fluid given as a bolus has its lane only in the sideways view.
+  const strips = useMemo(() => lanes.filter(lane => !lane.bolus), [lanes])
   const editVitals = useCallback((col: number) => onQuickAdd(col, "vital"), [onQuickAdd])
   // Leaving the timetable (another tab, another screen) leaves the sideways view too.
   useEffect(() => () => sidewaysView.close(), [])
@@ -92,13 +94,13 @@ export function IntraopCalmTimetable(props: Props) {
     const fold = foldOf.get(col)
     if (fold && fold.start !== col) return <View style={{ height: 0 }} />
     const data = rows.get(col)
-    if (fold) return <CalmFoldLine from={timeAtCol(chartStart, fold.start)} to={timeAtCol(chartStart, fold.end + 1)} lanes={lanes} running={data?.running ?? []} onPress={() => unfold(fold.start)} />
+    if (fold) return <CalmFoldLine from={timeAtCol(chartStart, fold.start)} to={timeAtCol(chartStart, fold.end + 1)} lanes={strips} running={data?.running ?? []} onPress={() => unfold(fold.start)} />
     if (!data) return <View style={{ height: rowHeight }} />
     return (
       <CalmRow col={col} chartStart={chartStart} rowHeight={rowHeight} isNow={col === currentCol} nowSlotPercent={nowSlotPercent}
-        data={data} labDraws={labDrawsByCol.get(col)} lanes={lanes} onExpand={onSetExpandedRow} />
+        data={data} labDraws={labDrawsByCol.get(col)} lanes={strips} onExpand={onSetExpandedRow} />
     )
-  }, [chartStart, currentCol, foldOf, labDrawsByCol, lanes, nowSlotPercent, onSetExpandedRow, rowHeight, rows, unfold])
+  }, [chartStart, currentCol, foldOf, labDrawsByCol, strips, nowSlotPercent, onSetExpandedRow, rowHeight, rows, unfold])
 
   const opened = expandedRow !== null ? rows.get(expandedRow) : undefined
   const close = useCallback(() => onSetExpandedRow(null), [onSetExpandedRow])
@@ -126,7 +128,7 @@ export function IntraopCalmTimetable(props: Props) {
           }}
           renderItem={renderRow}
         />
-        <CalmLaneNames lanes={lanes} open={names.open} />
+        <CalmLaneNames lanes={strips} open={names.open} />
       </View>
       </CalmSpread.Provider>
       {expandedRow !== null && opened ? (

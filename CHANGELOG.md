@@ -1,5 +1,45 @@
 # Changelog - LOSPOR Mobile
 
+## [10.19.2] - 2026-12-28
+
+Released with Core 10.19.2, API 10.19.2 and Web 10.19.2.
+
+### Changed
+
+- **A fluid bolus is shown as one** on the timeline: "Bolus 160 mL" with its name, in the row, the lanes and the undo
+  message. It is no longer listed as a fluid that is still running. Strips packed side by side have a gap between them.
+- **"Are you sure?" under a fluid's volume is asked for a bolus only.** The size of a bag is not what is given: 500 mL hung for a
+  6 kg child was asked about each time.
+
+### Fixed
+
+- **Paracetamol IV as premedication for a child under 10 kg is 7.5 mg/kg.** The note said so, but the dose offered was worked
+  out at 15 mg/kg: 50 mg for 3.5 kg.
+- Two quick changes to one entry are no longer refused as "a later change on another screen".
+- The premedication notes for children are in Bulgarian on a Bulgarian screen.
+- The circles with a number in the sideways view have a name, "Entries"; a tap opens those five minutes. The figures of its grid
+  are no longer cut, and a dose stays in sight when its bar is scrolled.
+- **Monitoring shows the last reading, not the first**, in the units chosen in the settings (a CVP of 10.9 cmH2O stood there as 8), and a fluid suggestion starts from the last fluid used.
+- **"No airway intervention" keeps the ventilation chosen with it** ("Spontaneous"); it was dropped on saving.
+- **Vital signs filled in automatically no longer replace measured ones** when the automatic entry arrives after them.
+- **BIS, TOF and CVP are in the record's table of vital signs** when the case has them, and a low pressure is marked by the
+  patient's age: a newborn's normal pressures were all marked.
+- **An EtCO2 nobody measured is no longer recorded after extubation.** It was copied along with the vital signs entered there.
+- The glucose reminder stays until a value is entered, and "TOF 0.4: reversal before extubation?" goes once a reversal agent is
+  given.
+- **With both pressures recorded, the curve is drawn from the arterial one**, and from the cuff where a column has no
+  arterial value. The record's table has an "IBP" column when the case has arterial values, and a row is marked low if
+  either pressure is low.
+- **A bag, infusion or gas stopped in a row says so** ("stopped 13:40") and is pale; it looked as if it was still running.
+- **A closed case says so and its fields are locked**, also when it is closed on another device; a tap used to look saved.
+- A value filled in automatically after a measured one was entered elsewhere is left out quietly; "Not saved" stood in red
+  over a row that was saved.
+- A total no longer shows an average rate while the infusion is still running or goes on after the operation.
+- An open complication lists only what was given from its own card, not every drug since it began.
+- The preop overview button is in the strip of sections and no longer covers fields; units of laboratory values, names of drug groups,
+  diagnoses and the line "tap for the wheel" are no longer cut.
+- Long drug names at the left of the record's chart are no longer cut.
+
 ## [10.19.1] - 2026-12-28
 
 Released with Core 10.19.1, API 10.19.1 and Web 10.19.1.

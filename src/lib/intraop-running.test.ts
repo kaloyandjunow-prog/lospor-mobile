@@ -33,6 +33,16 @@ describe("runningItemsAt", () => {
     ]))
   })
 
+  it("marks a fluid given as a bolus, so it is not listed as running", () => {
+    const t = tt({ fluids: [
+      { id: "bag", name: "Ringer", volume: "500", color: "#0bf", startCol: 0, endCol: 5 },
+      { id: "bol", name: "Ringer", volume: "160", color: "#0bf", startCol: 2, endCol: 2, bolus: true },
+    ] })
+    const items = runningItemsByCol(t, [1, 2, 3])
+    expect(items.get(2)?.map(item => [item.id, !!item.bolus])).toEqual([["fluid-bag", false], ["fluid-bol", true]])
+    expect(items.get(3)?.some(item => item.bolus)).toBeFalsy()
+  })
+
   it("shows the current mL/h for a rate fluid", () => {
     const t = tt({
       fluids:[{
@@ -123,6 +133,14 @@ describe("buildRowSummary", () => {
     expect(s.drugParts).toEqual(["Propofol", "Hypotension", "Defibrillation", "Incision", "Fentanyl", "Rocuronium"])
   })
 
+  it("names a fluid given as a bolus, but not a bag hung", () => {
+    const evs = [
+      { id: "1", type: "fluid_start", name: "Plasma-Lyte" },
+      { id: "2", type: "fluid_start", name: "Ringer", bolus: true },
+    ] as unknown as LogEvent[]
+    expect(buildRowSummary(undefined, evs, label).drugParts).toEqual(["Ringer"])
+  })
+
   it("takes the drug, event, complication and shock labels and flags unsynced", () => {
     const evs = [
       { id: "1", type: "drug", name: "Propofol" },
@@ -155,7 +173,7 @@ describe("jet ventilation as a running bar (10.2.0)", () => {
     const t = tt({ jetSettings: [{ id: "jet-1", startCol: 2, endCol: 5, stopped: true, pressureBar: 2, rate: 150, fio2: 100, settingsChanges: [{ col: 4, pressureBar: 2.5, rate: 300, fio2: 60 }] }] })
     expect(runningItemsAt(t, 1)).toEqual([])
     expect(runningItemsAt(t, 3)).toEqual([{ id: "jet-1", label: "Jet 2 bar · 150/min · FiO2 100%", color: "#14b8a6" }])
-    expect(runningItemsAt(t, 5)).toEqual([{ id: "jet-1", label: "Jet 2.5 bar · 300/min · FiO2 60%", color: "#14b8a6" }])
+    expect(runningItemsAt(t, 5)).toEqual([{ id: "jet-1", label: "Jet 2.5 bar · 300/min · FiO2 60%", color: "#14b8a6", stopped: true }])
     expect(runningItemsAt(t, 6)).toEqual([])
   })
 })
