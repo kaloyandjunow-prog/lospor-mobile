@@ -178,7 +178,7 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
         {/* Names stay put while the time moves. */}
         <View style={{ width: LABEL_W, paddingTop: AXIS }}>
           <VitalsGridLabels signs={signs} rowH={gridRowH} />
-          <View style={{ height: MARKS }} />
+          <Text testID="lanes-marks-label" numberOfLines={1} style={{ height: MARKS, lineHeight: MARKS, paddingLeft: 14, color: shade("#94a3b8"), fontSize: 12, fontWeight: "700" }}>{tc("calmLanesEntries")}</Text>
           {bars.map(({ lane }) => (
             <View key={lane.id} style={{ height: laneH, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 14, paddingRight: 6, borderBottomWidth: 1, borderBottomColor: shade("#141c26") }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: lane.color }} />
