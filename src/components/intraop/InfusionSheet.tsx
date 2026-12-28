@@ -180,6 +180,7 @@ export function InfusionSheet({
     route: infRoute,
     searchOnlySelection,
     prospectiveGuidanceEnabled,
+    pediatricMode,
     profileFor,
     availabilityFor,
     routes,
@@ -351,7 +352,7 @@ export function InfusionSheet({
             {...fields.selector}
             notice={fields.selector.notice ?? notEntered}
             valuePlaceholder={tc("dsOrTypeCustom")}
-            manualEntryOnly={!prospectiveGuidanceEnabled || activeProfile?.manualEntryOnly}
+            manualEntryOnly={!prospectiveGuidanceEnabled || (activeProfile ? activeProfile.manualEntryOnly : pediatricMode)}
             routes={activeProfile?.routes ?? routes[infDrug.name]} route={activeRoute} onRouteChange={changeRoute}
             {...strength.selector}
             concentration={infConcentration}

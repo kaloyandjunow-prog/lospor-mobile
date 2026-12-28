@@ -266,6 +266,25 @@ describe("medication controls and explicit guidance policy", () => {
     expect(tree.root.findAllByProps({ testID: "dose-selector-dose-pills" }).length).toBeGreaterThan(0)
   })
 
+  it("offers a child without an approved profile none of the library's rates when an infusion is changed", () => {
+    const tree = render(
+      <InfusionActionSheet
+        visible
+        onClose={() => {}}
+        target={{ infId: "inf-child", name: "Testamine", rate: "0.5", unit: "mcg/kg/min", color: "#3b82f6", route: "IV" }}
+        ratePresets={{ Testamine: ["0.5", "1", "2"] }}
+        newRate="1.5"
+        setNewRate={() => {}}
+        onChangeRate={() => {}}
+        onStop={() => {}}
+        pediatricMode
+        patientAge={{ value: 8, unit: "MONTHS" }}
+        patientWeightKg={7.5}
+      />,
+    )
+    expect(tree.root.findByType(DoseSelector).props.quickValues ?? []).toEqual([])
+  })
+
   it("keeps premedication hints, arithmetic, caps and controls visible by default", () => {
     const drug: PediatricPremedDrug = {
       name: "Testazolam",

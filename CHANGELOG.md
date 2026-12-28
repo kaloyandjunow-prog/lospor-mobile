@@ -1,9 +1,13 @@
 # Changelog - LOSPOR Mobile
 
-## [Unreleased]
+## [10.20.0] - 2026-12-28
+
+Released with Core 10.20.0, API 10.20.0 and Web 10.20.0.
 
 ### Fixed
 
+- **A child without an approved profile for an infusion no longer gets an adult's quick rates**, when it is started or its rate is
+  changed. The rate is typed by hand.
 - **The table of vital signs colours values by the patient's age.** A normal infant pressure or heart rate was marked as an
   adult's abnormal one.
 - The TOF ratio in the table reads 0.4, as everywhere else.

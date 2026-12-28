@@ -99,6 +99,8 @@ export function activeInfusionSurface(input: {
   route: string | undefined
   searchOnlySelection: SearchOnlyMedicationOption | null
   prospectiveGuidanceEnabled: boolean
+  /** A child without an approved profile is entered by hand: the library's rates and range are an adult's. */
+  pediatricMode?: boolean
   profileFor: (name: string, route?: string) => ActiveInfProfile | undefined
   availabilityFor: (name: string) => { conflict?: boolean } | undefined
   routes: Record<string, string[]>
@@ -131,7 +133,7 @@ export function activeInfusionSurface(input: {
     ? undefined
     : activeProfile?.quickValues?.length
       ? activeProfile.quickValues
-      : (drug ? input.ratePresets[drug.name]?.map(Number) : undefined)
+      : (drug && !input.pediatricMode ? input.ratePresets[drug.name]?.map(Number) : undefined)
 
   const activeConcentrations = !governed
     ? undefined
@@ -139,7 +141,7 @@ export function activeInfusionSurface(input: {
       ? (activeProfile.mode?.includes("concentration") ? activeProfile.concentrationOptions : undefined)
       : (drug ? input.laConcentrations[drug.name] : undefined)
 
-  const activeRange = !governed
+  const activeRange = !governed || (input.pediatricMode && !activeProfile)
     ? { min: 0, max: 100_000, step: 0.1 }
     : activeProfile
       ? { min: activeProfile.min, max: activeProfile.max, step: activeProfile.step }
