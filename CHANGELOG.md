@@ -13,8 +13,13 @@ Released with Core 10.19.2, API 10.19.2 and Web 10.19.2.
 
 ### Fixed
 
+- **Paracetamol IV as premedication for a child under 10 kg is 7.5 mg/kg.** The note said so, but the dose offered was worked
+  out at 15 mg/kg: 50 mg for 3.5 kg.
 - Two quick changes to one entry are no longer refused as "a later change on another screen".
-- **Monitoring shows the last reading, not the first**, and a fluid suggestion starts from the last fluid used.
+- The premedication notes for children are in Bulgarian on a Bulgarian screen.
+- The circles with a number in the sideways view have a name, "Entries"; a tap opens those five minutes. The figures of its grid
+  are no longer cut, and a dose stays in sight when its bar is scrolled.
+- **Monitoring shows the last reading, not the first**, in the units chosen in the settings (a CVP of 10.9 cmH2O stood there as 8), and a fluid suggestion starts from the last fluid used.
 - **"No airway intervention" keeps the ventilation chosen with it** ("Spontaneous"); it was dropped on saving.
 - **Vital signs filled in automatically no longer replace measured ones** when the automatic entry arrives after them.
 - **BIS, TOF and CVP are in the record's table of vital signs** when the case has them, and a low pressure is marked by the
