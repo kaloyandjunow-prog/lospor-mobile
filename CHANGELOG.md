@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [10.22.0] - 2026-12-30
+
+Released with Core 10.22.0, API 10.22.0 and Web 10.22.0. No migration.
+
 ### Added
 
 - **Spinal anaesthesia in adults** (rule set v6): buttons 1.5, 2, 2.5, 3 and 3.5 mL for the local anaesthetic, a warning above 4 mL
