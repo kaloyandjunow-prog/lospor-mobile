@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [10.21.1] - 2026-12-29
+
+Released with Core 10.21.1, API 10.21.1 and Web 10.21.1.
+
 ### Added
 
 - **"Which one stays?" when the same field was changed on another device**: "Междувременно от друго устройство е записано:
