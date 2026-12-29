@@ -1,5 +1,11 @@
 # Changelog - LOSPOR Mobile
 
+## [Unreleased]
+
+### Fixed
+
+- The question about a number changed twice says "от друго устройство" when no name is known, not "друг потребител".
+
 ## [10.21.0] - 2026-12-29
 
 Released with Core 10.21.0, API 10.21.0 and Web 10.21.0.
