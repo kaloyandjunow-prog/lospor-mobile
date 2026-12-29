@@ -40,7 +40,7 @@ function QuickValues({ values, current, unit, onPick, disabled = false, testID }
   return (
     <View testID={testID} style={{ flexDirection:"row", gap:8, marginBottom:10, opacity: disabled ? 0.45 : 1 }}>
       {values.map(value => (
-        <TouchableOpacity key={value} testID={`${testID}-${value}`} disabled={disabled} onPress={() => onPick(value)}
+        <TouchableOpacity accessibilityRole="button" key={value} testID={`${testID}-${value}`} disabled={disabled} onPress={() => onPick(value)}
           accessibilityLabel={`${value} ${unit}`}
           style={{ flex:1, paddingVertical:9, borderRadius:10, alignItems:"center", borderWidth:1.5,
             borderColor: current === value ? shade("#6366f1") : shade("#1e2d40"),
@@ -102,7 +102,7 @@ export function GasSettingsSheet({
           <Text style={{ color:shade("#94a3b8"), fontSize:12, fontWeight:"700", marginBottom:8 }}>{tc("carrierGasLabel")}</Text>
           <View style={{ flexDirection:"row", gap:8 }}>
             {CARRIER_GAS_OPTIONS.map(g => (
-              <TouchableOpacity key={g.key ?? "o2"} onPress={() => onCarrierGasChange(g.key)}
+              <TouchableOpacity accessibilityRole="button" key={g.key ?? "o2"} onPress={() => onCarrierGasChange(g.key)}
                 style={{ flex:1, paddingVertical:11, paddingHorizontal:6, borderRadius:10, alignItems:"center", justifyContent:"center", borderWidth:1.5,
                   borderColor: carrierGas === g.key ? shade("#6366f1") : shade("#1e2d40"),
                   backgroundColor: carrierGas === g.key ? shade("#4338ca") : shade("#111111") }}>
@@ -119,7 +119,7 @@ export function GasSettingsSheet({
           <VitalStepper value={carrierGas == null ? 100 : fio2} onChange={v => onFio2Change(v ?? FIO2.min)} min={FIO2.min} max={FIO2.max} step={FIO2.step} unit="%" disabled={carrierGas == null} />
           <QuickValues testID="gas-fio2-quick" values={quick.fio2} current={carrierGas == null ? 100 : fio2} unit="%" onPick={onFio2Change} disabled={carrierGas == null} />
         </View>
-        <TouchableOpacity onPress={onConfirm}
+        <TouchableOpacity accessibilityRole="button" onPress={onConfirm}
           style={{ backgroundColor:shade("#6366f1"), borderRadius:12, padding:16, alignItems:"center" }}>
           <Text style={{ color:shade("#fff"), fontWeight:"700" }}>{isEditing ? tc("applyLabel") : tc("startLabel")}</Text>
         </TouchableOpacity>

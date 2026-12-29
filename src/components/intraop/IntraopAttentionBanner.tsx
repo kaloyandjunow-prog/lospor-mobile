@@ -100,7 +100,7 @@ export function IntraopAttentionBanner({ attention }: { attention: IntraopAttent
               </Text>
             )
           })}
-          <Pressable testID="intraop-refused-dismiss" onPress={() => attention.saveState?.dismissRefused()} style={{ alignSelf: "flex-start", marginTop: 6, minHeight: 36, justifyContent: "center", paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.danger }}>
+          <Pressable accessibilityRole="button" testID="intraop-refused-dismiss" onPress={() => attention.saveState?.dismissRefused()} style={{ alignSelf: "flex-start", marginTop: 6, minHeight: 36, justifyContent: "center", paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.danger }}>
             <Text style={{ color: colors.danger, fontWeight: "700", fontSize: 12 }}>{tc("refusedDismiss")}</Text>
           </Pressable>
         </View>

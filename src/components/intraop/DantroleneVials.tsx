@@ -26,7 +26,7 @@ export function DantroleneVials({ viewFor, initialPerKg, onGive }: {
   const wasteMg = Math.round((view.plan.totalMg - view.doseMg) * 10) / 10
   const vials = (count: number) => tc(count === 1 ? "vlVialOne" : "vlVialMany").replace("{count}", String(count))
   const stepButton = (label: string, delta: number, testID: string, a11y: string) => (
-    <TouchableOpacity testID={testID} accessibilityLabel={a11y} onPress={() => step(delta)}
+    <TouchableOpacity accessibilityRole="button" testID={testID} accessibilityLabel={a11y} onPress={() => step(delta)}
       style={{ width: 48, height: 48, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: shade("#334155"), backgroundColor: shade("#1c1c1c") }}>
       <Text style={{ color: shade("#f1f5f9"), fontSize: 20, fontWeight: "800" }}>{label}</Text>
     </TouchableOpacity>
@@ -64,7 +64,7 @@ export function DantroleneVials({ viewFor, initialPerKg, onGive }: {
         </Text>
       </ScrollView>
       <View style={{ paddingTop: 8, marginTop: 8, borderTopWidth: 1, borderTopColor: shade("#262626") }}>
-        <TouchableOpacity testID="vials-give" onPress={() => onGive(view.doseMg)}
+        <TouchableOpacity accessibilityRole="button" testID="vials-give" onPress={() => onGive(view.doseMg)}
           style={{ minHeight: 52, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: shade("#f59e0b") }}>
           <Text style={{ color: shade("#1a1206"), fontWeight: "800", fontSize: 15 }}>{tc("vlGive").replace("{mg}", String(view.doseMg))}</Text>
         </TouchableOpacity>

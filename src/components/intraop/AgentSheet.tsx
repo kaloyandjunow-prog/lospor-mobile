@@ -61,7 +61,7 @@ export function AgentSheet({
       <View style={{ flexDirection:"row", gap:10, marginBottom:18 }}>
         {agents.map(a => {
           return (
-            <TouchableOpacity key={a.name} onPress={() => { setAgPick(a); setAgPercent?.(entryFor(a.name).prefill) }}
+            <TouchableOpacity accessibilityRole="button" key={a.name} onPress={() => { setAgPick(a); setAgPercent?.(entryFor(a.name).prefill) }}
               style={{ flex:1, paddingVertical:18, borderRadius:14, alignItems:"center",
                 backgroundColor: agPick?.name===a.name ? a.color : a.color+"1a",
                 borderWidth:2, borderColor:a.color }}>

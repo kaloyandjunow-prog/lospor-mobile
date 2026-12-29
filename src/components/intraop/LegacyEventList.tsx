@@ -45,7 +45,7 @@ export function LegacyEventList({ groups, search, onSearch, onSelect, label, com
               <Text style={{ color: group.color, fontSize:12, fontWeight:"800", letterSpacing:1.2,
                 textTransform:"uppercase", flex:1 }}>{group.title}</Text>
               {group.toggle && (
-                <TouchableOpacity onPress={onToggleComplications}>
+                <TouchableOpacity accessibilityRole="button" onPress={onToggleComplications}>
                   <Text style={{ color:shade("#64748b"), fontSize:12, fontWeight:"700" }}>
                     {complicationExpanded ? tc("hide") : tc("show")}
                   </Text>
@@ -54,7 +54,7 @@ export function LegacyEventList({ groups, search, onSearch, onSelect, label, com
             </View>
             <View style={{ flexDirection:"row", flexWrap:"wrap", gap:7 }}>
               {visibleEvents.map(ev => (
-                <TouchableOpacity key={ev.label} onPress={() => onSelect(ev, group.isComplication)}
+                <TouchableOpacity accessibilityRole="button" key={ev.label} onPress={() => onSelect(ev, group.isComplication)}
                   style={{ paddingHorizontal:11, paddingVertical:8, borderRadius:10,
                     backgroundColor:ev.color+"18", borderWidth:1, borderColor:ev.color+"55" }}>
                   <Text style={{ color:ev.color, fontSize:12, fontWeight:"700" }}>{label(ev, group.isComplication)}</Text>

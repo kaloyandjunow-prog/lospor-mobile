@@ -87,7 +87,7 @@ export function PremedicationLibrarySheet({
             return (
               <View key={cat.category} style={{ marginBottom:6, borderRadius:10, overflow:"hidden",
                 borderWidth:1, borderColor:shade("#1e2d40") }}>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={() => onToggleCategory(cat.category)}
                   style={{ flexDirection:"row", justifyContent:"space-between", alignItems:"center",
                     paddingHorizontal:14, paddingVertical:12, backgroundColor:shade("#111820") }}>
@@ -101,7 +101,7 @@ export function PremedicationLibrarySheet({
                       const annotation = (item as PediatricPremedDrug).pediatric
                       const withheld = annotation?.kind === "withheld"
                       return (
-                        <TouchableOpacity key={item.name}
+                        <TouchableOpacity accessibilityRole="button" key={item.name}
                           disabled={withheld}
                           onPress={() => {
                             onSelectDrug(item)
@@ -130,7 +130,7 @@ export function PremedicationLibrarySheet({
         </View>
       ) : (
         <View style={{ gap:14 }}>
-          <TouchableOpacity onPress={onBackToLibrary}>
+          <TouchableOpacity accessibilityRole="button" onPress={onBackToLibrary}>
             <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{backLabel}</Text>
           </TouchableOpacity>
           <Text style={{ color:shade("#f8fafc"), fontSize:16, fontWeight:"700" }}>{drugLabel(drug.name)}</Text>
@@ -169,7 +169,7 @@ export function PremedicationLibrarySheet({
             )}
           </View>
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={onAdd}
             disabled={!dose}
             style={{ backgroundColor: dose ? shade("#1e3a5f") : shade("#111111"), borderRadius:12,

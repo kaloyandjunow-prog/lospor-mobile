@@ -151,7 +151,7 @@ export function EhrImportPanel({
       <View style={{ flex: 1, backgroundColor: colors.background, padding: 16 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <Text style={{ color: colors.textPrimary, fontSize: 20, fontWeight: "900" }}>{tc("ehrTitle")}</Text>
-          <Pressable onPress={onClose} hitSlop={12}>
+          <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
             <Text style={{ color: colors.textSecondary, fontSize: 15, fontWeight: "800" }}>{tc("lspClose")}</Text>
           </Pressable>
         </View>
@@ -262,7 +262,7 @@ export function EhrImportPanel({
                       {tc("ehrModeBlockedTitle")}
                     </Text>
                     {onRequestModeChange ? (
-                      <Pressable
+                      <Pressable accessibilityRole="button"
                         onPress={onRequestModeChange}
                         style={{ borderRadius: 10, borderCurve: "continuous", borderWidth: 1, borderColor: withAlpha(colors.warning, "88"), paddingVertical: 10, alignItems: "center" }}
                       >
@@ -274,7 +274,7 @@ export function EhrImportPanel({
                   </View>
                 ) : null}
 
-                <Pressable onPress={() => decline(item)} hitSlop={8}>
+                <Pressable accessibilityRole="button" onPress={() => decline(item)} hitSlop={8}>
                   <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "800" }}>{tc("ehrDecline")}</Text>
                 </Pressable>
               </View>
@@ -282,7 +282,7 @@ export function EhrImportPanel({
           })}
 
           {Object.entries(plan.supersededCountByTest).map(([test, count]) => (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={`earlier-${test}`}
               onPress={() => setExpanded(previous => {
                 const next = new Set(previous)
@@ -317,7 +317,7 @@ export function EhrImportPanel({
               </Text>
             </View>
           ) : null}
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={accept}
             disabled={selected.size === 0}
             style={{

@@ -44,7 +44,7 @@ export function LabUnitWheelField({ options, unit, onChange, chooseLabel, doneLa
               <View style={{ alignItems: "center" }}>
                 <WheelColumn values={options.map((_, i) => i)} value={draft} onChange={setDraft} format={(i) => options[i]} label={chooseLabel} testID={`${testID}-unit-wheel`} />
               </View>
-              <TouchableOpacity testID={`${testID}-unit-set`} onPress={() => { onChange(options[draft]); close() }}
+              <TouchableOpacity accessibilityRole="button" testID={`${testID}-unit-set`} onPress={() => { onChange(options[draft]); close() }}
                 style={{ marginTop: 16, minHeight: 48, borderRadius: 12, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ color: colors.background, fontWeight: "800", fontSize: 15 }}>{doneLabel}</Text>
               </TouchableOpacity>

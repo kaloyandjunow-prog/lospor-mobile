@@ -48,7 +48,7 @@ export function TimetableRowEntries({ entries, labelOf, col: _col, onOpenEvent, 
           const mark = glow[ev.id]
           const opens = !!onOpenEvent || (ev.type.startsWith("jet") && !!onEditJet)
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={ev.id}
               testID={`timetable-row-entry-${ev.type}`}
               activeOpacity={opens ? 0.7 : 1}

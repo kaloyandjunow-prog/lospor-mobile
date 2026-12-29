@@ -45,7 +45,7 @@ export function EventList({ groups, search, onSearch, onSelect, label, likely, o
   const eyebrow = (text: string) => <Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "700", letterSpacing: 1, textTransform: "uppercase", marginTop: 16, marginBottom: 6, marginLeft: 2 }}>{text}</Text>
   const box = { borderWidth: 1, borderColor: shade("#262d3a"), borderRadius: 14, overflow: "hidden" as const, backgroundColor: shade("#171c26") }
   const eventRow = (event: ClinicalEventDef, group: EventGroup, indent: number, sub?: string) => (
-    <TouchableOpacity key={`${group.key}:${event.label}`} testID={`event-${event.label}`} onPress={() => onSelect(event, group.isComplication)} style={[row, { paddingLeft: 14 + indent }]}>
+    <TouchableOpacity accessibilityRole="button" key={`${group.key}:${event.label}`} testID={`event-${event.label}`} onPress={() => onSelect(event, group.isComplication)} style={[row, { paddingLeft: 14 + indent }]}>
       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: group.color }} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: shade("#f8fafc"), fontSize: 15, fontWeight: indent > 0 ? "500" : "600" }}>{label(event, group.isComplication)}</Text>
@@ -78,10 +78,10 @@ export function EventList({ groups, search, onSearch, onSelect, label, likely, o
                       <Text style={{ color: shade("#f8fafc"), fontSize: 15, fontWeight: "700" }}>{label(hit.event, false)}</Text>
                       <Text style={{ color: shade("#fbbf24"), fontSize: 12, fontWeight: "600" }}>{formatMessage(tc("evlUsually"), { from: item.from, percent: Math.round(item.probability * 100) })}</Text>
                     </View>
-                    <TouchableOpacity testID={`likely-dismiss-${item.event}`} accessibilityLabel={tc("evlDismiss")} onPress={() => onDismissLikely(successionAutomationId(item.from, item.event))} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+                    <TouchableOpacity accessibilityRole="button" testID={`likely-dismiss-${item.event}`} accessibilityLabel={tc("evlDismiss")} onPress={() => onDismissLikely(successionAutomationId(item.from, item.event))} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
                       <Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800" }}>{tc("evlDismiss")}</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity testID={`likely-log-${item.event}`} onPress={() => onSelect(hit.event, false, successionAutomationId(item.from, item.event))}
+                    <TouchableOpacity accessibilityRole="button" testID={`likely-log-${item.event}`} onPress={() => onSelect(hit.event, false, successionAutomationId(item.from, item.event))}
                       style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 10, borderWidth: 1, borderColor: shade("#a67cff"), backgroundColor: shade("#a67cff") + "26", justifyContent: "center" }}>
                       <Text style={{ color: shade("#c4b0ff"), fontWeight: "800", fontSize: 13 }}>{tc("evlLog")}</Text>
                     </TouchableOpacity>
@@ -98,7 +98,7 @@ export function EventList({ groups, search, onSearch, onSelect, label, likely, o
               const total = category.events.length + (category.isComplication ? systems.reduce((sum, system) => sum + system.events.length, 0) : 0)
               return (
                 <View key={category.key}>
-                  <TouchableOpacity testID={`event-category-${category.key}`} accessibilityState={{ expanded: isOpen }} onPress={() => { setOpen(isOpen ? "" : category.key); setOpenSystem("") }} style={row}>
+                  <TouchableOpacity accessibilityRole="button" testID={`event-category-${category.key}`} accessibilityState={{ expanded: isOpen }} onPress={() => { setOpen(isOpen ? "" : category.key); setOpenSystem("") }} style={row}>
                     <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: category.color }} />
                     <Text style={{ color: shade("#f8fafc"), fontSize: 15, fontWeight: "700", flex: 1 }}>{category.title}</Text>
                     <Text style={{ color: shade("#94a3b8"), fontSize: 13 }}>{total} {isOpen ? "▾" : "▸"}</Text>
@@ -110,7 +110,7 @@ export function EventList({ groups, search, onSearch, onSelect, label, likely, o
                         const systemOpen = openSystem === system.key
                         return (
                           <View key={system.key}>
-                            <TouchableOpacity testID={`event-system-${system.key}`} accessibilityState={{ expanded: systemOpen }} onPress={() => setOpenSystem(systemOpen ? "" : system.key)} style={[row, { minHeight: 48, paddingLeft: 34 }]}>
+                            <TouchableOpacity accessibilityRole="button" testID={`event-system-${system.key}`} accessibilityState={{ expanded: systemOpen }} onPress={() => setOpenSystem(systemOpen ? "" : system.key)} style={[row, { minHeight: 48, paddingLeft: 34 }]}>
                               <Text style={{ color: shade("#e2e8f0"), fontSize: 13.5, fontWeight: "700", flex: 1 }}>{system.title}</Text>
                               <Text style={{ color: shade("#94a3b8"), fontSize: 13 }}>{system.events.length} {systemOpen ? "▾" : "▸"}</Text>
                             </TouchableOpacity>

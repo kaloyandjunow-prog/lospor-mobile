@@ -56,7 +56,7 @@ export function MonitoringSmart({
     <View testID="monitoring-smart" style={{ marginBottom: 20 }}>
       {saving ? <Text testID="monitoring-smart-saving" style={{ color: shade("#94a3b8"), fontSize: 12, marginBottom: 6 }}>{tc("draftSaving")}</Text> : null}
       {saveError ? <Text testID="monitoring-smart-save-error" style={{ color: shade("#fca5a5"), fontSize: 12, marginBottom: 6 }}>{tc("draftSaveFailed")}</Text> : null}
-      <TouchableOpacity testID="monitoring-standard" accessibilityState={{ selected: standard }} onPress={() => onChange(toggleStandardMonitoring(monitoring))}
+      <TouchableOpacity accessibilityRole="button" testID="monitoring-standard" accessibilityState={{ selected: standard }} onPress={() => onChange(toggleStandardMonitoring(monitoring))}
         style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 14, borderWidth: 2,
           borderColor: standard ? shade("#22c55e") : shade("#2a3140"), backgroundColor: standard ? shade("#0f2a1a") : shade("#171c26") }}>
         <View style={{ flex: 1 }}>
@@ -83,12 +83,12 @@ export function MonitoringSmart({
               {due ? <Text style={{ color: shade("#fbbf24"), fontSize: 12 }}>{tc("msmDue")}</Text> : null}
             </View>
             {MONITORING_READINGS[field] ? (
-              <TouchableOpacity testID={`monitoring-reading-${field}`} onPress={() => onReading(field)}
+              <TouchableOpacity accessibilityRole="button" testID={`monitoring-reading-${field}`} onPress={() => onReading(field)}
                 style={[side, { borderColor: due ? shade("#fbbf24") : shade("#a67cff"), backgroundColor: due ? "transparent" : shade("#a67cff") + "26" }]}>
                 <Text style={{ color: due ? shade("#fbbf24") : shade("#c4b0ff"), fontWeight: "800", fontVariant: ["tabular-nums"] }}>{reading?.text ?? tc("msmLog")}</Text>
               </TouchableOpacity>
             ) : null}
-            <TouchableOpacity testID={`monitoring-off-${field}`} accessibilityLabel={tc("msmTurnOff")} onPress={() => toggle(field)} style={[side, { borderColor: shade("#334155") }]}>
+            <TouchableOpacity accessibilityRole="button" testID={`monitoring-off-${field}`} accessibilityLabel={tc("msmTurnOff")} onPress={() => toggle(field)} style={[side, { borderColor: shade("#334155") }]}>
               <Text style={{ color: shade("#94a3b8"), fontWeight: "800", fontSize: 12 }}>{tc("msmTurnOff")}</Text>
             </TouchableOpacity>
           </View>
@@ -104,16 +104,16 @@ export function MonitoringSmart({
             <Text style={{ color: shade("#f8fafc"), fontWeight: "700", fontSize: 14 }}>{name(item.field)}</Text>
             <Text style={{ color: shade("#fbbf24"), fontSize: 12 }}>{tc(REASON[item.reason] as Parameters<typeof tc>[0])}</Text>
           </View>
-          <TouchableOpacity testID={`monitoring-add-${item.field}`} accessibilityLabel={tc("msmAdd")} accessibilityState={{ selected: monitoring.includes(item.field) }} onPress={() => toggle(item.field)} style={[side, { borderColor: shade("#a67cff"), backgroundColor: shade("#a67cff") + "26" }]}>
+          <TouchableOpacity accessibilityRole="button" testID={`monitoring-add-${item.field}`} accessibilityLabel={tc("msmAdd")} accessibilityState={{ selected: monitoring.includes(item.field) }} onPress={() => toggle(item.field)} style={[side, { borderColor: shade("#a67cff"), backgroundColor: shade("#a67cff") + "26" }]}>
             <Text style={{ color: shade("#c4b0ff"), fontWeight: "800" }}>{tc("msmAdd")}</Text>
           </TouchableOpacity>
-          <TouchableOpacity testID={`monitoring-hide-${item.field}`} accessibilityLabel={tc("msmHide")} onPress={() => onHide(item)} style={[side, { borderColor: shade("#334155") }]}>
+          <TouchableOpacity accessibilityRole="button" testID={`monitoring-hide-${item.field}`} accessibilityLabel={tc("msmHide")} onPress={() => onHide(item)} style={[side, { borderColor: shade("#334155") }]}>
             <Text style={{ color: shade("#94a3b8"), fontWeight: "800", fontSize: 12 }}>{tc("msmHide")}</Text>
           </TouchableOpacity>
         </View>
       ))}
 
-      <TouchableOpacity testID="monitoring-more" onPress={() => setMore(value => !value)} style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: shade("#334155"), alignItems: "center", justifyContent: "center", marginTop: 6, marginBottom: more ? 14 : 0 }}>
+      <TouchableOpacity accessibilityRole="button" testID="monitoring-more" onPress={() => setMore(value => !value)} style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: shade("#334155"), alignItems: "center", justifyContent: "center", marginTop: 6, marginBottom: more ? 14 : 0 }}>
         <Text style={{ color: shade("#a67cff"), fontWeight: "800" }}>{more ? tc("msmFewer") : tc("msmMore").replace("{count}", String(availableCount))}</Text>
       </TouchableOpacity>
       {more ? <MonitoringGroups monitoring={monitoring} onToggle={toggle} monitoringOpts={monitoringOpts} /> : null}

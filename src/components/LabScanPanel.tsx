@@ -193,10 +193,10 @@ export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOpt
         <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17 }}>{tc("aiScanNeedsConsent")}</Text>
       ) : (
       <View style={{ flexDirection: "row", gap: 10 }}>
-        <Pressable onPress={() => pick("camera")} disabled={scanning} style={{ flex: 1, borderRadius: 12, borderCurve: "continuous", backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: withAlpha(colors.primary, "66"), paddingVertical: 12, alignItems: "center" }}>
+        <Pressable accessibilityRole="button" onPress={() => pick("camera")} disabled={scanning} style={{ flex: 1, borderRadius: 12, borderCurve: "continuous", backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: withAlpha(colors.primary, "66"), paddingVertical: 12, alignItems: "center" }}>
           <Text style={{ color: colors.primary, fontWeight: "900", fontSize: 13 }}>{tc("lspCamera")}</Text>
         </Pressable>
-        <Pressable onPress={() => pick("library")} disabled={scanning} style={{ flex: 1, borderRadius: 12, borderCurve: "continuous", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, paddingVertical: 12, alignItems: "center" }}>
+        <Pressable accessibilityRole="button" onPress={() => pick("library")} disabled={scanning} style={{ flex: 1, borderRadius: 12, borderCurve: "continuous", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, paddingVertical: 12, alignItems: "center" }}>
           <Text style={{ color: colors.textSecondary, fontWeight: "900", fontSize: 13 }}>{tc("lspGallery")}</Text>
         </Pressable>
       </View>
@@ -212,7 +212,7 @@ export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOpt
         <View style={{ flex: 1, backgroundColor: colors.background, padding: 16 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
             <Text style={{ color: colors.textPrimary, fontSize: 20, fontWeight: "900" }}>{tc("lspReviewLabs")}</Text>
-            <Pressable onPress={() => setReviewOpen(false)}>
+            <Pressable accessibilityRole="button" onPress={() => setReviewOpen(false)}>
               <Text style={{ color: colors.textSecondary, fontSize: 15, fontWeight: "800" }}>{tc("lspClose")}</Text>
             </Pressable>
           </View>
@@ -222,7 +222,7 @@ export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOpt
               <Text style={{ color: colors.textMuted, textAlign: "center", marginTop: 32 }}>{tc("lspNoLabResultsFound")}</Text>
             ) : results.map((row, idx) => (
               <View key={`${row.test}-${idx}`} style={{ backgroundColor: colors.surfaceRaised, borderRadius: 14, borderCurve: "continuous", borderWidth: 1, borderColor: row.selected ? withAlpha(colors.primary, "66") : colors.border, padding: 12, gap: 8 }}>
-                <Pressable onPress={() => update(idx, { selected: !row.selected })} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <Pressable accessibilityRole="button" onPress={() => update(idx, { selected: !row.selected })} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                   <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "900" }}>{row.selected ? tc("lspAdd") : tc("lspSkip")}</Text>
                   <Text style={{ color: row.selected ? colors.primary : colors.textMuted, fontSize: 12, fontWeight: "900" }}>{row.selected ? tc("lspSelected") : tc("lspSkipped")}</Text>
                 </Pressable>
@@ -254,7 +254,7 @@ export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOpt
             ))}
           </ScrollView>
 
-          <Pressable onPress={addSelected} style={{ position: "absolute", left: 16, right: 16, bottom: 22, borderRadius: 14, borderCurve: "continuous", backgroundColor: colors.primary, paddingVertical: 14, alignItems: "center" }}>
+          <Pressable accessibilityRole="button" onPress={addSelected} style={{ position: "absolute", left: 16, right: 16, bottom: 22, borderRadius: 14, borderCurve: "continuous", backgroundColor: colors.primary, paddingVertical: 14, alignItems: "center" }}>
             <Text style={{ color: shade("#fff"), fontSize: 15, fontWeight: "900" }}>{tc("lspAddSelected")}</Text>
           </Pressable>
         </View>

@@ -19,7 +19,7 @@ export function SummaryCard({
       backgroundColor: colors.surfaceRaised, borderRadius: 16,
       borderWidth: 1, borderColor: colors.border, marginBottom: 12, overflow: "hidden",
     }}>
-      <Pressable
+      <Pressable accessibilityRole="button"
         onPress={() => setOpen(v => !v)}
         style={{
           flexDirection: "row", alignItems: "center", justifyContent: "space-between",

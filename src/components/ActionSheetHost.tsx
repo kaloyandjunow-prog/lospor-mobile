@@ -46,7 +46,7 @@ export function ActionSheetHost() {
       ) : null}
 
       {mainActions.map((a, i) => (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           key={`${a.label}-${i}`}
           onPress={() => run(a)}
           style={{
@@ -70,7 +70,7 @@ export function ActionSheetHost() {
         </TouchableOpacity>
       ))}
 
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         onPress={cancel}
         style={{ paddingVertical: 14, paddingHorizontal: 12, borderRadius: 12, marginTop: 4 }}
       >
@@ -105,7 +105,7 @@ export function ActionSheetHost() {
         style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.65)", justifyContent: "flex-end" }}
         onPress={cancel}
       >
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={{
             backgroundColor: colors.surfaceRaised,
             borderTopLeftRadius: 22,
@@ -127,7 +127,7 @@ export function ActionSheetHost() {
 
 function SidewaysBackdrop({ onPress, children }: { onPress: () => void; children: ReactNode }) {
   return (
-    <Pressable
+    <Pressable accessibilityRole="button"
       style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "center", alignItems: "flex-end" }}
       onPress={onPress}
     >

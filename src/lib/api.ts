@@ -305,6 +305,11 @@ export async function apiJson<T>(path: string, init?: ApiRequestInit): Promise<T
   return res.json()
 }
 
+/** Why a case did not open: signed out, or no answer from the server. An expired sign-in used to say "check your connection". */
+export function caseLoadErrorKey(err: unknown): "caseLoadSignedOut" | "caseLoadFailed" {
+  return err instanceof ApiError && err.status === 401 ? "caseLoadSignedOut" : "caseLoadFailed"
+}
+
 export type StoredSession =
   | { status: "authenticated"; accountId: string }
   | { status: "signed-out" }

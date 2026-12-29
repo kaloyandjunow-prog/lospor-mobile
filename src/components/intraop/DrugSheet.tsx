@@ -396,7 +396,7 @@ export function DrugSheet({
       title={drugPick ? drugLabel(drugPick.name) : drugCat ? groupLabel(drugCat.cat) : mode === "browse" ? tc("dsBrowseDrugs") : mode === "favourites" ? tc("dsFavouriteDrugs") : scenario ? scenarioLabel(scenario) : tc("dsAddDrug")} footer={footer} full>
       {drugPick ? (
         <View>
-          <TouchableOpacity onPress={() => {
+          <TouchableOpacity accessibilityRole="button" onPress={() => {
             if (searchOnlySelection) {
               replaceSelection({ pick: null, dose: "" })
               setSearchOnlySelection(null)
@@ -438,7 +438,7 @@ export function DrugSheet({
                 || (!structuredPediatricSurface && !selectedPediatricProfile)
               ))}
               value={drugDose} onValueChange={setDrugDose}
-              freeTyping
+              freeTyping showMass
               units={unitChoice ? [...DOSE_UNITS] : undefined} unit={activeUnit}
               onUnitChange={unit => setDrugPick({ ...drugPick, unit })}
               {...activeRange}
@@ -480,7 +480,7 @@ export function DrugSheet({
             />
           </View>
           {canStartAsInfusion && !searchOnlySelection && (
-            <TouchableOpacity onPress={onStartAsInfusion}
+            <TouchableOpacity accessibilityRole="button" onPress={onStartAsInfusion}
               style={{ backgroundColor:shade("#111820"), borderRadius:14, padding:16, alignItems:"center",
                 borderWidth:1, borderColor: (drugCat?.color ?? shade("#3b82f6")) + "66" }}>
               <Text style={{ color: drugCat?.color ?? shade("#93c5fd"), fontSize:14, fontWeight:"700" }}>

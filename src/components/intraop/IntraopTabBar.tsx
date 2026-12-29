@@ -41,7 +41,7 @@ function IntraopTabBarComponent({ tab, onSelect, tc, screenWidth, railRef, layou
             : t === "fluids" ? tc("fluidStatusTab")
             : tc("eventLog")
           return (
-          <TouchableOpacity key={t} onPress={() => onSelect(t)}
+          <TouchableOpacity accessibilityRole="button" key={t} onPress={() => onSelect(t)}
             onLayout={(e) => { layouts.current[t] = { x: e.nativeEvent.layout.x, width: e.nativeEvent.layout.width } }}
             style={{ paddingHorizontal:16, paddingVertical:8, minHeight:44, alignItems:"center", justifyContent:"center",
               borderBottomWidth:2, borderBottomColor: tab===t ? shade("#3b82f6") : "transparent" }}>

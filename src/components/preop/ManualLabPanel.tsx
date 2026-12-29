@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { Pressable, Text, TextInput, View } from "react-native"
 import { displayClinicalCode } from "@/lib/clinical-display"
-import { LAB_CATEGORIES, getLabOutOfRange, parseLabValue, searchLabs, type LabTest } from "@/lib/labs"
+import { LAB_CATEGORIES, getLabByName, getLabOutOfRange, parseLabValue, searchLabs, type LabTest } from "@/lib/labs"
 import { usePreferences } from "@/lib/preferences-context"
 import { labEntryShown, labUnitOptions, withLabEntry } from "@lospor/core/lab-unit-conversion"
 import { LabUnitWheelField } from "@/components/LabUnitWheelField"
@@ -38,7 +38,7 @@ export function ManualLabPanel({ value, onChange, labelManualLabEntry, labelHide
       {value.length > 0 ? (
         <View style={{ backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, overflow: "hidden", marginBottom: 12 }}>
           {value.map((row, idx) => {
-            const testDef = searchLabs(row.test)[0]?.test
+            const testDef = getLabByName(row.test)
             // "5,8" as typed here is 5.8: parseFloat read 5 and lost a high potassium flag (10.9.0).
             const numeric = row.unconverted ? null : parseLabValue(row.value)
             const shown = labEntryShown(row)
@@ -60,7 +60,7 @@ export function ManualLabPanel({ value, onChange, labelManualLabEntry, labelHide
                     chooseLabel={tc("labUnitChoose")} doneLabel={tc("labUnitDone")} testID={`manual-lab-${idx}`} />
                   {shown.converted ? <Text style={{ color: colors.textMuted, fontSize: 12 }}>= {row.value} {row.unit}</Text> : null}
                 </View>
-                <Pressable onPress={() => onChange(value.filter((item) => item.test !== row.test))}>
+                <Pressable accessibilityRole="button" onPress={() => onChange(value.filter((item) => item.test !== row.test))}>
                   <Text style={{ color: colors.danger, fontSize: 16, fontWeight: "900" }}>✕</Text>
                 </Pressable>
               </View>
@@ -71,7 +71,7 @@ export function ManualLabPanel({ value, onChange, labelManualLabEntry, labelHide
         </View>
       ) : null}
 
-      <Pressable onPress={() => setExpanded(!expanded)} style={{ borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 12, marginBottom: expanded ? 12 : 0 }}>
+      <Pressable accessibilityRole="button" onPress={() => setExpanded(!expanded)} style={{ borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 12, marginBottom: expanded ? 12 : 0 }}>
         <Text style={{ color: colors.textSecondary, fontSize: 14, fontWeight: "900" }}>{expanded ? (labelHideManualLab ?? tc("hideManualLab")) : (labelManualLabEntry ?? tc("manualLabEntry"))}</Text>
         <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>{tc("manualLabHint")}</Text>
       </Pressable>
@@ -88,7 +88,7 @@ export function ManualLabPanel({ value, onChange, labelManualLabEntry, labelHide
           {filtered ? (
             <View style={{ backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, overflow: "hidden" }}>
               {filtered.slice(0, 8).map((result, idx) => (
-                <Pressable key={result.test.name} onPress={() => addTest(result.test)} style={{ padding: 12, borderBottomWidth: idx < Math.min(filtered.length, 8) - 1 ? 1 : 0, borderBottomColor: colors.border }}>
+                <Pressable accessibilityRole="button" key={result.test.name} onPress={() => addTest(result.test)} style={{ padding: 12, borderBottomWidth: idx < Math.min(filtered.length, 8) - 1 ? 1 : 0, borderBottomColor: colors.border }}>
                   <Text style={{ color: colors.textPrimary, fontWeight: "900" }}>{displayClinicalCode("labTest", result.test.name, language, { label: result.test.name })}</Text>
                   <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>{displayClinicalCode("labCategory", result.category.id, language, { label: result.category.label })} - {result.test.unit}</Text>
                 </Pressable>
@@ -96,11 +96,11 @@ export function ManualLabPanel({ value, onChange, labelManualLabEntry, labelHide
             </View>
           ) : LAB_CATEGORIES.map((cat) => (
             <View key={cat.id} style={{ marginBottom: 8 }}>
-              <Pressable onPress={() => setCategory(category === cat.id ? null : cat.id)} style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 12 }}>
+              <Pressable accessibilityRole="button" onPress={() => setCategory(category === cat.id ? null : cat.id)} style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 12 }}>
                 <Text style={{ color: colors.textSecondary, fontWeight: "900" }}>{displayClinicalCode("labCategory", cat.id, language, { label: cat.label })}</Text>
               </Pressable>
               {category === cat.id ? cat.tests.map((test) => (
-                <Pressable key={test.name} onPress={() => addTest(test)} style={{ paddingHorizontal: 14, paddingVertical: 10 }}>
+                <Pressable accessibilityRole="button" key={test.name} onPress={() => addTest(test)} style={{ paddingHorizontal: 14, paddingVertical: 10 }}>
                   <Text style={{ color: colors.textMuted, fontWeight: "800" }}>{displayClinicalCode("labTest", test.name, language, { label: test.name })} ({test.unit})</Text>
                 </Pressable>
               )) : null}

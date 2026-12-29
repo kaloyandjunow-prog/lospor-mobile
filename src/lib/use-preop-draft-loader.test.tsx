@@ -13,6 +13,7 @@ vi.mock("@/lib/notify", () => ({ notify: vi.fn() }))
 vi.mock("@/lib/local-case-store", () => ({ loadLocalCaseDraft: vi.fn(async () => null) }))
 vi.mock("@/lib/api", () => ({
   ApiError: class ApiError extends Error { status = 0 },
+  caseLoadErrorKey: () => "caseLoadFailed",
   apiJson: vi.fn(() => new Promise((resolve, reject) => {
     state.resolveCase = resolve
     state.rejectCase = reject

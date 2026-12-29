@@ -55,7 +55,7 @@ export function AppearanceSettings() {
  * shown and typed in vitals entry. Drugs, infusions, fluids and labs are not affected.
  */
 export function UnitsSettings() {
-  const { t, tc, heightUnit, setHeightUnit, weightUnit, setWeightUnit, temperatureUnit, setTemperatureUnit, etco2Unit, setEtco2Unit, cvpUnit, setCvpUnit } = usePreferences()
+  const { t, tc, language, heightUnit, setHeightUnit, weightUnit, setWeightUnit, temperatureUnit, setTemperatureUnit, etco2Unit, setEtco2Unit, cvpUnit, setCvpUnit } = usePreferences()
   return (
     <>
       <SectionIntro text={t("settingsCatUnitsDesc")} />
@@ -69,7 +69,7 @@ export function UnitsSettings() {
         <SettingsRow label="EtCO₂" subtitle={etco2Unit === "mmHg" ? "mmHg" : "kPa"}
           onPress={() => setEtco2Unit(etco2Unit === "mmHg" ? "kPa" : "mmHg")} />
         {/* CVP is stored and exported in mmHg either way: switching re-renders existing cases, it does not alter them. */}
-        <SettingsRow label="CVP" subtitle={cvpUnit === "cmH2O" ? "cmH₂O" : "mmHg"}
+        <SettingsRow label={language === "bg" ? "ЦВН" : "CVP"} subtitle={cvpUnit === "cmH2O" ? "cmH₂O" : "mmHg"}
           onPress={() => setCvpUnit(cvpUnit === "cmH2O" ? "mmHg" : "cmH2O")} last />
       </Card>
     </>

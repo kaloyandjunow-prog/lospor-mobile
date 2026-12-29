@@ -58,7 +58,7 @@ export function InstitutionPicker({
             <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "700" }}>
               {searchLabel}
             </Text>
-            <TouchableOpacity onPress={onClose}>
+            <TouchableOpacity accessibilityRole="button" onPress={onClose}>
               <Text style={{ color: colors.textMuted, fontSize: 20 }}>×</Text>
             </TouchableOpacity>
           </View>
@@ -83,7 +83,7 @@ export function InstitutionPicker({
               renderItem={({ item }) => {
                 const selected = current?.id === item.id
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     onPress={() => onSelect(item)}
                     style={{
                       paddingVertical: 12, paddingHorizontal: 4,
@@ -171,7 +171,7 @@ export function FavouritePicker({
               <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "800" }}>{title}</Text>
               <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>{formatMessage(tc("selectedCount"), { count: `${draft.length}/8` })}</Text>
             </View>
-            <TouchableOpacity onPress={onClose}>
+            <TouchableOpacity accessibilityRole="button" onPress={onClose}>
               <Text style={{ color: colors.textMuted, fontSize: 20 }}>✕</Text>
             </TouchableOpacity>
           </View>
@@ -196,7 +196,7 @@ export function FavouritePicker({
                 optionMatchesPreference(category, item, preference),
               )
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={() => toggle(item)}
                   style={{
                     paddingVertical: 11,
@@ -220,7 +220,7 @@ export function FavouritePicker({
               )
             }}
           />
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={() => onSave(draft)}
             style={{ marginTop: 14, paddingVertical: 14, borderRadius: 12, alignItems: "center", backgroundColor: colors.primary }}
           >

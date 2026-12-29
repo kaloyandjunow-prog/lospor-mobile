@@ -77,7 +77,7 @@ export function DrugPickerMenu({
   if (drugCat) {
     return (
       <View>
-        <TouchableOpacity onPress={onClearCategory} style={{ marginBottom:14 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={onClearCategory} style={{ marginBottom:14 }}>
           <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{tc("back")}</Text>
         </TouchableOpacity>
         <View style={{ flexDirection:"row", flexWrap:"wrap", gap:10 }}>
@@ -98,7 +98,7 @@ export function DrugPickerMenu({
   if (mode === "scenario" && scenario) {
     return (
       <View>
-        <TouchableOpacity onPress={onBackHome} style={{ marginBottom:14 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={onBackHome} style={{ marginBottom:14 }}>
           <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{tc("back")}</Text>
         </TouchableOpacity>
         <View style={{ flexDirection:"row", flexWrap:"wrap", gap:10 }}>
@@ -119,7 +119,7 @@ export function DrugPickerMenu({
   if (mode === "favourites") {
     return (
       <View>
-        <TouchableOpacity onPress={onBackHome} style={{ marginBottom:14 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={onBackHome} style={{ marginBottom:14 }}>
           <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{tc("back")}</Text>
         </TouchableOpacity>
         {favouriteItems.length === 0 ? (
@@ -145,7 +145,7 @@ export function DrugPickerMenu({
     return (
       // The field and its results: the PWA places the whole box above the keyboard (centre-field.ts).
       <View {...({ dataSet: { searchField: "true" } } as object)}>
-        <TouchableOpacity onPress={onBackHome} style={{ marginBottom:14 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={onBackHome} style={{ marginBottom:14 }}>
           <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{tc("back")}</Text>
         </TouchableOpacity>
         <TextInput returnKeyType="search"

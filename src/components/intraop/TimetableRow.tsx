@@ -118,7 +118,7 @@ function TimetableRowComponent({
         borderTopWidth: isNow ? 1 : 0, borderTopColor: shade("#f9731633"),
       }}>
         {/* Header — tap to collapse */}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={onCollapse}
           activeOpacity={0.7}
           style={{
@@ -179,7 +179,7 @@ function TimetableRowComponent({
                 const canOpen = !!onOpenRunning || legacyManage
                 return (
                   <View key={item.id}>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     testID={`timetable-running-${item.id}`}
                     activeOpacity={canOpen ? 0.7 : 1}
                     onPress={() => {
@@ -242,7 +242,7 @@ function TimetableRowComponent({
           }}>{tc("trAddNow")}</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {quickAddButtons(tc, jetOn).map(btn => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={btn.action}
                 testID={`timetable-quick-add-${btn.action}`}
                 onPress={() => onQuickAdd(col, btn.action)}

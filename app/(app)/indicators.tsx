@@ -56,8 +56,9 @@ export default function IndicatorsScreen() {
 
   const fewer = t("indFewer")
   const pct = (value: number) => `${Math.round(value * 100)} %`
-  const share = (value: Share) => value.share == null ? fewer : `${pct(value.share)} (${value.count}/${value.of})`
-  const median = (value: Spread, unit = "") => value.median == null ? fewer : `${value.median}${unit ? ` ${unit}` : ""}`
+  // Withheld: says why. No cases at all: a dash.
+  const share = (value: Share) => value.of === 0 ? "—" : value.share == null ? t("indTooFew") : `${pct(value.share)} (${value.count}/${value.of})`
+  const median = (value: Spread, unit = "") => value.n === 0 ? "—" : value.median == null ? t("indTooFew") : `${value.median}${unit ? ` ${unit}` : ""}`
   const report = data?.report
   const bandLabel = (key: string) => {
     const band = data?.config.hypotensionBands.find(item => item.key === key)

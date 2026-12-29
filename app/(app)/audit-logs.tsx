@@ -165,7 +165,7 @@ export default function AuditLogsScreen() {
                 <ActivityIndicator color={colors.primary} />
               </View>
             ) : logs.length < total ? (
-              <TouchableOpacity onPress={loadMore} style={{ alignItems: "center", paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: withAlpha(colors.primary, "66") }}>
+              <TouchableOpacity accessibilityRole="button" onPress={loadMore} style={{ alignItems: "center", paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: withAlpha(colors.primary, "66") }}>
                 <Text style={{ color: colors.primary, fontWeight: "800" }}>{t("loadMore")}</Text>
               </TouchableOpacity>
             ) : undefined}
@@ -206,7 +206,7 @@ export default function AuditLogsScreen() {
                   marginBottom: 10,
                 }}
               />
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => {
                   setAction("")
                   setFilterOpen(false)
@@ -221,7 +221,7 @@ export default function AuditLogsScreen() {
                 keyExtractor={item => item.code}
                 ListEmptyComponent={<Text style={{ color: colors.textMuted, padding: 16 }}>{t("noAuditActions")}</Text>}
                 renderItem={({ item }) => (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     onPress={() => {
                       setAction(item.code)
                       setFilterOpen(false)
@@ -236,7 +236,7 @@ export default function AuditLogsScreen() {
                   </TouchableOpacity>
                 )}
               />
-              <TouchableOpacity onPress={() => setFilterOpen(false)} style={{ paddingVertical: 14, alignItems: "center" }}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setFilterOpen(false)} style={{ paddingVertical: 14, alignItems: "center" }}>
                 <Text style={{ color: colors.textMuted, fontWeight: "800" }}>{t("cancel")}</Text>
               </TouchableOpacity>
             </Pressable>

@@ -78,11 +78,11 @@ export function AirwaySmart({
               </View>
               {out ? <Text style={{ color: shade("#fca5a5"), fontSize: 12, fontWeight: "700" }}>{entry.status === "failed" ? tc("awxFailed") : tc("awxReplaced")}{entry.endedAt ? ` ${timeOf(entry.endedAt)}` : ""}</Text> : null}
               {(entry.instruments?.length ?? 0) > 0 ? <Text style={{ color: shade("#94a3b8"), fontSize: 12 }}>{tc("asmVia").replace("{tools}", entry.instruments!.map(toolLabel).join(" · "))}</Text> : null}
-              {canReintubate ? <TouchableOpacity testID={`airway-smart-reintubate-${entry.id}`} style={[small, { alignSelf: "flex-start", marginTop: 6 }]}
+              {canReintubate ? <TouchableOpacity accessibilityRole="button" testID={`airway-smart-reintubate-${entry.id}`} style={[small, { alignSelf: "flex-start", marginTop: 6 }]}
                 onPress={() => setRequest({ device: entry.device, source: "tab", replaces: { id: entry.id, reason: "failed_device" } })}><Text style={{ color: shade("#e2e8f0"), fontWeight: "700", fontSize: 12 }}>{tc("asmReintubate")}</Text></TouchableOpacity> : null}
-              {canExchange ? <TouchableOpacity testID={`airway-smart-exchange-${entry.id}`} style={[small, { alignSelf: "flex-start", marginTop: 6 }]}
+              {canExchange ? <TouchableOpacity accessibilityRole="button" testID={`airway-smart-exchange-${entry.id}`} style={[small, { alignSelf: "flex-start", marginTop: 6 }]}
                 onPress={() => setRequest({ device: entry.device, source: "tab", replaces: { id: entry.id, reason: "planned" } })}><Text style={{ color: shade("#e2e8f0"), fontWeight: "700", fontSize: 12 }}>{tc("asmExchange")}</Text></TouchableOpacity> : null}
-              <TouchableOpacity testID={`airway-smart-remove-${entry.id}`} style={[small, { alignSelf: "flex-start", marginTop: 6, borderColor: shade("#7f1d1d") }]}
+              <TouchableOpacity accessibilityRole="button" testID={`airway-smart-remove-${entry.id}`} style={[small, { alignSelf: "flex-start", marginTop: 6, borderColor: shade("#7f1d1d") }]}
                 onPress={() => {
                   const next = entries.filter(candidate => candidate.id !== entry.id)
                   if (onRemove) onRemove(entry, next)
@@ -101,7 +101,7 @@ export function AirwaySmart({
             const hint = live.some(entry => sameSizeSuggestion(entry.device, device)) ? null : [suggestion.oralTubeSize ?? suggestion.nasalTubeSize ?? suggestion.lmaSize, suggestion.oralCuffed === true || suggestion.nasalCuffed === true ? tc("asmCuffed") : null].filter(item => item != null).join(" · ")
             const on = request?.device === device
             return (
-              <TouchableOpacity key={device} testID={`airway-smart-card-${device}`} accessibilityState={{ selected: on }} onPress={() => setRequest(current => current?.device === device && current.replaces == null ? null : { device, source: "tab" })}
+              <TouchableOpacity accessibilityRole="button" key={device} testID={`airway-smart-card-${device}`} accessibilityState={{ selected: on }} onPress={() => setRequest(current => current?.device === device && current.replaces == null ? null : { device, source: "tab" })}
                 style={{ flex: 1, minHeight: 76, borderRadius: 14, borderWidth: 2, alignItems: "center", justifyContent: "center", padding: 6,
                   borderColor: on ? shade("#a67cff") : shade("#2a3140"), backgroundColor: on ? shade("#a67cff") + "26" : shade("#171c26") }}>
                 <Text style={{ color: shade("#f8fafc"), fontWeight: "800", fontSize: 15, textAlign: "center" }}>{deviceLabel(device)}</Text>
@@ -114,7 +114,7 @@ export function AirwaySmart({
       ))}</View>
       {choices.other.length > 0 ? (
         <>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             testID="airway-smart-more"
             accessibilityState={{ expanded: showOther }}
             onPress={() => setShowOther(value => !value)}
@@ -127,7 +127,7 @@ export function AirwaySmart({
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
               {choices.other.map(device => (
                 <Fragment key={device}>
-                  <TouchableOpacity testID={`airway-smart-other-${device}`} style={[small, { minHeight: 44 }]} onPress={() => setRequest({ device, source: "tab" })}>
+                  <TouchableOpacity accessibilityRole="button" testID={`airway-smart-other-${device}`} style={[small, { minHeight: 44 }]} onPress={() => setRequest({ device, source: "tab" })}>
                     <Text style={{ color: shade("#e2e8f0"), fontWeight: "700" }}>{deviceLabel(device)}</Text>
                   </TouchableOpacity>
                   {request?.device === device ? <View style={{ width: "100%" }}>{panel}</View> : null}

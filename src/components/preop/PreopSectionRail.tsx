@@ -78,7 +78,7 @@ export function PreopSectionRail({ labels, activeSection, sectionRailRef, header
           const isActive = activeSection === section.key
           const peopleHere = activity.enabled ? activity.peopleAt(`preop:${section.key}`) : []
           return <View key={section.key} style={{ alignItems: "center", paddingTop: activity.enabled ? 10 : 0 }} onLayout={event => onPillLayout(section.key, event)}>
-            <Pressable onPress={() => onJump(section.key)} style={{ minHeight: 44, borderRadius: 999, borderWidth: 1, borderColor: isActive ? withAlpha(colors.primary, "AA") : colors.border, backgroundColor: isActive ? colors.primarySoft : colors.surfaceRaised, paddingHorizontal: 17, alignItems: "center", justifyContent: "center" }}>
+            <Pressable accessibilityRole="button" onPress={() => onJump(section.key)} style={{ minHeight: 44, borderRadius: 999, borderWidth: 1, borderColor: isActive ? withAlpha(colors.primary, "AA") : colors.border, backgroundColor: isActive ? colors.primarySoft : colors.surfaceRaised, paddingHorizontal: 17, alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: isActive ? colors.primary : colors.textSecondary, fontSize: 13, fontWeight: "900" }}>{section.label}</Text>
             </Pressable>
             {isActive && <View style={{ height: 2, borderRadius: 1, backgroundColor: colors.primary, width: "80%", marginTop: 3 }} />}

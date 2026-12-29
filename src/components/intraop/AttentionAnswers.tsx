@@ -60,14 +60,14 @@ export function AttentionAnswers({ id, kind, onAnswer, actions, choices = [], ch
   return (
     <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
       {choices.map(choice => (
-        <TouchableOpacity key={choice} testID={`attention-choice-${choice}-${id}`} onPress={() => onAnswer(id, "log_complication", choice)}
+        <TouchableOpacity accessibilityRole="button" key={choice} testID={`attention-choice-${choice}-${id}`} onPress={() => onAnswer(id, "log_complication", choice)}
           style={{ flexGrow: 1, minHeight: 44, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, alignItems: "center", justifyContent: "center",
             backgroundColor: shade("#1c1c1c"), borderWidth: 1, borderColor: shade("#22c55e55") }}>
           <Text style={{ color: shade("#86efac"), fontWeight: "700", fontSize: 13 }}>{choiceLabel(choice)}</Text>
         </TouchableOpacity>
       ))}
       {shown.map(answer => (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           key={answer.action}
           testID={`${answer.testId}-${id}`}
           onPress={() => onAnswer(id, answer.action)}

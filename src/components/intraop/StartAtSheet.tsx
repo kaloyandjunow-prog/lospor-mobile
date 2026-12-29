@@ -41,7 +41,7 @@ export function StartAtSheet({ visible, value, onClose, onChange, dayKey, todayK
       <Text style={{ color:colors.textMuted, fontSize:12, fontWeight:"700", letterSpacing:1.1,
         textTransform:"uppercase", marginBottom:8 }}>{tc("startTimeLabel")}</Text>
       <TimeWheel hour={wheel.hour} minute={wheel.minute} onChange={next => onChange(formatClockTime(next))} labels={CELL_MENU_COPY[language === "bg" ? "bg" : "en"].wheel} />
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         onPress={() => onStart(shown)}
         style={{ backgroundColor: shade("#1e1a40"),
           borderRadius:14, padding:18, alignItems:"center",

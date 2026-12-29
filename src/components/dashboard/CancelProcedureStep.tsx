@@ -36,9 +36,9 @@ export function CancelProcedureStep({ reason, setReason, note, setNote, busy, la
       })}
       <TextInput value={note} onChangeText={setNote} maxLength={500} placeholder={reason === "OTHER" ? t("cancellationNoteRequired") : t("cancellationNote")} placeholderTextColor={colors.textMuted} style={{ backgroundColor: colors.surface, color: colors.textPrimary, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, marginTop: 10 }} />
     </OverflowCueScrollView>
-    <TouchableOpacity testID="cancel-confirm" style={{ paddingVertical: 15, marginTop: 12, borderRadius: 12, alignItems: "center", backgroundColor: withAlpha(colors.warning, "22"), borderWidth: 1, borderColor: withAlpha(colors.warning, "66"), opacity: incomplete ? 0.5 : 1 }} onPress={onConfirm} disabled={busy || incomplete}>
+    <TouchableOpacity accessibilityRole="button" testID="cancel-confirm" style={{ paddingVertical: 15, marginTop: 12, borderRadius: 12, alignItems: "center", backgroundColor: withAlpha(colors.warning, "22"), borderWidth: 1, borderColor: withAlpha(colors.warning, "66"), opacity: incomplete ? 0.5 : 1 }} onPress={onConfirm} disabled={busy || incomplete}>
       {busy ? <ActivityIndicator color={colors.warning} /> : <Text style={{ color: colors.warning, fontSize: 16, fontWeight: "800" }}>{t("confirmCancelProcedure")}</Text>}
     </TouchableOpacity>
-    <TouchableOpacity style={{ paddingVertical: 14, alignItems: "center" }} onPress={onBack}><Text style={{ color: colors.textSecondary, fontSize: 16 }}>{t("back")}</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" style={{ paddingVertical: 14, alignItems: "center" }} onPress={onBack}><Text style={{ color: colors.textSecondary, fontSize: 16 }}>{t("back")}</Text></TouchableOpacity>
   </>
 }

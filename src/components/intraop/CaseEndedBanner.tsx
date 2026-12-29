@@ -19,7 +19,7 @@ export function CaseEndedBanner({ tc, resumeSecsLeft, unlimited = false, onResum
       <Text style={{ color:shade("#22c55e"), fontWeight:"800", fontSize:13 }}>{tc("caseEnded")}</Text>
       <View style={{ flexDirection:"row", alignItems:"center", gap:10 }}>
         {(resumeSecsLeft > 0 || unlimited) && (
-          <TouchableOpacity onPress={onResume}
+          <TouchableOpacity accessibilityRole="button" onPress={onResume}
             style={{ paddingHorizontal:12, paddingVertical:6, borderRadius:999,
               borderWidth:1.5, borderColor:shade("#f59e0b"), backgroundColor:shade("#1a140a") }}>
             <Text style={{ color:shade("#f59e0b"), fontWeight:"700", fontSize:12 }}>

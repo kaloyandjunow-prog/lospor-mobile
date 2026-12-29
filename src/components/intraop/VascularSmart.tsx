@@ -73,7 +73,7 @@ export function VascularSmart({
               <Text style={{ color: tone, fontSize: 12, fontWeight: "700" }}>{line.failed ? `${tc("vsmFailed")}${line.failedAt ? ` ${timeOf(line.failedAt)}` : ""}` : line.preexisting ? tc("vsmAlreadyInPlace") : tc("vsmPlacedHere")}</Text>
               {detail ? <Text style={{ color: shade("#94a3b8"), fontSize: 12 }}>{detail}</Text> : null}
               {!line.failed ? (
-                <TouchableOpacity testID={`vascular-smart-fail-${index}`} style={[small, { alignSelf: "flex-start", marginTop: 6 }]}
+                <TouchableOpacity accessibilityRole="button" testID={`vascular-smart-fail-${index}`} style={[small, { alignSelf: "flex-start", marginTop: 6 }]}
                   onPress={() => setRequest({ type, centralType: line.site.startsWith("PICC") ? "PICC" : "CVK", source: "tab", replacesIndex: index })}>
                   <Text style={{ color: shade("#e2e8f0"), fontWeight: "700", fontSize: 12 }}>{tc("vsmFailedButton")}</Text>
                 </TouchableOpacity>
@@ -88,7 +88,7 @@ export function VascularSmart({
         const hint = type === "PERIPHERAL" ? `${suggestedPeripheralGauge(patient)}G` : type === "ARTERIAL" ? `${suggestedArterialGauge(patient)}G` : ""
         const on = request?.type === type && request.replacesIndex == null && !request.ward
         return (
-          <TouchableOpacity key={type} testID={`vascular-smart-card-${type}`} accessibilityState={{ selected: on }} onPress={() => toggleType(type)}
+          <TouchableOpacity accessibilityRole="button" key={type} testID={`vascular-smart-card-${type}`} accessibilityState={{ selected: on }} onPress={() => toggleType(type)}
             style={{ flex: 1, minHeight: 76, borderRadius: 14, borderWidth: 2, alignItems: "center", justifyContent: "center", padding: 6, borderColor: on ? shade("#a67cff") : shade("#2a3140"), backgroundColor: on ? shade("#a67cff") + "26" : shade("#171c26") }}>
             <Text style={{ color: shade("#f8fafc"), fontWeight: "800", fontSize: 15, textAlign: "center" }}>{typeName(type)}</Text>
             {hint ? <Text style={{ color: shade("#94a3b8"), fontSize: 12 }}>{hint} {tc("vsmSuggested")}</Text> : null}
@@ -106,14 +106,14 @@ export function VascularSmart({
       ) : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
         {choices.other.length > 0 ? (showOther ? choices.other.map(type => (
-          <TouchableOpacity key={type} testID={`vascular-smart-other-${type}`} style={[small, { minHeight: 44 }]} onPress={() => toggleType(type)}><Text style={{ color: shade("#e2e8f0"), fontWeight: "700" }}>{typeName(type)}</Text></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" key={type} testID={`vascular-smart-other-${type}`} style={[small, { minHeight: 44 }]} onPress={() => toggleType(type)}><Text style={{ color: shade("#e2e8f0"), fontWeight: "700" }}>{typeName(type)}</Text></TouchableOpacity>
         )) : (
-          <TouchableOpacity testID="vascular-smart-more" style={[small, { minHeight: 44, borderColor: "transparent" }]} onPress={() => setShowOther(true)}><Text style={{ color: shade("#a67cff"), fontWeight: "800" }}>{tc("vsmMoreTypes")}</Text></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" testID="vascular-smart-more" style={[small, { minHeight: 44, borderColor: "transparent" }]} onPress={() => setShowOther(true)}><Text style={{ color: shade("#a67cff"), fontWeight: "800" }}>{tc("vsmMoreTypes")}</Text></TouchableOpacity>
         )) : null}
-        <TouchableOpacity testID="vascular-smart-catalog" accessibilityState={{ expanded: showCatalog }} style={[small, { minHeight: 44, borderColor: "transparent" }]} onPress={() => setShowCatalog(value => !value)}>
+        <TouchableOpacity accessibilityRole="button" testID="vascular-smart-catalog" accessibilityState={{ expanded: showCatalog }} style={[small, { minHeight: 44, borderColor: "transparent" }]} onPress={() => setShowCatalog(value => !value)}>
           <Text style={{ color: shade("#a67cff"), fontWeight: "800" }}>{tc(showCatalog ? "vsmHideAllSites" : "vsmAllSites")}</Text>
         </TouchableOpacity>
-        <TouchableOpacity testID="vascular-smart-ward" style={[small, { minHeight: 44, borderStyle: "dashed", borderColor: shade("#fbbf24") }]} onPress={() => setRequest(request?.ward ? null : { type: "PERIPHERAL", source: "tab", ward: true })}>
+        <TouchableOpacity accessibilityRole="button" testID="vascular-smart-ward" style={[small, { minHeight: 44, borderStyle: "dashed", borderColor: shade("#fbbf24") }]} onPress={() => setRequest(request?.ward ? null : { type: "PERIPHERAL", source: "tab", ward: true })}>
           <Text style={{ color: shade("#fbbf24"), fontWeight: "700" }}>{typeName("PERIPHERAL")} · {tc("vsmAlreadyOnArrival")}</Text>
         </TouchableOpacity>
       </View>
@@ -129,7 +129,7 @@ export function VascularSmart({
                   {sites.map(site => {
                     const selected = request?.site === site.code
                     return (
-                      <TouchableOpacity key={site.code} testID={`vascular-smart-catalog-${site.code}`} accessibilityState={{ selected }} style={[small, { minHeight: 42, borderColor: selected ? shade("#a67cff") : shade("#334155"), backgroundColor: selected ? shade("#a67cff") + "33" : "transparent" }]} onPress={() => selectCatalogSite(site)}>
+                      <TouchableOpacity accessibilityRole="button" key={site.code} testID={`vascular-smart-catalog-${site.code}`} accessibilityState={{ selected }} style={[small, { minHeight: 42, borderColor: selected ? shade("#a67cff") : shade("#334155"), backgroundColor: selected ? shade("#a67cff") + "33" : "transparent" }]} onPress={() => selectCatalogSite(site)}>
                         <Text style={{ color: selected ? shade("#e9ddff") : shade("#e2e8f0"), fontWeight: "700" }}>{siteLabel(site.code)}</Text>
                       </TouchableOpacity>
                     )

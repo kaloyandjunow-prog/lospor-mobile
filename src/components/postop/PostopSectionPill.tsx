@@ -19,7 +19,7 @@ export function PostopSectionPill({ caseId, section, active, onPress, onLayout }
   const here = activity.enabled ? activity.peopleAt(`postop:${section.key}`) : []
   return (
     <View style={{ paddingTop: activity.enabled ? 10 : 0 }} onLayout={onLayout}>
-      <Pressable
+      <Pressable accessibilityRole="button"
         testID={`postop-pill-${section.key}`}
         onPress={onPress}
         style={{

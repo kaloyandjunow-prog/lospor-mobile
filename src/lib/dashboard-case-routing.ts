@@ -81,13 +81,13 @@ export function dashboardTabCounts(
     All: cases.length,
     Today: cases.filter(c => isToday(caseDate(c).toISOString())).length,
     Month: cases.filter(c => isThisMonth(caseDate(c).toISOString())).length,
-    Active: cases.filter(c => c.status !== "COMPLETE").length,
+    Active: cases.filter(c => c.status !== "COMPLETE" && c.status !== "CANCELLED").length,
     Drafts: cases.filter(c => c.status === "DRAFT").length,
     // `endTime != null`, matching both the server's count and the screen's own
     // list filter. "An intraop record exists" counted every case still in
     // theatre, so the offline fallback disagreed with the list under it as well
     // as with the server it stands in for.
-    "Awaiting Postop": cases.filter(c => c.status !== "COMPLETE" && c.intraop?.endTime != null).length,
+    "Awaiting Postop": cases.filter(c => c.status !== "COMPLETE" && c.status !== "CANCELLED" && c.intraop?.endTime != null).length,
     Complete: cases.filter(c => c.status === "COMPLETE").length,
     Handovers: handoverCount,
   }

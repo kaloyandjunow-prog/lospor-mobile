@@ -121,7 +121,7 @@ export function AirwaySmartPanel({
     <View testID="airway-smart-panel" style={{ borderWidth: 1, borderColor: shade("#a67cff"), borderRadius: 14, padding: 12, backgroundColor: shade("#141414"), marginBottom: 14 }}>
       <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 10 }}>
         <Text style={{ flex: 1, color: shade("#f8fafc"), fontSize: 16, fontWeight: "800" }}>{deviceLabel(request.device)}</Text>
-        <TouchableOpacity testID="airway-smart-close" onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}><Text style={{ color: shade("#94a3b8"), fontSize: 20 }}>✕</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" testID="airway-smart-close" onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}><Text style={{ color: shade("#94a3b8"), fontSize: 20 }}>✕</Text></TouchableOpacity>
       </View>
 
       {(request.replaces || conflict) ? (
@@ -131,7 +131,7 @@ export function AirwaySmartPanel({
           </Text> : null}
           {label(tc("awxWhy"))}
           <View style={row}>{WHY.map(([value, key]) => (
-            <TouchableOpacity key={value} testID={`airway-smart-why-${value}`} style={pill(reason === value)} onPress={() => setReason(value)}><Text style={pillText(reason === value)}>{tc(key)}</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" key={value} testID={`airway-smart-why-${value}`} style={pill(reason === value)} onPress={() => setReason(value)}><Text style={pillText(reason === value)}>{tc(key)}</Text></TouchableOpacity>
           ))}</View>
           {replaced ? <Text style={{ color: shade("#cbd5e1"), fontSize: 12, marginBottom: 12 }}>
             {tc("asmOldStays").replace("{device}", deviceLabel(replaced.device)).replace("{status}", reason === "planned" ? tc("awxReplaced") : tc("awxFailed"))}
@@ -145,11 +145,11 @@ export function AirwaySmartPanel({
           <View style={row}>
             {ask.kind === "cuff" ? (
               <>
-                <TouchableOpacity testID="airway-smart-cuffed" style={pill(details[ask.field] === true)} onPress={() => setDetails(prev => ({ ...prev, [ask.field]: true }))}><Text style={pillText(details[ask.field] === true)}>{tc("asmCuffed")}</Text></TouchableOpacity>
-                <TouchableOpacity testID="airway-smart-uncuffed" style={pill(details[ask.field] === false)} onPress={() => setDetails(prev => ({ ...prev, [ask.field]: false }))}><Text style={pillText(details[ask.field] === false)}>{tc("asmUncuffed")}</Text></TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" testID="airway-smart-cuffed" style={pill(details[ask.field] === true)} onPress={() => setDetails(prev => ({ ...prev, [ask.field]: true }))}><Text style={pillText(details[ask.field] === true)}>{tc("asmCuffed")}</Text></TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" testID="airway-smart-uncuffed" style={pill(details[ask.field] === false)} onPress={() => setDetails(prev => ({ ...prev, [ask.field]: false }))}><Text style={pillText(details[ask.field] === false)}>{tc("asmUncuffed")}</Text></TouchableOpacity>
               </>
             ) : ask.values.map(value => (
-              <TouchableOpacity key={String(value)} testID={`airway-smart-${ask.field}-${value}`} style={pill(details[ask.field] === value)} onPress={() => setDetails(prev => ({ ...prev, [ask.field]: value }))}>
+              <TouchableOpacity accessibilityRole="button" key={String(value)} testID={`airway-smart-${ask.field}-${value}`} style={pill(details[ask.field] === value)} onPress={() => setDetails(prev => ({ ...prev, [ask.field]: value }))}>
                 <Text style={pillText(details[ask.field] === value)}>{String(value)}{suggested[ask.field] === value ? `  ${tc("asmSuggested")}` : ""}</Text>
               </TouchableOpacity>
             ))}
@@ -171,7 +171,7 @@ export function AirwaySmartPanel({
         <View>
           {label(tc("asmHow"))}
           <View style={row}>{airwayHowOrder(difficultAirway, toolCodes).map(code => (
-            <TouchableOpacity key={code} testID={`airway-smart-how-${code}`} style={pill(how.includes(code))}
+            <TouchableOpacity accessibilityRole="button" key={code} testID={`airway-smart-how-${code}`} style={pill(how.includes(code))}
               onPress={() => setHow(prev => prev.includes(code) ? prev.filter(item => item !== code) : [...prev, code])}>
               <Text style={pillText(how.includes(code))}>{toolLabel(code)}</Text>
             </TouchableOpacity>
@@ -181,10 +181,10 @@ export function AirwaySmartPanel({
 
       {label(tc("asmTime"))}
       <View style={row}>
-        {request.source === "timeline" ? <TouchableOpacity testID="airway-smart-time-timeline" style={pill(choice === "timeline")} onPress={() => setChoice("timeline")}><Text style={pillText(choice === "timeline")}>{fill("asmFromTimeline", request.at)}</Text></TouchableOpacity> : null}
-        <TouchableOpacity testID="airway-smart-time-start" style={pill(choice === "start")} onPress={() => setChoice("start")}><Text style={pillText(choice === "start")}>{fill("asmStart", startedAt)}</Text></TouchableOpacity>
-        <TouchableOpacity testID="airway-smart-time-now" style={pill(choice === "now")} onPress={() => setChoice("now")}><Text style={pillText(choice === "now")}>{fill("asmNow", now())}</Text></TouchableOpacity>
-        <TouchableOpacity testID="airway-smart-time-pick" style={pill(choice === "pick")} onPress={() => setChoice("pick")}><Text style={pillText(choice === "pick")}>{tc("asmPick")}</Text></TouchableOpacity>
+        {request.source === "timeline" ? <TouchableOpacity accessibilityRole="button" testID="airway-smart-time-timeline" style={pill(choice === "timeline")} onPress={() => setChoice("timeline")}><Text style={pillText(choice === "timeline")}>{fill("asmFromTimeline", request.at)}</Text></TouchableOpacity> : null}
+        <TouchableOpacity accessibilityRole="button" testID="airway-smart-time-start" style={pill(choice === "start")} onPress={() => setChoice("start")}><Text style={pillText(choice === "start")}>{fill("asmStart", startedAt)}</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" testID="airway-smart-time-now" style={pill(choice === "now")} onPress={() => setChoice("now")}><Text style={pillText(choice === "now")}>{fill("asmNow", now())}</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" testID="airway-smart-time-pick" style={pill(choice === "pick")} onPress={() => setChoice("pick")}><Text style={pillText(choice === "pick")}>{tc("asmPick")}</Text></TouchableOpacity>
         {choice === "pick" ? (
           // 10.9.0: the wheel, as every time in the PWA; never a box to type in.
           <TimeWheelField testID="airway-smart-time-input" value={picked} placeholder="HH:MM" onCommit={setPicked} labels={wheelLabels} />
@@ -195,7 +195,7 @@ export function AirwaySmartPanel({
         {tc("asmTimeMissing")}
       </Text> : null}
       {replacementId && !reason ? <Text testID="airway-smart-reason-missing" style={{ color: shade("#fbbf24"), fontSize: 12, marginBottom: 8 }}>{tc("asmNeedsReason")}</Text> : null}
-      <TouchableOpacity testID="airway-smart-add" disabled={(!!replacementId && !reason) || timeMissing} onPress={save}
+      <TouchableOpacity accessibilityRole="button" testID="airway-smart-add" disabled={(!!replacementId && !reason) || timeMissing} onPress={save}
         style={{ minHeight: 52, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: ((replacementId && !reason) || timeMissing) ? shade("#262626") : shade("#a67cff") }}>
         <Text style={{ color: ((replacementId && !reason) || timeMissing) ? shade("#64748b") : shade("#12082b"), fontWeight: "800", fontSize: 15 }}>{tc("asmAdd")}</Text>
       </TouchableOpacity>

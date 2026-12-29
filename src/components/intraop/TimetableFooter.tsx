@@ -25,7 +25,7 @@ export function TimetableFooter({ started, ended = false, isWatching, onJumpToNo
           placed first, so End case stays the rightmost button it has always
           been — that one is destructive and lives in thumb memory. */}
       {onViewChart ? (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={onViewChart}
           style={{
             borderRadius: 12, paddingVertical: 11, paddingHorizontal: 14, minHeight: 44, justifyContent: "center", alignItems: "center",
@@ -35,7 +35,7 @@ export function TimetableFooter({ started, ended = false, isWatching, onJumpToNo
           <Text style={{ color: shade("#7dd3fc"), fontSize: 13, fontWeight: "800", textAlign: "center" }}>{tc("tfViewChart")}</Text>
         </TouchableOpacity>
       ) : null}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         onPress={onJumpToNow}
         disabled={!started}
         style={{
@@ -47,7 +47,7 @@ export function TimetableFooter({ started, ended = false, isWatching, onJumpToNo
       >
         <Text style={{ color: shade("#fb923c"), fontSize: 13, fontWeight: "800", textAlign: "center" }}>{tc("tfJumpToNow")}</Text>
       </TouchableOpacity>
-      {ended ? null : <TouchableOpacity
+      {ended ? null : <TouchableOpacity accessibilityRole="button"
         testID="timetable-end-case"
         onPress={() => { if (!isWatching) onEndCase() }}
         disabled={isWatching}

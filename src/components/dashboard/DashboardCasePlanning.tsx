@@ -45,11 +45,11 @@ export function PlannedDateStep({ caseId, value, tc, onDone, onBack }: {
       <Text style={{ color: colors.textPrimary, fontSize: 15, fontWeight: "800", marginBottom: 12 }}>{tc("dmPlannedDate")}</Text>
       <DateWheel value={date} onChange={setDate} labels={{ day: tc("dmDay"), month: tc("dmMonth"), year: tc("dmYear") }} />
       {failed ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 14, marginTop: 8 }}>{failed}</Text> : null}
-      <TouchableOpacity testID="planned-date-save" style={{ marginTop: 16, minHeight: 48, borderRadius: 12, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }} onPress={() => { void save(calendarDateKey(date)) }} disabled={busy}>
+      <TouchableOpacity accessibilityRole="button" testID="planned-date-save" style={{ marginTop: 16, minHeight: 48, borderRadius: 12, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }} onPress={() => { void save(calendarDateKey(date)) }} disabled={busy}>
         {busy ? <ActivityIndicator color={colors.textPrimary} /> : <Text style={{ color: colors.background, fontSize: 16, fontWeight: "800" }}>{tc("dmSave")}</Text>}
       </TouchableOpacity>
-      {value ? <TouchableOpacity style={{ ...row, alignItems: "center" }} onPress={() => { void save(null) }} disabled={busy}><Text style={{ color: colors.textSecondary, fontSize: 16, fontWeight: "700" }}>{tc("dmClearDate")}</Text></TouchableOpacity> : null}
-      <TouchableOpacity style={{ ...row, alignItems: "center" }} onPress={onBack}><Text style={{ color: colors.textSecondary, fontSize: 16 }}>{tc("back")}</Text></TouchableOpacity>
+      {value ? <TouchableOpacity accessibilityRole="button" style={{ ...row, alignItems: "center" }} onPress={() => { void save(null) }} disabled={busy}><Text style={{ color: colors.textSecondary, fontSize: 16, fontWeight: "700" }}>{tc("dmClearDate")}</Text></TouchableOpacity> : null}
+      <TouchableOpacity accessibilityRole="button" style={{ ...row, alignItems: "center" }} onPress={onBack}><Text style={{ color: colors.textSecondary, fontSize: 16 }}>{tc("back")}</Text></TouchableOpacity>
     </View>
   )
 }
@@ -83,11 +83,11 @@ export function NurseHandoverStep({ caseId, tc, onDone, onBack }: {
         : nurses === null ? <ActivityIndicator color={colors.primary} />
           : nurses.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: 14 }}>{tc("dmNoNurses")}</Text>
             : nurses.map(nurse => (
-              <TouchableOpacity key={nurse.id} style={row} onPress={() => { void handOver(nurse.id) }}>
+              <TouchableOpacity accessibilityRole="button" key={nurse.id} style={row} onPress={() => { void handOver(nurse.id) }}>
                 <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "700" }}>{nameOf(nurse)}</Text>
               </TouchableOpacity>
             ))}
-      <TouchableOpacity style={{ ...row, alignItems: "center" }} onPress={onBack}><Text style={{ color: colors.textSecondary, fontSize: 16 }}>{tc("back")}</Text></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" style={{ ...row, alignItems: "center" }} onPress={onBack}><Text style={{ color: colors.textSecondary, fontSize: 16 }}>{tc("back")}</Text></TouchableOpacity>
     </View>
   )
 }
@@ -132,8 +132,8 @@ export function CaseNursesStep({ caseId, tc, onDone, onBack }: {
               <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "700" }}>{nameOf(nurse)}</Text>
             </TouchableOpacity>
           ))}
-      <TouchableOpacity style={{ ...row, alignItems: "center" }} onPress={onDone}><Text style={{ color: colors.primary, fontSize: 16, fontWeight: "800" }}>{tc("dmSave")}</Text></TouchableOpacity>
-      <TouchableOpacity style={{ ...row, alignItems: "center" }} onPress={onBack}><Text style={{ color: colors.textSecondary, fontSize: 16 }}>{tc("back")}</Text></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" style={{ ...row, alignItems: "center" }} onPress={onDone}><Text style={{ color: colors.primary, fontSize: 16, fontWeight: "800" }}>{tc("dmSave")}</Text></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" style={{ ...row, alignItems: "center" }} onPress={onBack}><Text style={{ color: colors.textSecondary, fontSize: 16 }}>{tc("back")}</Text></TouchableOpacity>
     </View>
   )
 }
@@ -182,7 +182,7 @@ export function CaseTeamStep({ caseId, tc, onBack }: { caseId: string; tc: (key:
               </View>
             ))}
           </ScrollView>}
-      <TouchableOpacity style={{ ...row, alignItems: "center" }} onPress={onBack}><Text style={{ color: colors.textSecondary, fontSize: 16 }}>{tc("back")}</Text></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" style={{ ...row, alignItems: "center" }} onPress={onBack}><Text style={{ color: colors.textSecondary, fontSize: 16 }}>{tc("back")}</Text></TouchableOpacity>
     </View>
   )
 }

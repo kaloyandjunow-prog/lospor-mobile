@@ -103,7 +103,7 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
       const on = techniques.includes(node.v)
       return (
         <View key={`${node.v}-${index}`}>
-        <TouchableOpacity testID={`technique-leaf-${node.v}`} accessibilityLabel={label(node.v)} accessibilityState={{ selected: on }} onPress={() => toggle(node.v)}
+        <TouchableOpacity accessibilityRole="button" testID={`technique-leaf-${node.v}`} accessibilityLabel={label(node.v)} accessibilityState={{ selected: on }} onPress={() => toggle(node.v)}
           style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, borderRadius: 10, borderWidth: 1, paddingHorizontal: 10, marginVertical: 3,
             borderColor: on ? shade("#22c55e") : shade("#2a3140"), backgroundColor: on ? shade("#0f2a1a") : shade("#171c26") }}>
           <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center", borderColor: on ? shade("#22c55e") : shade("#334155"), backgroundColor: on ? shade("#22c55e") : "transparent" }}>
@@ -117,7 +117,7 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
     }
     const count = leavesOf(node).filter(leaf => techniques.includes(leaf.v)).length
     return (
-      <TouchableOpacity key={`${node.v}-${index}`} testID={`technique-node-${node.v}`} accessibilityLabel={label(node.v)} onPress={() => setBrowsePath(path => [...path, node.v])}
+      <TouchableOpacity accessibilityRole="button" key={`${node.v}-${index}`} testID={`technique-node-${node.v}`} accessibilityLabel={label(node.v)} onPress={() => setBrowsePath(path => [...path, node.v])}
         style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: shade("#2a3140"), backgroundColor: shade("#171c26"), paddingHorizontal: 12, marginVertical: 3 }}>
         <View style={{ width: 30, height: 30, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: shade("#222936") }}>
           <Text style={{ color: shade("#94a3b8"), fontSize: 20 }}>›</Text>
@@ -141,7 +141,7 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
           const sided = techniqueHasSide(code)
           return (
             <View key={`${code}-${index}`} testID={`technique-chip-${code}`} style={{ borderRadius: 12, borderWidth: 1, borderColor: col + "55", backgroundColor: col + "20", padding: 8 }}>
-              <TouchableOpacity testID={`technique-remove-${code}`} accessibilityLabel={nameOf(code)} onPress={() => toggle(code)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 36 }}>
+              <TouchableOpacity accessibilityRole="button" testID={`technique-remove-${code}`} accessibilityLabel={nameOf(code)} onPress={() => toggle(code)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 36 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: col, fontWeight: "800", fontSize: 14 }}>{nameOf(code)}</Text>
                 </View>
@@ -151,7 +151,7 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 }}>
                   <Text style={{ color: sides[code] ? shade("#94a3b8") : shade("#fbbf24"), fontSize: 12, fontWeight: "700", width: 54 }}>{sides[code] ? tc("tchSide") : tc("tchSideNeeded")}</Text>
                   {TECHNIQUE_SIDES.map(side => (
-                    <TouchableOpacity key={side} testID={`technique-side-${code}-${side}`} accessibilityState={{ selected: sides[code] === side }} onPress={() => pickSide(code, side)}
+                    <TouchableOpacity accessibilityRole="button" key={side} testID={`technique-side-${code}-${side}`} accessibilityState={{ selected: sides[code] === side }} onPress={() => pickSide(code, side)}
                       style={{ minHeight: 44, flex: 1, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center",
                         borderColor: sides[code] === side ? shade("#a67cff") : shade("#334155"), backgroundColor: sides[code] === side ? shade("#a67cff") + "33" : "transparent" }}>
                       <Text style={{ color: sides[code] === side ? shade("#e9ddff") : shade("#e2e8f0"), fontWeight: "700", fontSize: 13 }}>{tc(SIDE_KEY[side])}</Text>
@@ -173,7 +173,7 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
               <Text style={{ color: shade("#fbbf24"), fontSize: 12, fontWeight: "800" }}>{tc("tchPlanned")}</Text>
               <Text style={{ color: shade("#f8fafc"), fontWeight: "700", fontSize: 14 }}>{planLeft.map(nameOf).join(" + ")}</Text>
             </View>
-            <TouchableOpacity testID="technique-use-plan" onPress={usePlan} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: shade("#a67cff"), backgroundColor: shade("#a67cff") + "26", justifyContent: "center" }}>
+            <TouchableOpacity accessibilityRole="button" testID="technique-use-plan" onPress={usePlan} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: shade("#a67cff"), backgroundColor: shade("#a67cff") + "26", justifyContent: "center" }}>
               <Text style={{ color: shade("#c4b0ff"), fontWeight: "800" }}>{tc("tchUsePlan")}</Text>
             </TouchableOpacity>
           </View>
@@ -186,7 +186,7 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
       {query.trim() ? (
         <View style={{ marginTop: 6, borderRadius: 12, borderWidth: 1, borderColor: shade("#2a3140"), overflow: "hidden" }}>
           {hits.length === 0 ? <Text style={{ color: shade("#94a3b8"), padding: 12 }}>{tc("tchNoMatch")}</Text> : hits.map(hit => (
-            <TouchableOpacity key={hit.code} testID={`technique-hit-${hit.code}`} onPress={() => { toggle(hit.code); setLastAdded(hit.code); setQuery("") }} style={{ minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, justifyContent: "center", backgroundColor: shade("#171c26") }}>
+            <TouchableOpacity accessibilityRole="button" key={hit.code} testID={`technique-hit-${hit.code}`} onPress={() => { toggle(hit.code); setLastAdded(hit.code); setQuery("") }} style={{ minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, justifyContent: "center", backgroundColor: shade("#171c26") }}>
               <Text accessibilityLabel={label(hit.code)} style={{ color: shade("#f8fafc"), fontWeight: "700", fontSize: 14 }}>{nameOf(hit.code)}{techniques.includes(hit.code) ? " ✓" : ""}</Text>
             </TouchableOpacity>
           ))}
@@ -198,7 +198,7 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
             {recents.map((code, index) => {
               const on = techniques.includes(code)
               return (
-                <TouchableOpacity key={`${code}-${index}`} testID={`technique-recent-${code}`} accessibilityState={{ selected: on }} onPress={() => { toggle(code); setLastAdded(code) }}
+                <TouchableOpacity accessibilityRole="button" key={`${code}-${index}`} testID={`technique-recent-${code}`} accessibilityState={{ selected: on }} onPress={() => { toggle(code); setLastAdded(code) }}
                   style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, justifyContent: "center",
                     borderColor: on ? shade("#22c55e") : shade("#2a3140"), backgroundColor: on ? shade("#0f2a1a") : shade("#171c26") }}>
                   <Text style={{ color: on ? shade("#86efac") : shade("#e2e8f0"), fontWeight: "700", fontSize: 13 }}>{pillLabel(code)}</Text>
@@ -213,13 +213,13 @@ export function TechniqueSmart({ techniques, sides, onChange, tree, label, color
 
       {browsePath.length > 0 ? (
         <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, marginBottom: 4 }}>
-          <TouchableOpacity onPress={() => setBrowsePath([])}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => setBrowsePath([])}>
             <Text style={{ color: shade("#60a5fa"), fontSize: 12, fontWeight: "700" }}>{tc("tchAll")}</Text>
           </TouchableOpacity>
           {breadcrumb.map((node, index) => (
             <View key={`${node.v}-${index}`} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
               <Text style={{ color: shade("#475569"), fontSize: 12 }}>›</Text>
-              <TouchableOpacity onPress={() => setBrowsePath(path => path.slice(0, index + 1))}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setBrowsePath(path => path.slice(0, index + 1))}>
                 <Text style={{ color: shade("#94a3b8"), fontSize: 12 }}>{node.label}</Text>
               </TouchableOpacity>
             </View>

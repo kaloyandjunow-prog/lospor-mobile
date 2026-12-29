@@ -43,7 +43,7 @@ function IntraopSyncRow({
           control below it a few times a minute -- and the thing under a thumb
           at 2am moved with them. `opacity` and `pointerEvents` change; the
           height does not. */}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         onPress={onRetrySync}
         accessible={pendingCount > 0}
         importantForAccessibility={pendingCount > 0 ? "yes" : "no-hide-descendants"}
@@ -105,14 +105,14 @@ export function IntraopMonitorHeader({
             fontVariant:["tabular-nums"] }}>{timeStr}</Text>
           {!started ? (
             <View style={{ flexDirection:"row", gap:6 }}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={onStartNow}
                 style={{ borderRadius:10, paddingHorizontal:12, paddingVertical:5,
                   backgroundColor:shade("#1a1005"), borderWidth:1, borderColor:shade("#f97316aa") }}
               >
                 <Text style={{ color:shade("#fb923c"), fontSize:12, fontWeight:"900" }}>{tc("mhStartNow")}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={onStartAt}
                 style={{ borderRadius:10, paddingHorizontal:12, paddingVertical:5,
                   backgroundColor:shade("#0f172a"), borderWidth:1, borderColor:shade("#6366f1aa") }}

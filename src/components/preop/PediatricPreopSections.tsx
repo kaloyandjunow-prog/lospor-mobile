@@ -170,7 +170,7 @@ export function PediatricModeAgeFields({
             {modeMismatch.code === "PEDIATRIC_MODE_REQUIRED" ? labels.switchRequired : labels.adultRequired}
           </Notice>
           {modeMismatch.code !== "PEDIATRIC_MODE_REQUIRED" || pediatricModeEnabled ? (
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => selectMode(modeMismatch.code === "PEDIATRIC_MODE_REQUIRED" ? "PEDIATRIC" : "ADULT")}
               style={{ minHeight: 42, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.warning, borderRadius: 10 }}
             >

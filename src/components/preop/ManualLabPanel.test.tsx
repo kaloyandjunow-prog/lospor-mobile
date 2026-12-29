@@ -4,6 +4,8 @@ import { act } from "react-test-renderer"
 import { AuthProvider } from "@/lib/auth-context"
 import { PreferencesProvider } from "@/lib/preferences-context"
 import { render } from "@/test/render"
+import { getLabByName, getLabOutOfRange } from "@/lib/labs"
+import { colors } from "@/theme/colors"
 import { ManualLabPanel } from "./ManualLabPanel"
 
 vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }))
@@ -36,5 +38,14 @@ describe("the unit of a typed lab value on the PWA (10.16.0)", () => {
   it("shows a fixed unit where the test has one", () => {
     const { find } = mount([{ test: "aPTT", value: "30", unit: "s" }])
     expect(find("manual-lab-0-unit")).toHaveLength(0)
+  })
+})
+
+describe("the test a row is about", () => {
+  it("is the one of that exact name: a pH of 7.40 is not judged by another test's range", () => {
+    const { tree } = mount([{ test: "pH", value: "7.40", unit: "" }])
+    const box = tree.root.findAll(node => String(node.type) === "TextInput" && node.props.value === "7.40")[0]
+    expect(box.props.style.borderColor).toBe(colors.border)
+    expect(getLabOutOfRange(getLabByName("pH")!, 7.4)).toBeFalsy()
   })
 })

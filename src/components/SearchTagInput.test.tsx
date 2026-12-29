@@ -121,3 +121,19 @@ describe("Enter on the keyboard adds what the web's Enter adds (10.10.x)", () =>
     expect(onChange).not.toHaveBeenCalled()
   })
 })
+
+describe("entries shown elsewhere, and the list after a choice", () => {
+  it("does not repeat the entries as chips", () => {
+    const value = [{ code: "I10", label: "Hypertension" }]
+    const shown = (hideTags: boolean) => JSON.stringify(render(<SearchTagInput kind="icd10" endpoint="/x" label="L" value={value} onChange={() => {}} hideTags={hideTags} />).toJSON())
+    expect(shown(false)).toContain("Hypertension")
+    expect(shown(true)).not.toContain("Hypertension")
+  })
+  it("closes the list once an entry is added", async () => {
+    api.apiJson.mockResolvedValue([])
+    const tree = field(() => {}, true)
+    await type(tree, "Билков чай")
+    act(() => { typedRow(tree)[0].props.onPress() })
+    expect(JSON.stringify(tree.toJSON())).not.toContain("typeAtLeast2")
+  })
+})

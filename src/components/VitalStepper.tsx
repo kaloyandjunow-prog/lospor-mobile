@@ -10,6 +10,8 @@ import { formatMessage } from "@/i18n/locale"
 import { colors, withAlpha } from "@/theme/colors"
 import { pressKeypadKey } from "@/lib/keypad-entry"
 import { doseEntryRefusal, stepDose, typedDose } from "@lospor/core/dose-entry"
+import type { UsualVital } from "@lospor/core/value-checks"
+import { useUsualVital } from "./ValueCheck"
 import { HoldRepeatPressable } from "./HoldRepeatPressable"
 
 // Shared clinical vitals stepper — identical UX to the preop exam vitals
@@ -28,7 +30,7 @@ function formatClinicalValue(value: number | undefined, precision: number) {
   return precision > 0 ? value.toFixed(precision).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "") : String(Math.round(value))
 }
 
-export function VitalStepper({ value, onChange, min, max, manualMax = max, step = 1, sliderStep, precision = 0, unit, placeholder = "-", disabled = false, snap, stepBy, hideTrack = false, freeTyping = false }: {
+export function VitalStepper({ value, onChange, min, max, manualMax = max, step = 1, sliderStep, precision = 0, unit, placeholder = "-", disabled = false, snap, stepBy, hideTrack = false, freeTyping = false, startAt }: {
   value?: number | null
   onChange: (value: number | null) => void
   min: number
@@ -50,6 +52,8 @@ export function VitalStepper({ value, onChange, min, max, manualMax = max, step 
   hideTrack?: boolean
   /** A drug dose (core dose-entry): the number typed is kept exactly, outside the range too; the range is the slider's. */
   freeTyping?: boolean
+  /** The first − or + on an empty field gives this, not the lowest value the field takes. */
+  startAt?: number
 }) {
   const { t, language } = usePreferences()
   const [keypadOpen, setKeypadOpen] = useState(false)
@@ -83,6 +87,7 @@ export function VitalStepper({ value, onChange, min, max, manualMax = max, step 
       onChange(stepDose({ value, direction, step, min, max }))
       return
     }
+    if (value == null && startAt != null) { commit(startAt); return }
     commit(stepBy ? stepBy(value ?? min, direction) : (value ?? min) + direction * step)
   }
 
@@ -179,7 +184,7 @@ export function VitalStepper({ value, onChange, min, max, manualMax = max, step 
         {/* See PreopFormWidgets: the unit lives below the field because a
             half-width field is only ~61px and "130 mmHg" needed 88. */}
         <View ref={fieldRef} collapsable={false} style={{ flex: 1 }}>
-          <Pressable disabled={disabled} onPress={openKeypad} style={{ minHeight: 44, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: colors.borderStrong, opacity: disabled ? 0.65 : 1 }}>
+          <Pressable accessibilityRole="button" disabled={disabled} onPress={openKeypad} style={{ minHeight: 44, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: colors.borderStrong, opacity: disabled ? 0.65 : 1 }}>
             <Text testID="stepper-value" numberOfLines={1} style={{ color: value == null ? colors.textMuted : colors.textPrimary, fontSize: 19, fontWeight: "900", fontVariant: ["tabular-nums"] }}>
               {value == null ? placeholder : shownValue(value)}
             </Text>
@@ -231,7 +236,7 @@ export function VitalStepper({ value, onChange, min, max, manualMax = max, step 
               {refusal ? <Text testID="dose-refused" accessibilityRole="alert" style={{ color: colors.warning, fontSize: 12, fontWeight: "700", textAlign: "center", marginBottom: 8 }}>{refusal}</Text> : null}
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {["1", "2", "3", "4", "5", "6", "7", "8", "9", keypadPrecision > 0 ? "." : "clear", "0", "back"].map((key) => (
-                  <Pressable key={key} onPress={() => pressKey(key)} style={{ width: "31.5%", minHeight: 48, borderRadius: 14, borderCurve: "continuous", alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border }}>
+                  <Pressable accessibilityRole="button" key={key} onPress={() => pressKey(key)} style={{ width: "31.5%", minHeight: 48, borderRadius: 14, borderCurve: "continuous", alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border }}>
                     <Text style={{ color: colors.textPrimary, fontSize: key.length === 1 ? 21 : 13, fontWeight: "900" }}>
                       {key === "back" ? t("back") : key === "clear" ? t("keypadClear") : key}
                     </Text>
@@ -246,7 +251,7 @@ export function VitalStepper({ value, onChange, min, max, manualMax = max, step 
   )
 }
 
-export function VitalNumber({ label, unit, value, onChange, unobtainable, onToggleUnobtainable, min, max, step = 1, precision = 0, labelUnableToObtain, labelNotAvailable, check }: {
+export function VitalNumber({ label, unit, value, onChange, unobtainable, onToggleUnobtainable, min, max, step = 1, precision = 0, labelUnableToObtain, labelNotAvailable, check, usual }: {
   label: string
   unit: string
   value?: number | null
@@ -261,15 +266,18 @@ export function VitalNumber({ label, unit, value, onChange, unobtainable, onTogg
   labelNotAvailable?: string
   /** What is said under the value, such as "Are you sure?". */
   check?: ReactNode
+  /** Which vital sign this is: an empty field starts from its usual value at the patient's age. */
+  usual?: UsualVital
 }) {
   const { tc } = usePreferences()
+  const startAt = useUsualVital(usual, unit)
   return (
     <View style={{ marginBottom: 14 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         {/* Yields to the pill rather than pushing it out of the column. */}
         <Text numberOfLines={1} style={{ flexShrink: 1, minWidth: 0, color: colors.textSecondary, fontSize: 13, fontWeight: "900" }}>{label}</Text>
         {onToggleUnobtainable && (
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={() => { hapticTick(); onToggleUnobtainable() }}
             style={{
               borderRadius: 999,
@@ -292,7 +300,7 @@ export function VitalNumber({ label, unit, value, onChange, unobtainable, onTogg
         // No placeholder: the label is already above this row. Passing it here
         // rendered the field's own name a second time at value size, which on a
         // narrow phone overflowed into the +/- buttons.
-        <VitalStepper value={value} onChange={(next) => { hapticTick(); onChange(next) }} min={min} max={max} step={step} precision={precision} unit={unit} />
+        <VitalStepper value={value} onChange={(next) => { hapticTick(); onChange(next) }} min={min} max={max} step={step} precision={precision} unit={unit} startAt={startAt} />
       )}
       {unobtainable ? null : check}
     </View>

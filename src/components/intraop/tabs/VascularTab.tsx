@@ -86,7 +86,7 @@ export function VascularTab({
               <Text style={{ color: acc.preexisting ? shade("#fbbf24") : clr, fontWeight:"700", fontSize:12 }}>
                 {siteLabel}{detail ? `  (${detail})` : ""}
               </Text>
-              <TouchableOpacity onPress={() => {
+              <TouchableOpacity accessibilityRole="button" onPress={() => {
                 const next = vascularAccesses.filter((_, i) => i !== idx)
                 setVascularAccesses(next)
                 saveVascularAccesses(next)
@@ -99,14 +99,14 @@ export function VascularTab({
         {/* Action buttons */}
         {!vascMode && (
           <>
-            <TouchableOpacity onPress={() => { setVascMode("add"); setVascTreePath([]); setVascPending(null); setVascDetailSize(""); setVascDetailDepth("") }}
+            <TouchableOpacity accessibilityRole="button" onPress={() => { setVascMode("add"); setVascTreePath([]); setVascPending(null); setVascDetailSize(""); setVascDetailDepth("") }}
               style={{ flexDirection:"row", alignItems:"center", gap:4, paddingHorizontal:12, paddingVertical:7,
                 borderRadius:16, borderWidth:1.5, borderStyle:"dashed" as ViewStyle["borderStyle"], borderColor:shade("#1e3a5f") }}>
               <Text style={{ color:shade("#93c5fd"), fontSize:12, fontWeight:"700" }}>
                 + {vascularAccesses.length === 0 ? tc("vtAddAccess") : tc("vtAdd")}
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => { setVascMode("preexisting"); setVascPending(null); setVascDetailSize(""); setVascDetailDepth("") }}
+            <TouchableOpacity accessibilityRole="button" onPress={() => { setVascMode("preexisting"); setVascPending(null); setVascDetailSize(""); setVascDetailDepth("") }}
               style={{ flexDirection:"row", alignItems:"center", gap:4, paddingHorizontal:12, paddingVertical:7,
                 borderRadius:16, borderWidth:1.5, borderStyle:"dashed" as ViewStyle["borderStyle"], borderColor:shade("#78350f") }}>
               <Text style={{ color:shade("#f59e0b"), fontSize:12, fontWeight:"700" }}>{tc("vtAlreadyInPlace")}</Text>
@@ -114,7 +114,7 @@ export function VascularTab({
           </>
         )}
         {vascMode !== null && !vascPending && (
-          <TouchableOpacity onPress={() => setVascMode(null)}
+          <TouchableOpacity accessibilityRole="button" onPress={() => setVascMode(null)}
             style={{ paddingHorizontal:10, paddingVertical:7, alignItems:"center", justifyContent:"center" }}>
             <Text style={{ color:shade("#64748b"), fontSize:16, fontWeight:"700" }}>×</Text>
           </TouchableOpacity>
@@ -128,13 +128,13 @@ export function VascularTab({
           <View style={{ backgroundColor:shade("#0d1520"), borderRadius:12, borderWidth:1, borderColor:shade("#1e3a5f"), padding:12 }}>
             {vascTreePath.length > 0 && (
               <View style={{ flexDirection:"row", alignItems:"center", flexWrap:"wrap", gap:2, marginBottom:8 }}>
-                <TouchableOpacity onPress={() => setVascTreePath([])}>
+                <TouchableOpacity accessibilityRole="button" onPress={() => setVascTreePath([])}>
                   <Text style={{ color:shade("#3b82f6"), fontSize:12 }}>{tc("vtAccess")}</Text>
                 </TouchableOpacity>
                 {vascTreePath.map((n, i) => (
                   <View key={n.v} style={{ flexDirection:"row", alignItems:"center", gap:2 }}>
                     <Text style={{ color:shade("#475569"), fontSize:12 }}> › </Text>
-                    <TouchableOpacity onPress={() => setVascTreePath(p => p.slice(0, i+1))}>
+                    <TouchableOpacity accessibilityRole="button" onPress={() => setVascTreePath(p => p.slice(0, i+1))}>
                       <Text style={{ color:shade("#3b82f6"), fontSize:12 }}>{n.label}</Text>
                     </TouchableOpacity>
                   </View>
@@ -143,7 +143,7 @@ export function VascularTab({
             )}
             <View style={{ flexDirection:"row", flexWrap:"wrap", gap:8 }}>
               {nodes.map(node => (
-                <TouchableOpacity key={node.v} onPress={() => {
+                <TouchableOpacity accessibilityRole="button" key={node.v} onPress={() => {
                   if (node.children?.length) { setVascTreePath(p => [...p, node]); return }
                   const selectedPath = [...vascTreePath, node]
                   setVascPending({
@@ -164,7 +164,7 @@ export function VascularTab({
               ))}
             </View>
             {vascTreePath.length > 0 && (
-              <TouchableOpacity onPress={() => setVascTreePath(p => p.slice(0,-1))} style={{ marginTop:8 }}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setVascTreePath(p => p.slice(0,-1))} style={{ marginTop:8 }}>
                 <Text style={{ color:shade("#475569"), fontSize:12 }}>{tc("back")}</Text>
               </TouchableOpacity>
             )}
@@ -178,7 +178,7 @@ export function VascularTab({
           <Text style={{ color:shade("#f59e0b"), fontSize:12, fontWeight:"700", marginBottom:8 }}>{tc("vtSelectPreexisting")}</Text>
           <View style={{ flexDirection:"row", flexWrap:"wrap", gap:8 }}>
             {vascPreexistingQuick.map(q => (
-              <TouchableOpacity key={q.v} onPress={() => {
+              <TouchableOpacity accessibilityRole="button" key={q.v} onPress={() => {
                 const quickPath = findVascPath(q.v, vascTree)
                 setVascPending({
                   v: q.v,
@@ -195,7 +195,7 @@ export function VascularTab({
                 <Text style={{ color:shade("#f59e0b"), fontSize:12, fontWeight:"600" }}>{displayClinicalCode("option:VASCULAR_ACCESS", q.v, language, { label: q.label })}</Text>
               </TouchableOpacity>
             ))}
-            <TouchableOpacity onPress={() => { setVascMode("add"); setVascTreePath([]); setVascPending(null) }}
+            <TouchableOpacity accessibilityRole="button" onPress={() => { setVascMode("add"); setVascTreePath([]); setVascPending(null) }}
               style={{ paddingHorizontal:12, paddingVertical:8, borderRadius:10,
                 borderWidth:1, borderColor:shade("#1e3a5f"), backgroundColor:shade("#111827") }}>
               <Text style={{ color:shade("#93c5fd"), fontSize:12, fontWeight:"600" }}>{tc("vtOther")}</Text>
@@ -219,7 +219,7 @@ export function VascularTab({
             <Text style={{ color:shade("#64748b"), fontSize:12, fontWeight:"700", textTransform:"uppercase", letterSpacing:1, marginBottom:6 }}>{tc("vtUnit")}</Text>
             <View style={{ flexDirection:"row", gap:8, marginBottom:12 }}>
               {["G","Fr"].map(u => (
-                <TouchableOpacity key={u} onPress={() => { setVascDetailUnit(u); setVascDetailSize("") }}
+                <TouchableOpacity accessibilityRole="button" key={u} onPress={() => { setVascDetailUnit(u); setVascDetailSize("") }}
                   style={{ flex:1, paddingVertical:9, borderRadius:8, alignItems:"center",
                     backgroundColor: vascDetailUnit === u ? shade("#3b82f6") : shade("#1e2d40"),
                     borderWidth:1, borderColor:shade("#3b82f644") }}>
@@ -233,7 +233,7 @@ export function VascularTab({
             <OverflowCueScrollView horizontal edgeColor={shade("#0d1520")} cueColor={shade("#93c5fd")} style={{ marginBottom:12 }}>
               <View style={{ flexDirection:"row", gap:6 }}>
                 {presets.map(p => (
-                  <TouchableOpacity key={p} onPress={() => setVascDetailSize(p)}
+                  <TouchableOpacity accessibilityRole="button" key={p} onPress={() => setVascDetailSize(p)}
                     style={{ paddingHorizontal:14, paddingVertical:8, borderRadius:8,
                       backgroundColor: vascDetailSize === p ? shade("#3b82f6") : shade("#1e2d40"),
                       borderWidth:1, borderColor:shade("#3b82f644") }}>
@@ -248,7 +248,7 @@ export function VascularTab({
                 <OverflowCueScrollView horizontal edgeColor={shade("#0d1520")} cueColor={shade("#93c5fd")} style={{ marginBottom:12 }}>
                   <View style={{ flexDirection:"row", gap:6 }}>
                     {["2","4","6","8","10","12","14","16","18","20","22","24"].map(d => (
-                      <TouchableOpacity key={d} onPress={() => setVascDetailDepth(d)}
+                      <TouchableOpacity accessibilityRole="button" key={d} onPress={() => setVascDetailDepth(d)}
                         style={{ paddingHorizontal:12, paddingVertical:8, borderRadius:8,
                           backgroundColor: vascDetailDepth === d ? shade("#3b82f6") : shade("#1e2d40"),
                           borderWidth:1, borderColor:shade("#3b82f644") }}>
@@ -260,7 +260,7 @@ export function VascularTab({
                 <Text style={{ color:shade("#64748b"), fontSize:12, fontWeight:"700", textTransform:"uppercase", letterSpacing:1, marginBottom:6 }}>{tc("vtLumens")}</Text>
                 <View style={{ flexDirection:"row", gap:8, marginBottom:12 }}>
                   {["1","2","3","4+"].map(l => (
-                    <TouchableOpacity key={l} onPress={() => setVascDetailLumens(vascDetailLumens === l ? "" : l)}
+                    <TouchableOpacity accessibilityRole="button" key={l} onPress={() => setVascDetailLumens(vascDetailLumens === l ? "" : l)}
                       style={{ paddingHorizontal:18, paddingVertical:9, borderRadius:8, alignItems:"center",
                         backgroundColor: vascDetailLumens === l ? shade("#3b82f6") : shade("#1e2d40"),
                         borderWidth:1, borderColor:shade("#3b82f644") }}>
@@ -272,7 +272,7 @@ export function VascularTab({
             )}
             {vascDetailSize ? null : <Text testID="vascular-size-missing" style={{ color:shade("#fbbf24"), fontSize:12, marginBottom:8 }}>{tc("vtChooseSize")}</Text>}
             <View style={{ flexDirection:"row", gap:8 }}>
-              <TouchableOpacity disabled={!vascDetailSize} onPress={() => {
+              <TouchableOpacity accessibilityRole="button" disabled={!vascDetailSize} onPress={() => {
                 if (!vascDetailSize || !vascPending) return
                 const entry: VascularEntry = {
                   id:          uid(),
@@ -294,7 +294,7 @@ export function VascularTab({
                 borderWidth:1, borderColor:shade("#3b82f644") }}>
                 <Text style={{ color:shade("#fff"), fontWeight:"700", fontSize:14 }}>{tc("vtAdd")}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => setVascPending(null)}
+              <TouchableOpacity accessibilityRole="button" onPress={() => setVascPending(null)}
                 style={{ paddingHorizontal:16, paddingVertical:12, borderRadius:10, alignItems:"center",
                   borderWidth:1, borderColor:shade("#1e2d40") }}>
                 <Text style={{ color:shade("#64748b"), fontWeight:"700", fontSize:14 }}>{tc("cancelLabel")}</Text>

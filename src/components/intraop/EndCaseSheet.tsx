@@ -125,7 +125,7 @@ export function EndCaseSheet({
       {/* End now, or at a chosen day and time -- the way Start at works (10.1.0). */}
       <View style={{ flexDirection:"row", gap:8, marginBottom:10 }}>
         {(["now", "at"] as const).map(mode => (
-          <TouchableOpacity key={mode} testID={`end-case-mode-${mode}`} onPress={() => end.setMode(mode)}
+          <TouchableOpacity accessibilityRole="button" key={mode} testID={`end-case-mode-${mode}`} onPress={() => end.setMode(mode)}
             style={{ flex:1, minHeight:44, borderRadius:10, alignItems:"center", justifyContent:"center",
               backgroundColor: end.mode === mode ? shade("#1e3a5f") : shade("#1c1c1c"),
               borderWidth:1, borderColor: end.mode === mode ? shade("#3b82f6") : shade("#334155") }}>
@@ -177,7 +177,7 @@ export function EndCaseSheet({
               </View>
             ) : null}
             <View style={{ flexDirection:"row", gap:8 }}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => onDecision(item.key, "stop")}
                 style={{ flex:1, paddingVertical:8, borderRadius:8, alignItems:"center", justifyContent:"center", paddingHorizontal:8,
                   backgroundColor: dec === "stop" ? shade("#2a0a0a") : shade("#1c1c1c"),
@@ -185,7 +185,7 @@ export function EndCaseSheet({
                 <Text style={{ color: dec === "stop" ? shade("#ef4444") : shade("#64748b"),
                   fontWeight:"700", fontSize:13, textAlign:"center" }}>{tc("stopLabel")}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => onDecision(item.key, "continue")}
                 style={{ flex:1, paddingVertical:8, borderRadius:8, alignItems:"center", justifyContent:"center", paddingHorizontal:8,
                   backgroundColor: dec === "continue" ? shade("#0a1f2a") : shade("#1c1c1c"),
@@ -217,7 +217,7 @@ export function EndCaseSheet({
         </View>
       )}
       {allDecided && (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           testID="end-case-finalize"
           disabled={!canFinalize}
           onPress={async () => {

@@ -51,7 +51,7 @@ export function TourniquetSheet({ request, log, save, ageDays, sex, clockOf }: {
     <Sheet visible onClose={close} title={tc(on ? "tqTitleOn" : "tqTitleOff")} full footer={
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Text style={{ flex: 1, color: shade("#cbd5e1") }}>{picked ? tourniquetSiteLabel(picked, lang) : tc("tqNothing")}</Text>
-        <TouchableOpacity testID="tourniquet-save" disabled={!picked} onPress={() => {
+        <TouchableOpacity accessibilityRole="button" testID="tourniquet-save" disabled={!picked} onPress={() => {
           if (!picked) return
           void save({ type: "clinical_event", label: request.label, color: request.color, site: picked } as never, request.ts)
           close()

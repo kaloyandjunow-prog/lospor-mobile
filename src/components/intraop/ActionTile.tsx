@@ -14,7 +14,7 @@ export function ActionTile({
 }) {
   const shade = useShade()
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       onPress={onPress}
       activeOpacity={0.82}
       style={{

@@ -346,7 +346,7 @@ export function FluidSheet({
             letterSpacing:1, marginBottom:8 }}>{groupLabel(cat)}</Text>
           <View style={{ flexDirection:"row", flexWrap:"wrap", gap:8 }}>
             {fluidList.filter(f => f.cat === cat).map(f => (
-              <TouchableOpacity key={f.name} onPress={() => selectFluid(f)}
+              <TouchableOpacity accessibilityRole="button" key={f.name} onPress={() => selectFluid(f)}
                 style={{ paddingHorizontal:12, paddingVertical:8, borderRadius:10,
                   backgroundColor: flFluid?.name===f.name ? f.color : f.color+"1a",
                   borderWidth:1, borderColor:f.color+"55" }}>

@@ -126,31 +126,31 @@ export function VascularSmartPanel({
     <View testID="vascular-smart-panel" style={{ borderWidth: 1, borderColor: shade("#a67cff"), borderRadius: 14, padding: 12, backgroundColor: shade("#141414"), marginBottom: 14 }}>
       <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 10 }}>
         <Text style={{ flex: 1, color: shade("#f8fafc"), fontSize: 16, fontWeight: "800" }}>{typeName}</Text>
-        <TouchableOpacity testID="vascular-smart-close" onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}><Text style={{ color: shade("#94a3b8"), fontSize: 20 }}>✕</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" testID="vascular-smart-close" onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}><Text style={{ color: shade("#94a3b8"), fontSize: 20 }}>✕</Text></TouchableOpacity>
       </View>
       {replaced ? <Text style={{ color: shade("#cbd5e1"), fontSize: 12, marginBottom: 12 }}>{tc("vsmOldStays")}</Text> : null}
 
       {asks.map(ask => {
         if (ask.field === "origin") return (
           <View key="origin">{label(tc("vsmWhoPlaced"))}<View style={row}>
-            <TouchableOpacity testID="vascular-smart-origin-here" style={pill(origin === "here")} onPress={() => chooseOrigin("here")}><Text style={pillText(origin === "here")}>{tc("vsmPlacedByUs")}</Text></TouchableOpacity>
-            <TouchableOpacity testID="vascular-smart-origin-ward" style={pill(origin === "ward")} onPress={() => chooseOrigin("ward")}><Text style={pillText(origin === "ward")}>{tc("vsmAlreadyInPlace")}</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" testID="vascular-smart-origin-here" style={pill(origin === "here")} onPress={() => chooseOrigin("here")}><Text style={pillText(origin === "here")}>{tc("vsmPlacedByUs")}</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" testID="vascular-smart-origin-ward" style={pill(origin === "ward")} onPress={() => chooseOrigin("ward")}><Text style={pillText(origin === "ward")}>{tc("vsmAlreadyInPlace")}</Text></TouchableOpacity>
           </View></View>
         )
         if (ask.field === "centralType") return (
           <View key="centralType">{label(tc("vsmType"))}<View style={row}>{ask.values.map(value => (
-            <TouchableOpacity key={value} testID={`vascular-smart-ctype-${value}`} style={pill(centralType === value)} onPress={() => { setCentralType(value); setSite(defaultVascularSite("CENTRAL", value)) }}>
+            <TouchableOpacity accessibilityRole="button" key={value} testID={`vascular-smart-ctype-${value}`} style={pill(centralType === value)} onPress={() => { setCentralType(value); setSite(defaultVascularSite("CENTRAL", value)) }}>
               <Text style={pillText(centralType === value)}>{value === "PICC" ? tc("vsmPicc") : tc("vsmCentral")}</Text></TouchableOpacity>
           ))}</View></View>
         )
         if (ask.field === "site") return (
           <View key="site">{label(tc("vsmSite"))}<View style={row}>{ask.values.map(value => (
-            <TouchableOpacity key={value.code} testID={`vascular-smart-site-${value.code}`} style={pill(site === value.code)} onPress={() => setSite(value.code)}><Text style={pillText(site === value.code)}>{siteLabel(value.code)}</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" key={value.code} testID={`vascular-smart-site-${value.code}`} style={pill(site === value.code)} onPress={() => setSite(value.code)}><Text style={pillText(site === value.code)}>{siteLabel(value.code)}</Text></TouchableOpacity>
           ))}</View></View>
         )
         if (ask.field === "size") return (
           <View key="size">{label(`${tc("vsmSize")} (${ask.unit})`)}<View style={row}>{ask.values.map(value => (
-            <TouchableOpacity key={value} testID={`vascular-smart-size-${value}`} style={pill(size === value)} onPress={() => setSize(value)}>
+            <TouchableOpacity accessibilityRole="button" key={value} testID={`vascular-smart-size-${value}`} style={pill(size === value)} onPress={() => setSize(value)}>
               {ask.colors?.[value] ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ask.colors[value] }} /> : null}
               <Text style={pillText(size === value)}>{value}{ask.unit}{suggested === value ? `  ${tc("vsmSuggested")}` : ""}</Text>
             </TouchableOpacity>
@@ -158,17 +158,17 @@ export function VascularSmartPanel({
         )
         if (ask.field === "lumens") return (
           <View key="lumens">{label(tc("vsmLumens"))}<View style={row}>{ask.values.map(value => (
-            <TouchableOpacity key={value} testID={`vascular-smart-lumens-${value}`} style={pill(lumens === value)} onPress={() => setLumens(value)}><Text style={pillText(lumens === value)}>{value}</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" key={value} testID={`vascular-smart-lumens-${value}`} style={pill(lumens === value)} onPress={() => setLumens(value)}><Text style={pillText(lumens === value)}>{value}</Text></TouchableOpacity>
           ))}</View></View>
         )
         if (ask.field === "side") return (
           <View key="side">{label(tc("vsmSide"))}<View style={row}>{ask.values.map(value => (
-            <TouchableOpacity key={value} testID={`vascular-smart-side-${value}`} style={pill(side === value)} onPress={() => setSide(value)}><Text style={pillText(side === value)}>{tc(value === "R" ? "vsmRight" : "vsmLeft")}</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" key={value} testID={`vascular-smart-side-${value}`} style={pill(side === value)} onPress={() => setSide(value)}><Text style={pillText(side === value)}>{tc(value === "R" ? "vsmRight" : "vsmLeft")}</Text></TouchableOpacity>
           ))}</View></View>
         )
         if (ask.field === "needle") return (
           <View key="needle">{label(tc("vsmNeedle"))}<View style={row}>{ask.values.map(value => (
-            <TouchableOpacity key={value} testID={`vascular-smart-needle-${value}`} style={pill(size === value)} onPress={() => setSize(value)}>
+            <TouchableOpacity accessibilityRole="button" key={value} testID={`vascular-smart-needle-${value}`} style={pill(size === value)} onPress={() => setSize(value)}>
               {ask.colors[value] ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ask.colors[value] }} /> : null}
               <Text style={pillText(size === value)}>{value === "manual" ? tc("vsmManualNeedle") : `${value} ${ask.unit}`}{suggested === value ? `  ${tc("vsmSuggested")}` : ""}</Text>
             </TouchableOpacity>
@@ -176,7 +176,7 @@ export function VascularSmartPanel({
         )
         return (
           <View key="depth">{label(tc("vsmDepth"))}<View style={row}>{ask.values.map(value => (
-            <TouchableOpacity key={value} testID={`vascular-smart-depth-${value}`} style={pill(depth === value)} onPress={() => setDepth(depth === value ? "" : value)}><Text style={pillText(depth === value)}>{value}</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" key={value} testID={`vascular-smart-depth-${value}`} style={pill(depth === value)} onPress={() => setDepth(depth === value ? "" : value)}><Text style={pillText(depth === value)}>{value}</Text></TouchableOpacity>
           ))}</View></View>
         )
       })}
@@ -184,7 +184,7 @@ export function VascularSmartPanel({
       {label(tc("vsmTime"))}
       <View style={row}>
         {times.map(([key, text]) => (
-          <TouchableOpacity key={key} testID={`vascular-smart-time-${key}`} style={pill(choice === key)} onPress={() => setChoice(key)}><Text style={pillText(choice === key)}>{text}</Text></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" key={key} testID={`vascular-smart-time-${key}`} style={pill(choice === key)} onPress={() => setChoice(key)}><Text style={pillText(choice === key)}>{text}</Text></TouchableOpacity>
         ))}
         {choice === "pick" ? (
           // 10.9.0: the wheel, as every time in the PWA; never a box to type in.
@@ -193,7 +193,7 @@ export function VascularSmartPanel({
       </View>
 
       {timeMissing ? <Text testID="vascular-smart-time-missing" style={{ color: shade("#fde68a"), backgroundColor: shade("#3b2f12"), borderRadius: 8, padding: 8, fontSize: 12, marginBottom: 8 }}>{tc("vsmTimeMissing")}</Text> : null}
-      <TouchableOpacity testID="vascular-smart-add" disabled={timeMissing} onPress={save} style={{ minHeight: 52, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: shade(timeMissing ? "#262626" : "#a67cff") }}>
+      <TouchableOpacity accessibilityRole="button" testID="vascular-smart-add" disabled={timeMissing} onPress={save} style={{ minHeight: 52, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: shade(timeMissing ? "#262626" : "#a67cff") }}>
         <Text style={{ color: shade(timeMissing ? "#64748b" : "#12082b"), fontWeight: "800", fontSize: 15 }}>{tc("vsmAdd")}</Text>
       </TouchableOpacity>
     </View>

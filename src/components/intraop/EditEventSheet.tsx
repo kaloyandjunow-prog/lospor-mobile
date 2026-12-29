@@ -87,7 +87,7 @@ export function EditEventSheet({
               onChangeText={onTimeChange}
             />
           </View>
-          <TouchableOpacity onPress={onConfirm}
+          <TouchableOpacity accessibilityRole="button" onPress={onConfirm}
             style={{ backgroundColor:shade("#2563eb"), borderRadius:12, padding:16, alignItems:"center" }}>
             <Text style={{ color:shade("#fff"), fontWeight:"700", fontSize:15 }}>{tc("saveChanges")}</Text>
           </TouchableOpacity>

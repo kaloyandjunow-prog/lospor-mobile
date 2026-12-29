@@ -164,12 +164,12 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
           {latest ? [latest.vital.systolic != null ? `${latest.vital.systolic}/${latest.vital.diastolic ?? "–"}` : null, latest.vital.heartRate != null ? `♥ ${latest.vital.heartRate}` : null, latest.vital.spO2 != null ? `SpO₂ ${latest.vital.spO2}%` : null].filter(Boolean).join("   ") : ""}
         </Text>
         {away ? (
-          <TouchableOpacity testID="lanes-now" onPress={backToNow}
+          <TouchableOpacity accessibilityRole="button" testID="lanes-now" onPress={backToNow}
             style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 12, borderRadius: 10, justifyContent: "center", borderWidth: 1, borderColor: shade("#f9731655") }}>
             <Text style={{ color: shade("#fb923c"), fontSize: 13, fontWeight: "800" }}>{tc("calmNow")}</Text>
           </TouchableOpacity>
         ) : null}
-        <TouchableOpacity testID="lanes-close" accessibilityLabel={tc("calmClose")} onPress={sidewaysView.close} style={{ width: 48, height: TOP_BAR, alignItems: "center", justifyContent: "center" }}>
+        <TouchableOpacity accessibilityRole="button" testID="lanes-close" accessibilityLabel={tc("calmClose")} onPress={sidewaysView.close} style={{ width: 48, height: TOP_BAR, alignItems: "center", justifyContent: "center" }}>
           <Text style={{ color: shade("#A9B4BC"), fontSize: 22, fontWeight: "300" }}>✕</Text>
         </TouchableOpacity>
       </View>
@@ -205,7 +205,7 @@ function LaneViewBody({ chartRows, chartStart, currentCol, nowSlotPercent, rows,
                 const count = (rows.get(col)?.rowEvents ?? []).filter(event => event.type !== "vital" && event.type !== "prompt_answer").length
                 if (count === 0) return null
                 return (
-                  <Pressable key={col} testID={`lanes-mark-${col}`} onPress={() => openRow(col)} hitSlop={8}
+                  <Pressable accessibilityRole="button" key={col} testID={`lanes-mark-${col}`} onPress={() => openRow(col)} hitSlop={8}
                     style={{ position: "absolute", left: x(col) + colW / 2 - 11, top: 2, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center",
                       backgroundColor: shade("#6366f133"), borderWidth: 1, borderColor: shade("#6366f1") }}>
                     <Text style={{ color: shade("#c7d2fe"), fontSize: 12, fontWeight: "800" }}>{count}</Text>

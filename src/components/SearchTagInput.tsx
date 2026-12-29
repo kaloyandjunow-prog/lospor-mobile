@@ -33,6 +33,8 @@ type Props = {
   extraParams?: Record<string, string>
   placeholder?: string
   maxItems?: number
+  /** The entries are shown elsewhere (the comorbidities, by body system): not here a second time. */
+  hideTags?: boolean
   onFocus?: () => void
   required?: boolean
   error?: string
@@ -56,6 +58,7 @@ export function SearchTagInput({
   extraParams = {},
   placeholder,
   maxItems,
+  hideTags = false,
   onFocus,
   required = false,
   error,
@@ -154,7 +157,8 @@ export function SearchTagInput({
     onChange([...value, item])
     setQuery("")
     setResults([])
-    if (maxItems && value.length + 1 >= maxItems) setOpen(false)
+    // The list closes with the choice made; typing opens it again.
+    setOpen(false)
   }
 
   function addTyped() {
@@ -190,7 +194,7 @@ export function SearchTagInput({
         {label}{required && <Text style={{ color: colors.danger }}> *</Text>}
       </Text>
 
-      {value.length > 0 ? (
+      {value.length > 0 && !hideTags ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", marginBottom: 8 }}>
           {value.map((item, idx) => (
             <Chip key={`${item.code || item.label}-${idx}`} label={freeTextRow?.isTyped(item) ? `${item.label} · ${freeTextRow.typedMark}` : item.label} onRemove={() => removeItem(item.code || item.label)} />
@@ -230,7 +234,7 @@ export function SearchTagInput({
               onSubmitEditing={submitFromKeyboard}
             />
             {open || query.length > 0 ? (
-              <TouchableOpacity onPress={closeSearch} style={{ paddingHorizontal: 4, paddingVertical: 6 }}>
+              <TouchableOpacity accessibilityRole="button" onPress={closeSearch} style={{ paddingHorizontal: 4, paddingVertical: 6 }}>
                 <Text style={{ color: colors.textSecondary, fontSize: 13, fontWeight: "900" }}>{t("done")}</Text>
               </TouchableOpacity>
             ) : null}
@@ -290,7 +294,7 @@ export function SearchTagInput({
                   {visibleResults.map((item, idx) => {
                     const selected = value.some((v) => (v.code || v.label) === (item.code || item.label))
                     return (
-                      <TouchableOpacity
+                      <TouchableOpacity accessibilityRole="button"
                         key={`${item.code || item.label}-${idx}`}
                         style={{
                           paddingHorizontal: 14,

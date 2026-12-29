@@ -200,7 +200,7 @@ export function CalmMasterSearch({ query, onQueryChange, jetOn, onPick }: {
         <View testID="calm-master-results" style={{ marginTop: 8, borderWidth: 1, borderColor: shade("#262d3a"), borderRadius: 12, overflow: "hidden", backgroundColor: shade("#171c26") }}>
           {mistyped ? <Text testID="calm-master-numbers-only" accessibilityRole="alert" style={{ color: shade("#fbbf24"), fontSize: 13, fontWeight: "700", paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }}>{doseEntryRefusal({ text: "-", locale: language })?.text}</Text> : null}
           {rows.length === 0 ? <Text testID="calm-master-none" style={{ color: shade("#94a3b8"), padding: 14 }}>{tc("calmSearchNone")}</Text> : rows.map(({ hit, proposal, refusal, notEntered, pressure }) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={`${hit.kind}:${hit.complication ? "c" : ""}:${hit.searchOnly ? "s" : ""}:${hit.name}:${proposal ? `${proposal.amount}|${proposal.unit}|${proposal.concentration}|${proposal.route}` : ""}`}
               testID={proposal ? `calm-master-dose-${hit.kind}-${hit.name}-${proposal.concentration ?? `${proposal.amount} ${proposal.unit}`}` : `calm-master-hit-${hit.kind}-${hit.name}`}
               onPress={() => onPick({ hit, proposal, notEntered, pressure })}

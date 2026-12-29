@@ -9,6 +9,8 @@ import { WatchingOverlay } from "@/components/WatchingOverlay"
 import { CaseEndedBanner } from "@/components/intraop/CaseEndedBanner"
 import { IntraopMonitorHeader } from "@/components/intraop/IntraopMonitorHeader"
 import { IntraopTabBar } from "@/components/intraop/IntraopTabBar"
+import { PatientStrip } from "@/components/intraop/PatientStrip"
+import type { IntraopPreopSummary } from "@/lib/intraop-preop-summary"
 import { usePreferences } from "@/lib/preferences-context"
 import { colors, withAlpha } from "@/theme/colors"
 import { IntraopHeaderCollapseProvider, useIntraopHeaderCollapse } from "./IntraopHeaderCollapse"
@@ -22,6 +24,8 @@ type Props = {
   monitor: ComponentProps<typeof IntraopMonitorHeader>
   ended?: ComponentProps<typeof CaseEndedBanner>
   tabBar: ComponentProps<typeof IntraopTabBar>
+  /** Who is on the table: allergies, age and weight, on every tab. */
+  patient?: IntraopPreopSummary | null
   children: ReactNode
 }
 
@@ -39,6 +43,7 @@ export function IntraopScreenChrome({
   monitor,
   ended,
   tabBar,
+  patient,
   children,
 }: Props) {
   return (
@@ -52,6 +57,7 @@ export function IntraopScreenChrome({
         monitor={monitor}
         ended={ended}
         tabBar={tabBar}
+        patient={patient}
       >
         {children}
       </IntraopScreenChromeBody>
@@ -68,6 +74,7 @@ function IntraopScreenChromeBody({
   monitor,
   ended,
   tabBar,
+  patient,
   children,
 }: Omit<Props, "children"> & { children: ReactNode }) {
   const { t } = usePreferences()
@@ -132,6 +139,7 @@ function IntraopScreenChromeBody({
       {isWatching ? <WatchingOverlay onTakeover={onTakeover} /> : null}
       {ended ? <CaseEndedBanner {...ended} /> : null}
       <IntraopTabBar {...tabBar} />
+      <PatientStrip preop={patient} />
       {children}
     </>
   )

@@ -68,7 +68,7 @@ export function HoldRepeatPressable({ onStep, disabled, style, children, testID 
   }, [])
 
   return (
-    <Pressable
+    <Pressable accessibilityRole="button"
       ref={nodeRef as never}
       testID={testID}
       disabled={disabled}

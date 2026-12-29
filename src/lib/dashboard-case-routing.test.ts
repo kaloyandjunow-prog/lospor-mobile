@@ -74,3 +74,10 @@ describe("dashboardTabCounts", () => {
     expect(dashboardTabCounts(server, [], 0, isToday, isThisMonth)["Awaiting Postop"]).toBe(3)
   })
 })
+
+describe("a cancelled operation", () => {
+  it("is not counted as ongoing or waiting", () => {
+    const cases = [{ status: "CANCELLED", createdAt: "2026-12-30T08:00:00Z", intraop: { endTime: "2026-12-30T10:00:00Z" } }, { status: "DRAFT", createdAt: "2026-12-30T08:00:00Z" }] as unknown as DashboardCountableCase[]
+    expect(dashboardTabCounts(null, cases, 0, () => false, () => false)).toMatchObject({ Active: 1, "Awaiting Postop": 0 })
+  })
+})

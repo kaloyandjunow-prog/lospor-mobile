@@ -44,12 +44,12 @@ export function JetSheet({ ts, running, initial, save, clockOf }: {
     <Sheet visible onClose={close} title={`${tc("jetRow")} · ${clockOf(ts)}`} footer={
       <View style={{ flexDirection: "row", gap: 8 }}>
         {running ? (
-          <TouchableOpacity testID="jet-stop" onPress={() => { void save({ type: "jet_stop" } as never, ts); close() }}
+          <TouchableOpacity accessibilityRole="button" testID="jet-stop" onPress={() => { void save({ type: "jet_stop" } as never, ts); close() }}
             style={{ flex: 1, minHeight: 52, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: shade("#ef444488") }}>
             <Text style={{ color: shade("#fca5a5"), fontWeight: "800" }}>{tc("jetStop")}</Text>
           </TouchableOpacity>
         ) : null}
-        <TouchableOpacity testID="jet-apply" onPress={() => {
+        <TouchableOpacity accessibilityRole="button" testID="jet-apply" onPress={() => {
           void save({ type: running ? "jet_change" : "jet_start", jetPressureBar: settings.pressureBar, jetRate: settings.rate, fio2: settings.fio2 } as never, ts)
           close()
         }} style={{ flex: 1, minHeight: 52, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: shade("#0d9488") }}>
@@ -64,7 +64,7 @@ export function JetSheet({ ts, running, initial, save, clockOf }: {
       <Text style={label}>{tc("jetRate")}</Text>
       <View style={{ flexDirection: "row", gap: 6, marginBottom: 6 }}>
         {JET_VENTILATION.rate.quick.map(rate => (
-          <TouchableOpacity key={rate} testID={`jet-rate-${rate}`} onPress={() => set({ rate })}
+          <TouchableOpacity accessibilityRole="button" key={rate} testID={`jet-rate-${rate}`} onPress={() => set({ rate })}
             style={{ flex: 1, minHeight: 44, borderRadius: 10, alignItems: "center", justifyContent: "center", borderWidth: 1,
               borderColor: settings.rate === rate ? shade("#14b8a6") : shade("#334155"), backgroundColor: settings.rate === rate ? shade("#14b8a6") + "33" : shade("#1c1c1c") }}>
             <Text style={{ color: settings.rate === rate ? shade("#99f6e4") : shade("#e2e8f0"), fontWeight: "800" }}>{rate}</Text>

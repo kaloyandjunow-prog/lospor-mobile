@@ -16,7 +16,7 @@ export function InlineSheetSlot({ id }: { id: string }) {
     <View testID="card-inline-dose" style={{ marginTop: 10, borderRadius: 12, borderWidth: 1, borderColor: shade("#334155"), backgroundColor: shade("#141414"), padding: 12 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
         <Text style={{ color: shade("#f8fafc"), fontSize: 14, fontWeight: "700", flex: 1 }}>{slot.title}</Text>
-        <TouchableOpacity testID="card-inline-fold" onPress={() => inlineSheet.fold()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity accessibilityRole="button" testID="card-inline-fold" onPress={() => inlineSheet.fold()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Text style={{ color: shade("#94a3b8"), fontSize: 18 }}>✕</Text>
         </TouchableOpacity>
       </View>

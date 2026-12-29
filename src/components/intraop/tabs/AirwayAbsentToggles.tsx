@@ -25,7 +25,7 @@ export function AirwayAbsentToggles({ presentsIntubated, setPresentsIntubated, n
         { key: "presents", on: presentsIntubated, label: tc("awPresentsIntubated") },
         { key: "na", on: notApplicable, label: tc("awNotApplicable") },
       ] as const).map(option => (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           key={option.key}
           onPress={() => {
             // The exclusivity rule lives in core, so web and mobile cannot

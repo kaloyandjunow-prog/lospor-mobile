@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native"
 import { ToggleCard } from "@/components/ToggleCard"
 import { NHIS_SPECIALTY_BY_KEY, specialtyLabel } from "@lospor/core/nhis-specialties"
 import {
+  HOLD_HOURS_TO_CHOOSE,
   MEDICATION_HOLD_HOURS,
   holdHoursText,
   isInstructionMedicationCurrent,
@@ -254,7 +255,7 @@ export function PreopMedicationInstructionsSection({ config, value, onChange, me
     medicationLabel: "",
     medicationInn: null,
     medicationAtc: null,
-    hoursBefore: option.hoursMode === "REQUIRED" ? 24 : null,
+    hoursBefore: option.hoursMode === "REQUIRED" ? HOLD_HOURS_TO_CHOOSE : null,
   }])
 
   function pickMedication(id: string, medication: Medication) {
@@ -305,7 +306,9 @@ export function PreopMedicationInstructionsSection({ config, value, onChange, me
                           <Pill key={hours} label={holdHoursText(hours, language)} selected={row.hoursBefore === hours} onPress={() => update(row.id, { hoursBefore: hours })} testID={`preop-instruction-hours-${row.id}-${hours}`} />
                         ))}
                       </OverflowCueScrollView>
-                      <Text style={{ color: colors.textMuted, fontSize: 12 }}>{tc("ordersBeforeSurgery")}</Text>
+                      {row.hoursBefore === HOLD_HOURS_TO_CHOOSE
+                        ? <Text testID="instruction-hours-missing" style={{ color: colors.warning, fontSize: 12, fontWeight: "800" }}>{tc("ordersPickHours")}</Text>
+                        : <Text style={{ color: colors.textMuted, fontSize: 12 }}>{tc("ordersBeforeSurgery")}</Text>}
                     </View>
                   ) : null}
                   {removed ? (

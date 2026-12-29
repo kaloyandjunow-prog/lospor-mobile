@@ -307,7 +307,7 @@ function RegistrationFormScreen() {
             disabled={!legalDocuments.acceptances}
           />
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             className="mt-5 items-center"
             onPress={() => router.replace("/login")}
           >

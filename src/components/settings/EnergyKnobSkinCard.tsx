@@ -26,7 +26,7 @@ export function EnergyKnobSkinCard() {
               <EnergyKnobView skin={skin} energy={energies[skin]} size={104} testID={`knob-preview-${skin}`} label={tc(LABEL[skin])}
                 onChange={value => setEnergies(prev => ({ ...prev, [skin]: value }))} />
               <Text style={{ color: colors.textPrimary, fontWeight: "800", fontVariant: ["tabular-nums"] }}>{energies[skin]} J</Text>
-              <TouchableOpacity testID={`knob-pick-${skin}`} accessibilityState={{ selected: picked }} onPress={() => { void setEnergyKnobSkin(skin) }}
+              <TouchableOpacity accessibilityRole="button" testID={`knob-pick-${skin}`} accessibilityState={{ selected: picked }} onPress={() => { void setEnergyKnobSkin(skin) }}
                 style={{ minHeight: 40, paddingHorizontal: 10, borderRadius: 10, justifyContent: "center", borderWidth: 1,
                   borderColor: picked ? colors.primary : colors.border, backgroundColor: picked ? colors.primarySoft : "transparent" }}>
                 <Text style={{ color: picked ? colors.primary : colors.textSecondary, fontWeight: "700", fontSize: 12 }}>{tc(LABEL[skin])}</Text>

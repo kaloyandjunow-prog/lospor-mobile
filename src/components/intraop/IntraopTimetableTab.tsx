@@ -14,8 +14,6 @@ import { RUNNING_CATEGORY } from "@/lib/running-catalogue"
 import { TIMETABLE_VIEWABILITY, timetableVisibleRows } from "@/lib/timetable-visible-rows"
 import { TimetableFooter } from "./TimetableFooter"
 import { TimetableRow, type QuickAddAction } from "./TimetableRow"
-import { PatientStrip } from "./PatientStrip"
-import type { IntraopPreopSummary } from "@/lib/intraop-preop-summary"
 import { IntraopUndoBar } from "./IntraopUndoBar"
 import { formatDateHHMM, plannedRowTime, timeAtCol } from "@/lib/intraop-projection"
 import { intraopStoppedItemsAt } from "@lospor/core/intraop-edits"
@@ -39,7 +37,6 @@ type Props = {
   /** 10.8.0: the patient's weights, for each running item's total in the open row. */
   runTotals?: { ibw: number | null; tbw: number | null; bodySurfaceAreaM2?: number | null; weightBasis?: WeightBasisMap }
   /** Whose chart this is: the line over the timeline. */
-  patient?: IntraopPreopSummary | null
   /** Questions the timeline is waiting on (Core intraop-attention). */
   attention?: IntraopAttentionView
   undoEvent: LogEvent | null
@@ -99,7 +96,6 @@ export function IntraopTimetableTab({
   screenWidth,
   tciPatient = null,
   runTotals,
-  patient = null,
   attention,
   undoEvent,
   chartRows,
@@ -313,28 +309,12 @@ export function IntraopTimetableTab({
 
   return (
     <View style={{ flex:1, ...(Platform.OS === "web" ? { width: screenWidth } : {}) }}>
-      <PatientStrip preop={patient} />
       {calm && started ? <CalmRunningDock items={runningNow} onOpen={openDockItem} onLanes={openLanes} /> : null}
-      {undoEvent && (
-        <IntraopUndoBar
-          text={eventText(undoEvent)}
-          plannedAt={plannedRowTime(undoEvent.ts)}
-          onUndo={onUndo}
-          onDismiss={onDismissUndo}
-        />
-      )}
-      {removalUndo && removalUndo.events[0] && (
-        <IntraopUndoBar
-          text={eventText(removalUndo.events[0])}
-          removed
-          onUndo={removalUndo.undo}
-          onDismiss={removalUndo.dismiss}
-        />
-      )}
 
       {/* A screen watching another screen's case writes nothing, so it asks nothing. */}
       {attention && !isWatching && <IntraopAttentionBanner attention={attention} />}
 
+      <View style={{ flex: 1 }}>
       <CaseSaveStateContext.Provider value={attention?.saveState ?? NO_SAVE_STATE}>
       {calm ? (
         <IntraopCalmTimetable
@@ -373,6 +353,26 @@ export function IntraopTimetableTab({
       />
       )}
       </CaseSaveStateContext.Provider>
+      {/* Over the bottom of the list, not above it: the rows used to move under the finger with every entry. */}
+      <View pointerEvents="box-none" testID="timetable-undo" style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
+      {undoEvent && (
+        <IntraopUndoBar
+          text={eventText(undoEvent)}
+          plannedAt={plannedRowTime(undoEvent.ts)}
+          onUndo={onUndo}
+          onDismiss={onDismissUndo}
+        />
+      )}
+      {removalUndo && removalUndo.events[0] && (
+        <IntraopUndoBar
+          text={eventText(removalUndo.events[0])}
+          removed
+          onUndo={removalUndo.undo}
+          onDismiss={removalUndo.dismiss}
+        />
+      )}
+      </View>
+      </View>
 
       <TimetableFooter
         started={started}

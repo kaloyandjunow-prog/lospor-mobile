@@ -72,7 +72,7 @@ export function ScoreRow({
       {([0, 1, 2] as const).map((score) => {
         const selected = value === score
         return (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={score}
             onPress={() => onChange(score)}
             style={{
@@ -117,7 +117,7 @@ export function NRSRow({ value, onChange, max = 10 }: {
       {Array.from({ length: max + 1 }, (_, i) => i).map((n) => {
         const selected = value === n
         return (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={n}
             onPress={() => onChange(n)}
             style={{
@@ -178,7 +178,7 @@ export function DispositionPicker({
       {OPTIONS.map((opt) => {
         const selected = value === opt.v
         return (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={opt.v}
             onPress={() => onChange(selected ? undefined : opt.v)}
             style={{
@@ -243,7 +243,7 @@ export function HandoverChecklist({
         const allChecked = checkedCount === group.items.length
         return (
           <View key={group.id} style={{ backgroundColor: colors.surfaceRaised, borderRadius: 14, borderCurve: "continuous", borderWidth: 1, borderColor: allChecked ? withAlpha(colors.success, "66") : colors.border, overflow: "hidden" }}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => toggleGroup(group.id)}
               style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 12, gap: 10 }}
             >
@@ -258,7 +258,7 @@ export function HandoverChecklist({
             {isOpen && group.items.map((opt) => {
               const checked = value.includes(opt.code)
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={opt.code}
                   onPress={() => toggle(opt.code)}
                   style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: checked ? withAlpha(colors.success, "08") : "transparent" }}

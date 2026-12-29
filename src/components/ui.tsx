@@ -110,7 +110,7 @@ export function SettingsRow({
       {rightElement && <View>{rightElement}</View>}
     </View>
   )
-  if (onPress) return <TouchableOpacity onPress={onPress}>{Inner}</TouchableOpacity>
+  if (onPress) return <TouchableOpacity accessibilityRole="button" onPress={onPress}>{Inner}</TouchableOpacity>
   return Inner
 }
 
@@ -153,7 +153,7 @@ export function MultiToggle({
       {options.map(opt => {
         const on = value.includes(opt.v)
         return (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={opt.v}
             onPress={() => toggle(opt.v)}
             style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderCurve: "continuous", borderWidth: 1, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primarySoft : colors.surfaceRaised }}
@@ -181,7 +181,7 @@ export function SingleToggle({
       {options.map(opt => {
         const on = value === opt.v
         return (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={opt.v}
             onPress={() => onChange(deselectable && on ? undefined : opt.v)}
             style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderCurve: "continuous", borderWidth: 1, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primarySoft : colors.surfaceRaised }}
@@ -271,7 +271,7 @@ export function Chip({ label, onRemove }: { label: string; onRemove?: () => void
     <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: withAlpha(colors.primary, "55"), borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, marginRight: 6, marginBottom: 6, maxWidth: "100%" }}>
       <Text style={{ flexShrink: 1, color: colors.primary, fontSize: 12, marginRight: 4, fontWeight: "700" }} numberOfLines={4}>{label}</Text>
       {onRemove && (
-        <TouchableOpacity onPress={onRemove} hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={onRemove} hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}>
           <Text style={{ color: colors.primary, fontSize: 12, fontWeight: "900" }}>×</Text>
         </TouchableOpacity>
       )}
@@ -329,7 +329,7 @@ export function ChecklistRow({
     </View>
   )
 
-  if (onPress) return <TouchableOpacity onPress={onPress}>{content}</TouchableOpacity>
+  if (onPress) return <TouchableOpacity accessibilityRole="button" onPress={onPress}>{content}</TouchableOpacity>
   return content
 }
 
@@ -366,7 +366,7 @@ export function ClinicalSwitchRow({
   const shade = useShade()
   return (
     // The whole row answers a tap, not only the small switch (10.18.0); a screen reader still finds one control, the switch.
-    <TouchableOpacity activeOpacity={0.8} accessible={false} onPress={() => onValueChange(!value)} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: value ? activeColor : colors.border, borderRadius: 14, borderCurve: "continuous", paddingHorizontal: 14, paddingVertical: 10 }}>
+    <TouchableOpacity accessibilityRole="button" activeOpacity={0.8} accessible={false} onPress={() => onValueChange(!value)} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: value ? activeColor : colors.border, borderRadius: 14, borderCurve: "continuous", paddingHorizontal: 14, paddingVertical: 10 }}>
       <BooleanSwitch
         value={value}
         onValueChange={onValueChange}

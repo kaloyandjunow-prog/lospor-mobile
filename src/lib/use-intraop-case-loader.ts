@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
 
-import { apiJson } from "@/lib/api"
+import { apiJson, caseLoadErrorKey } from "@/lib/api"
 import { notify } from "@/lib/notify"
 import { useCaseLiveUpdates } from "@/lib/use-case-live-updates"
 import { formLooksBusy } from "@/lib/use-live-section-pull"
@@ -301,9 +301,9 @@ export function useIntraopCaseLoader({
         }
         setCaseLoaded(true)
       })
-    } catch {
+    } catch (err) {
       if (!silent) {
-        notify(errorLabel, tc("caseLoadFailed"))
+        notify(errorLabel, tc(caseLoadErrorKey(err)))
       }
     }
   }, [
