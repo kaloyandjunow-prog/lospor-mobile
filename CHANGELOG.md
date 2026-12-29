@@ -1,6 +1,8 @@
 # Changelog - LOSPOR Mobile
 
-## [Unreleased]
+## [10.21.0] - 2026-12-29
+
+Released with Core 10.21.0, API 10.21.0 and Web 10.21.0.
 
 ### Changed
 
