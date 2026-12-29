@@ -8,6 +8,7 @@ import type { AirwayValues } from "@/lib/use-intraop-airway-section"
 import { useOnCaseActivityFreshEntries } from "@/lib/case-activity-store"
 import { loadPendingIntraopEvents } from "@/lib/pending-intraop-events"
 import { autosaveManager } from "@/lib/autosave-manager"
+import { onSectionSettled } from "@/lib/section-conflict-store"
 import { buildLoadedIntraopCaseState } from "@/lib/intraop-case-hydration"
 import { endNewsFromServer } from "@/lib/intraop-case-lifecycle"
 import type { MonitoringOption } from "@/lib/intraop-option-mappers"
@@ -149,6 +150,7 @@ export function useIntraopCaseLoader({
   const adoptedRef = useRef<{ intraop: string; preop: string } | null>(null)
   const adoptedNotesRef = useRef("")
   const adoptedLinesRef = useRef("[]")
+  const settledRef = useRef(false)
   const airwayOpenRef = useRef(airwayPickerOpen)
   useEffect(() => { airwayOpenRef.current = airwayPickerOpen }, [airwayPickerOpen])
   const serverEndRef = useRef<number | null | undefined>(undefined)
@@ -160,9 +162,9 @@ export function useIntraopCaseLoader({
   const loadCase = useCallback(async (silent = false) => {
     try {
       if (!silent) await autosaveManager.flushCase(caseId).catch(() => {})
-      const revisionBefore = autosaveManager.getRevision(caseId, "intraop")
+      const markBefore = autosaveManager.changeMark(caseId, "intraop")
       const data = await apiJson<CaseDetailDto>(`/api/cases/${caseId}`)
-      const revisionAfter = autosaveManager.getRevision(caseId, "intraop")
+      const markAfter = autosaveManager.changeMark(caseId, "intraop")
       const localIntraop = await autosaveManager.outbox.load<Record<string, unknown>>(caseId, "intraop")
       const visibleData: CaseDetailDto = localIntraop
         ? ({ ...data, intraop: { ...(data.intraop ?? {}), ...localIntraop } } as CaseDetailDto)
@@ -178,7 +180,9 @@ export function useIntraopCaseLoader({
       )
       legacyWebLogNeedsSyncRef.current = hydrated.legacyWebLogNeedsSync
       baseIntraopUpdatedAtRef.current = hydrated.baseIntraopUpdatedAt ?? baseIntraopUpdatedAtRef.current
-      autosaveManager.hydrateSection(
+      // The confirmed copy and its revision are what this screen shows, so they move only when it takes the case in
+      // (10.21.1): moved by every look, another device's change passed for known, and the next save wrote over it.
+      const confirmShown = () => autosaveManager.hydrateSection(
         caseId,
         "intraop",
         (data.intraop ?? {}) as Record<string, unknown>,
@@ -234,8 +238,9 @@ export function useIntraopCaseLoader({
       }
       const fromServer = { intraop: sectionStamp(data.intraop), preop: sectionStamp(data.preop) }
       // Only on a quiet screen with nothing of its own to save, and only from a read no save of this screen overtook.
-      const mayAdopt = silent && pendingSaveCountRef.current === 0 && !localIntraop && !formLooksBusy()
-        && !airwayOpenRef.current && revisionBefore === revisionAfter
+      const mayAdopt = silent && pendingSaveCountRef.current === 0 && !localIntraop && (settledRef.current || !formLooksBusy())
+        && !airwayOpenRef.current && markBefore === markAfter
+      if (mayAdopt) settledRef.current = false
       runBatched(() => {
         // Held to the same rule as every field below rather than written
         // unconditionally. A silent refresh is the 15s poll, and caseInfo is
@@ -248,12 +253,14 @@ export function useIntraopCaseLoader({
         }
         if (!silent) {
           if (pendingSaveCountRef.current === 0) {
+            confirmShown()
             applyFields()
           }
           applyCase()
           adoptedRef.current = fromServer
         } else if (mayAdopt) {
           // Changed on another device: the open screen takes it in without a reload.
+          confirmShown()
           if (adoptedRef.current?.intraop !== fromServer.intraop) applyFields()
           if (adoptedRef.current?.intraop !== fromServer.intraop || adoptedRef.current?.preop !== fromServer.preop) applyCase()
           adoptedRef.current = fromServer
@@ -351,6 +358,18 @@ export function useIntraopCaseLoader({
   }, { pollIntervalMs: 15_000 })
   // Editing cues (10.15.0): a colleague's new entry is pulled at once, while it still glows.
   useOnCaseActivityFreshEntries(caseId, () => { void enqueueEventSave(() => loadCase(true)) })
+
+  // A field changed on two devices was settled (10.21.1): the screen shows what was kept, without waiting for a quiet moment.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const off = onSectionSettled(settled => {
+      if (settled.caseId !== caseId || settled.section !== "intraop") return
+      settledRef.current = true
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => { void enqueueEventSave(() => loadCase(true)) }, 300)
+    })
+    return () => { off(); if (timer) clearTimeout(timer) }
+  }, [caseId, enqueueEventSave, loadCase])
 
   return { loadCase }
 }

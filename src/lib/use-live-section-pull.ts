@@ -4,6 +4,7 @@ import { differingFieldKeys } from "@lospor/core/sync"
 import { apiJson } from "@/lib/api"
 import { autosaveManager } from "@/lib/autosave-manager"
 import { onCaseActivityFreshFields } from "@/lib/case-activity-store"
+import { onSectionSettled } from "@/lib/section-conflict-store"
 import { useCaseVersion } from "@/lib/use-case-version"
 
 type Part = "preop" | "postop"
@@ -116,8 +117,12 @@ export function useLiveSectionPull(caseId: string | null | undefined, part: Part
       else if (!timer) void attempt()
     })
     changedRef.current = () => { if (!running && !timer) void attempt() }
+    const offSettled = onSectionSettled(settled => {
+      if (settled.caseId === caseId && settled.section === part) takeInSettled(caseId, part, formRef.current, settled.record, settled.fields)
+    })
     return () => {
       stopped = true
+      offSettled()
       changedRef.current = () => {}
       off()
       if (timer) clearTimeout(timer)
@@ -131,14 +136,31 @@ const emptied = (held: unknown) => Array.isArray(held) ? [] : typeof held === "s
 const unsaved = (caseId: string, part: Part, form: LiveSectionForm) =>
   autosaveManager.hasUnsavedChanges(caseId, part, form.payloadOf(form.getValues()))
 
+/** After a field changed on two devices was settled (10.21.1): the form shows what was kept or put together. */
+function takeInSettled(caseId: string, part: Part, form: LiveSectionForm, record: CaseRecord, fields: readonly string[]) {
+  const saved = record[part]
+  if (!saved || fields.length === 0) return
+  const settled = form.toForm(saved, record.clinicalMode ?? "ADULT")
+  const current = form.getValues()
+  const merged = { ...current }
+  for (const key of fields) {
+    if (!(key in settled)) continue
+    merged[key] = settled[key] === undefined ? emptied(current[key]) : settled[key]
+    form.setValue(key, merged[key], { shouldDirty: false })
+  }
+  const payload = form.payloadOf(merged)
+  autosaveManager.confirmFields(caseId, part, Object.fromEntries(fields.filter(key => key in payload).map(key => [key, payload[key]])))
+  form.afterTakeIn?.(merged)
+}
+
 export async function pullSectionOnce(caseId: string, part: Part, form: LiveSectionForm): Promise<"done" | "busy"> {
   if (formLooksBusy() || unsaved(caseId, part, form)) return "busy"
-  const revision = autosaveManager.getRevision(caseId, part)
+  const mark = autosaveManager.changeMark(caseId, part)
   const record = await apiJson<CaseRecord>(`/api/cases/${caseId}`)
   const saved = record[part]
   if (!saved) return "done"
   // Typed, saved or tapped while the case was read: this read may be older than the screen. Read again.
-  if (formLooksBusy() || unsaved(caseId, part, form) || autosaveManager.getRevision(caseId, part) !== revision) return "busy"
+  if (formLooksBusy() || unsaved(caseId, part, form) || autosaveManager.changeMark(caseId, part) !== mark) return "busy"
   const theirs = form.toForm(saved, record.clinicalMode ?? "ADULT")
   const current = form.getValues()
   // A field the other person emptied comes back from the server as nothing: it empties here too, or this screen

@@ -13,7 +13,7 @@ vi.mock("@/lib/use-case-live-updates", () => ({ useCaseLiveUpdates: (_id: string
 vi.mock("@/lib/case-activity-store", () => ({ useOnCaseActivityFreshEntries: () => {} }))
 vi.mock("@/lib/pending-intraop-events", () => ({ loadPendingIntraopEvents: async () => [], mergeLogWithPendingIntraopEvents: (log: unknown[]) => log }))
 vi.mock("@/lib/autosave-manager", () => ({ autosaveManager: {
-  flushCase: async () => {}, getRevision: () => state.revision, hydrateSection: () => {}, getState: () => ({ status: "idle" }),
+  flushCase: async () => {}, changeMark: () => String(state.revision), confirmFields: () => {}, hydrateSection: () => {}, getState: () => ({ status: "idle" }),
   outbox: { load: async () => state.local }, eventMutations: { load: async () => [] },
 } }))
 

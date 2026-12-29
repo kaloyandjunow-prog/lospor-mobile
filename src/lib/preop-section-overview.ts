@@ -1,4 +1,5 @@
 import { mallampatiRequired } from "@lospor/core/clinical-validation"
+import { displayPediatricAge, type PediatricAgeUnit } from "@lospor/core/pediatric"
 import { premedicationEntries } from "@lospor/core/premedication"
 import type { PreopFormData, PreopFormInput, PreopSection } from "@/lib/preop-form-schema"
 import type { ClinicalStringKey } from "@/i18n/clinical-strings"
@@ -27,6 +28,8 @@ export type PreopSectionOverviewText = {
   asaRequired: string
   /** The summaries' own words, in the reader's language (they were English, 2026-10-18). */
   age: string
+  /** The language a child's age is said in: "5 months", not "0 y" (10.21.1). */
+  language?: "bg" | "en"
   sexMale: string
   sexFemale: string
   comorbidityCount: string
@@ -49,8 +52,9 @@ export type PreopSectionOverviewText = {
 }
 
 /** The overview's text from the clinical strings. */
-export function preopOverviewText(tc: (key: ClinicalStringKey) => string): PreopSectionOverviewText {
+export function preopOverviewText(tc: (key: ClinicalStringKey) => string, language: string): PreopSectionOverviewText {
   return {
+    language: language === "bg" ? "bg" : "en",
     patientHint: tc("overviewPatientHint"), diagnosisAndProcedure: tc("diagnosisAndProcedure"),
     comorbidities: tc("overviewComorbidities"), meds: tc("overviewMeds"), flags: tc("overviewFlags"),
     vitalsRequired: tc("overviewVitalsReq"), vitalsOptional: tc("overviewVitalsOptional"), mallampatiRequired: tc("overviewMallampatiReq"),
@@ -74,6 +78,13 @@ export type PreopSectionOverviewItem = PreopSectionLabel & {
 }
 
 type PreopSectionValues = Partial<PreopFormInput & PreopFormData>
+
+function ageText(values: PreopSectionValues, text: PreopSectionOverviewText): string {
+  const { ageValue, ageUnit, ageYears } = values as { ageValue?: number | null; ageUnit?: PediatricAgeUnit | null; ageYears?: number | null }
+  return ageValue != null && (ageUnit === "DAYS" || ageUnit === "MONTHS")
+    ? displayPediatricAge({ value: ageValue, unit: ageUnit }, text.language)
+    : formatMessage(text.age, { age: ageYears ?? "" })
+}
 
 export function buildPreopSectionItems(
   values: PreopSectionValues,
@@ -117,7 +128,7 @@ export function buildPreopSectionItems(
         required = true
         done = values.ageYears != null
         summary = values.ageYears != null
-          ? `${formatMessage(text.age, { age: values.ageYears })} \u00b7 ${values.sex === "MALE" ? text.sexMale : values.sex === "FEMALE" ? text.sexFemale : "-"} \u00b7 ${values.weightKg ?? "-"} kg`
+          ? `${ageText(values, text)} \u00b7 ${values.sex === "MALE" ? text.sexMale : values.sex === "FEMALE" ? text.sexFemale : "-"} \u00b7 ${values.weightKg ?? "-"} kg`
           : text.patientHint
         break
       case "case":

@@ -25,6 +25,8 @@ export type LocalCaseDraft = {
   /** Added when the draft is created after account-scoped storage is active. */
   ownerId?: string
   serverCaseId?: string
+  /** The case as the server last confirmed it to the form (10.21.1): a replay sends only what differs from it. */
+  confirmed?: { payload: Record<string, unknown>; revision: string | number | null }
   formValues: Record<string, unknown>
   createdAt: string
   /**
@@ -151,11 +153,13 @@ export async function saveLocalCaseDraft(
   localId: string,
   formValues: Record<string, unknown>,
   serverCaseId?: string,
+  confirmed?: LocalCaseDraft["confirmed"],
 ): Promise<boolean> {
   const draft: LocalCaseDraft = {
     localId,
     ...(activeOwnerId ? { ownerId: activeOwnerId } : {}),
     ...(serverCaseId ? { serverCaseId } : {}),
+    ...(confirmed ? { confirmed } : {}),
     formValues,
     createdAt: new Date().toISOString(),
   }

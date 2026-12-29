@@ -14,7 +14,7 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@/lib/autosave-manager", () => ({
   autosaveManager: {
     hasUnsavedChanges: () => state.unsaved,
-    getRevision: () => state.revision,
+    changeMark: () => String(state.revision),
     hydrateSection: (...args: unknown[]) => { state.hydrate.push(args) },
   },
 }))

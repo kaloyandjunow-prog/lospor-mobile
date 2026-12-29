@@ -531,8 +531,7 @@ export default function DashboardScreen() {
                 }
                 const diag = firstLabel(diagnoses) ?? firstLabel(procedures)
                   ?? t("unsyncedDraftTitle")
-                const { ageYears: age, sex } = draft.formValues ?? {}
-                const subtitle = [age ? `${age}y` : null, sex ? String(sex)[0] : null].filter(Boolean).join(" · ")
+                const subtitle = ageSexLabel(draft.formValues as Parameters<typeof ageSexLabel>[0], language === "bg" ? "bg" : "en")
                 const date = new Date(draft.createdAt).toLocaleDateString()
                 return (
                   <TouchableOpacity
