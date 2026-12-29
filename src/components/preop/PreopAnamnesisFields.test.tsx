@@ -43,6 +43,10 @@ describe("the allergy field (10.18.0)", () => {
     add("латекс")
     expect((values().allergyDetails as { label: string }[]).map(item => item.label)).toEqual(["Eggs", "домати", "Latex"])
     expect(values().latexAllergy).toBe(true)
+    // A drug group is offered before the medicines (10.22.0).
+    add("пеницилин")
+    expect((values().allergyDetails as { label: string }[]).at(-1)?.label).toBe("Penicillins")
+    expect(text(tree)).not.toContain("Penicillins · typed")
   })
 })
 

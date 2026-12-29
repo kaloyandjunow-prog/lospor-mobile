@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Drug groups in the allergy field**: penicillins, cephalosporins, NSAIDs, local anaesthetics, opioids and muscle relaxants, for a
+  patient who does not know the product. "пеницилин" typed by hand is read as the group. Each allergen has a code in the research export.
+
 ## [10.21.1] - 2026-12-29
 
 Released with Core 10.21.1, API 10.21.1 and Web 10.21.1.
