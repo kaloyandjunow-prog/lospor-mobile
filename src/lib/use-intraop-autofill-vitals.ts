@@ -26,8 +26,8 @@ type AutofillContext = {
 /**
  * Carries the last vitals forward into empty rows (1.4.9 rules, from Core):
  * never the future, never past the case end, at most 30 minutes back, marked
- * auto-filled, and paused 60 minutes after the last manual entry until the
- * clinician says the case is still running.
+ * auto-filled, and paused 60 minutes after something was last entered until the
+ * clinician says the case is still running, or enters something.
  *
  * `log` is the rendered state, not only the ref: the reopen backfill used to
  * run before the screen copied the loaded log into the ref, saw no vitals and
@@ -54,6 +54,8 @@ export function useIntraopAutofillVitals(
   const backfillOfferedRef = useRef(false)
   const pausePromptOpenRef = useRef(false)
   const acknowledgedAtRef = useRef<number | null>(null)
+  /** The pause that was answered with Cancel: not asked about again; the next entry makes a later one. */
+  const declinedPauseRef = useRef<number | null>(null)
   const persistAutoFilledVitalsRef = useRef<(fromCol: number, toCol: number) => Promise<void>>(async () => {})
   const pausedTickRef = useRef<() => boolean>(() => false)
   const autoFillPreferences = normalizeAutoFillVitalsPreferences({
@@ -106,7 +108,7 @@ export function useIntraopAutofillVitals(
       acknowledgedAt: acknowledgedAtRef.current,
     })
     if (now < pauseAt) return false
-    if (!pausePromptOpenRef.current) {
+    if (!pausePromptOpenRef.current && declinedPauseRef.current !== pauseAt) {
       pausePromptOpenRef.current = true
       actionSheet(tc("autofillPausedTitle"), tc("autofillPausedMessage"), [
         {
@@ -117,7 +119,7 @@ export function useIntraopAutofillVitals(
           },
         },
         { label: tc("tfEndCase"), onPress: () => { pausePromptOpenRef.current = false; context.onEndCase() } },
-        { label: tc("cancelLabel"), cancel: true, onPress: () => { pausePromptOpenRef.current = false } },
+        { label: tc("cancelLabel"), cancel: true, onPress: () => { pausePromptOpenRef.current = false; declinedPauseRef.current = pauseAt } },
       ])
     }
     return true

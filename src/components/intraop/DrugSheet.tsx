@@ -1,5 +1,6 @@
 import { catalogueNameMatches } from "@lospor/core/bulgarian-search"
 import type { ContextWarning } from "@lospor/core/drug-context-warnings"
+import { childOpeningRoute, openingRoute } from "@/lib/opening-route"
 import { useEffect, useMemo, useState } from "react"
 import { Text, TouchableOpacity, View } from "react-native"
 import { Sheet } from "@/components/intraop/Sheet"
@@ -276,13 +277,9 @@ export function DrugSheet({
   const doseNotice = doseEntryNotice({ dose: drugDose, unit: activeUnit, min: activeRange.min, max: rangeKnown ? activeRange.max : UNRANGED_DOSE_MAX, locale: language })?.text
   function selectDrug(drug: DrugOption) {
     setSearchOnlySelection(null)
-    const firstRoute = canonicalRoutes(drug.name)[0]
+    const firstRoute = openingRoute(canonicalRoutes(drug.name))
     if (!prospectiveGuidanceEnabled) {
-      replaceSelection({
-        pick: drug,
-        dose: "",
-        route: firstRoute,
-      })
+      replaceSelection({ pick: drug, dose: "", route: firstRoute })
       return
     }
     if (pediatricMode) {
@@ -293,7 +290,7 @@ export function DrugSheet({
         profiles: pediatricDrugProfiles,
       })
       if (structured.profile) {
-        replaceSelection(structuredPediatricDraft(drug, firstRoute, structured.profile))
+        replaceSelection(structuredPediatricDraft(drug, childOpeningRoute(canonicalRoutes(drug.name), structured.profile.profile), structured.profile))
         return
       }
       if (structured.conflict) {
@@ -317,7 +314,7 @@ export function DrugSheet({
   }
 
   function selectSearchOnly(option: SearchOnlyMedicationOption) {
-    const route = canonicalRoute(option.routes[0]) ?? option.routes[0] ?? "IV"
+    const route = canonicalRoute(openingRoute(option.routes)) ?? openingRoute(option.routes) ?? "IV"
     setPickedViaShortcut(true)
     setSearchOnlySelection(option)
     setDrugCat({

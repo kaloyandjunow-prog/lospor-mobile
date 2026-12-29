@@ -12,6 +12,7 @@ import {
   hasAnyVitalValue,
   replaceVitalEvent,
   vitalEntryFeedback,
+  type VitalEntryInput,
 } from "@/lib/intraop-vital-entry"
 import { prepareVitalsScanImage, getImagePicker, type ScanImageAsset } from "@/lib/vitals-scan"
 import { pickVitalsForColumn } from "@/lib/intraop-projection"
@@ -24,7 +25,9 @@ import {
 } from "@lospor/core/units"
 import { cvpToCanonical, cvpToDisplay } from "@lospor/core/monitoring-values"
 import { INTRAOP_COLUMN_MS } from "@lospor/core/intraop-engine"
-import { airwayRemovedSince } from "@lospor/core/intraop-vitals"
+import { airwayRemovedSince, INTRAOP_VITAL_KEYS, type IntraopVitalKey } from "@lospor/core/intraop-vitals"
+import { resolveEdit } from "@/lib/edit-conflict-ask"
+import { entryMeans } from "@/lib/vital-entry-means"
 import { usePreferences } from "@/lib/preferences-context"
 import { serverNow } from "@/lib/server-clock"
 
@@ -37,6 +40,7 @@ import { serverNow } from "@/lib/server-clock"
 // setTimetable, eventsToTimetable, roundDown5Min) instead of just `save`.
 export type IbpEntry = { ibpSystolic: string; ibpDiastolic: string; ibpMap: string; nibpMap: string }
 const EMPTY_IBP: IbpEntry = { ibpSystolic: "", ibpDiastolic: "", ibpMap: "", nibpMap: "" }
+const EMPTY_TEXT = Object.fromEntries(INTRAOP_VITAL_KEYS.map(key => [key, ""])) as Record<IntraopVitalKey, string>
 
 export function useVitalsEntry(
   save: SaveIntraopEvent,
@@ -56,7 +60,7 @@ export function useVitalsEntry(
   temperatureUnit: "C" | "F" = "C",
   cvpUnit: "cmH2O" | "mmHg" = "cmH2O",
 ) {
-  const { tc } = usePreferences()
+  const { tc, language } = usePreferences()
   // EtCO2/temp are always stored canonical (mmHg/°C) — these only convert
   // what's shown/typed in the quick-entry box to match the user's preference.
   const etco2ToDisplay = (mmHg: number) => etco2Unit === "kPa" ? Math.round(mmHgToKPa(mmHg) * 10) / 10 : mmHg
@@ -84,7 +88,16 @@ export function useVitalsEntry(
   // The arterial line and the cuff mean (10.2.0); systolic and diastolic above are the cuff (NIBP).
   const [vIbp, setVIbp]     = useState<IbpEntry>(EMPTY_IBP)
   const setIbp = (field: keyof IbpEntry, value: string) => setVIbp(current => ({ ...current, [field]: value }))
-  const vitalEntry = buildVitalEntry({
+  // The sheet as it was opened: the reading, what its boxes held, and which means were typed since.
+  const [opened, setOpened] = useState<{ event?: LogEvent; text: VitalEntryInput }>({ text: EMPTY_TEXT })
+  const [typedMeans, setTypedMeans] = useState<readonly string[]>([])
+  const typeIbp = (field: keyof IbpEntry, value: string) => {
+    if (field === "ibpMap" || field === "nibpMap") setTypedMeans(current => [...current, field])
+    setIbp(field, value)
+  }
+  const means = entryMeans(opened.text, { systolic: vSys, diastolic: vDia, ...vIbp }, typedMeans)
+  const shownIbp: IbpEntry = { ...vIbp, ...means }
+  const text: VitalEntryInput = {
     systolic: vSys,
     diastolic: vDia,
     heartRate: vHR,
@@ -94,8 +107,9 @@ export function useVitalsEntry(
     bis: vBis,
     tofRatio: vTof,
     cvp: vCvp,
-    ...vIbp,
-  }, {
+    ...shownIbp,
+  }
+  const vitalEntry = buildVitalEntry(text, {
     etco2: etco2ToCanonical,
     temp: tempToCanonical,
     cvp: cvpCanonical,
@@ -129,6 +143,7 @@ export function useVitalsEntry(
     const until = ts ? Date.parse(ts) + INTRAOP_COLUMN_MS : serverNow().getTime() + 1
     const copied = source != null && (source !== existingAtCol || !!source.autoFilled)
     const prefill = copied && airwayRemovedSince(log, source.ts, until) ? { ...source, etco2: undefined } : source
+    setTypedMeans([])
     setVSys(prefill?.systolic  != null ? String(prefill.systolic)  : "")
     setVDia(prefill?.diastolic != null ? String(prefill.diastolic) : "")
     if (pressure) { setVSys(String(pressure.systolic)); setVDia(String(pressure.diastolic)) }
@@ -139,12 +154,21 @@ export function useVitalsEntry(
     setVBis(prefill?.bis       != null ? String(prefill.bis)       : "")
     setVTof(prefill?.tofRatio  != null ? String(prefill.tofRatio)  : "")
     setVCvp(prefill?.cvp       != null ? String(cvpDisplay(prefill.cvp)) : "")
-    setVIbp({
+    const ibp: IbpEntry = {
       ibpSystolic: prefill?.ibpSystolic != null ? String(prefill.ibpSystolic) : "", ibpDiastolic: prefill?.ibpDiastolic != null ? String(prefill.ibpDiastolic) : "",
       ibpMap: prefill?.ibpMap != null ? String(prefill.ibpMap) : "", nibpMap: prefill?.nibpMap != null ? String(prefill.nibpMap) : "",
-    })
+    }
+    setVIbp(ibp)
+    const inBox = (value: number | null | undefined, display: (value: number) => number = same => same) => value != null ? String(display(value)) : ""
+    setOpened({ event: existingAtCol ?? undefined, text: {
+      systolic: inBox(prefill?.systolic), diastolic: inBox(prefill?.diastolic), heartRate: inBox(prefill?.heartRate), spO2: inBox(prefill?.spO2),
+      etco2: inBox(prefill?.etco2, etco2ToDisplay), temp: inBox(prefill?.temp, tempToDisplay), bis: inBox(prefill?.bis),
+      tofRatio: inBox(prefill?.tofRatio), cvp: inBox(prefill?.cvp, cvpDisplay), ...ibp,
+    } })
     setVitOpen(true)
   }
+
+  const shownVital = (field: string, value: number) => field === "etco2" ? etco2ToDisplay(value) : field === "temp" ? tempToDisplay(value) : field === "cvp" ? cvpDisplay(value) : value
 
   function confirmVitals() {
     // A charted 0 counts as a reading: a BIS of 0 is an isoelectric EEG and a
@@ -152,19 +176,21 @@ export function useVitalsEntry(
     // absence rather than falsiness.
     if (!hasAnyVitalValue(vitalEntry) || vitalFeedback.hasHardErrors) return
     if (editingVitalId) {
-      const edited = replaceVitalEvent(
-        log,
-        editingVitalId,
-        vitalEntry,
-        entryTs ?? serverNow().toISOString(),
-      )
-      const newLog = edited.log
+      const id = editingVitalId
+      const at = entryTs ?? serverNow().toISOString()
+      const was = opened.event?.id === id ? opened.event : undefined
+      // A box left alone keeps its stored number: read back from the units on screen it would look changed.
+      const edited = { ...vitalEntry }
+      for (const key of INTRAOP_VITAL_KEYS) if (was && text[key] === opened.text[key] && text[key] !== "") edited[key] = was[key]
       // syncLog alone writes the log: it compares the edit with the ref, so writing the ref here first left nothing to send.
       // Optimistic close, same pattern as confirmInfusion/confirmFluid/confirmAgent —
       // don't block the sheet on the network round-trip.
       setEditingVitalId(null)
       setVitOpen(false)
-      void syncLog(newLog)
+      void resolveEdit({
+        id, opened: was, stored: logRef.current.find(event => event.id === id), edited, fields: INTRAOP_VITAL_KEYS, language,
+        show: (field, value) => String(shownVital(field, Number(value))),
+      }).then(reading => syncLog(replaceVitalEvent(logRef.current, id, reading, at).log))
       return
     }
     setVitOpen(false)
@@ -215,7 +241,7 @@ export function useVitalsEntry(
       if (v.temp      != null) setVTemp(String(tempToDisplay(v.temp)))
       if (v.bis       != null) setVBis(String(v.bis))
       if (v.tofRatio  != null) setVTof(String(v.tofRatio))
-      for (const field of Object.keys(EMPTY_IBP) as Array<keyof IbpEntry>) if (v[field] != null) setIbp(field, String(v[field]))
+      for (const field of Object.keys(EMPTY_IBP) as Array<keyof IbpEntry>) if (v[field] != null) typeIbp(field, String(v[field]))
       if ([v.systolic, v.diastolic, v.heartRate, v.spO2, v.etco2, v.temp, v.bis, v.tofRatio, v.ibpSystolic, v.ibpDiastolic, v.ibpMap, v.nibpMap].every((value: unknown) => value == null)) {
         notify(tc("noReadingsFound"), tc("noReadingsFoundMsg"))
       }
@@ -229,7 +255,7 @@ export function useVitalsEntry(
   return {
     vitOpen, setVitOpen, vitMode, setVitMode, vitScanBusy, editingVitalId, setEditingVitalId,
     vSys, setVSys, vDia, setVDia, vHR, setVHR, vSpO2, setVSpO2, vEtco2, setVEtco2, vTemp, setVTemp,
-    vBis, setVBis, vTof, setVTof, vCvp, setVCvp, vIbp, setIbp,
+    vBis, setVBis, vTof, setVTof, vCvp, setVCvp, vIbp: shownIbp, setIbp: typeIbp,
     vitalFeedback, openVitals, confirmVitals, scanVitalsFromCamera,
   }
 }

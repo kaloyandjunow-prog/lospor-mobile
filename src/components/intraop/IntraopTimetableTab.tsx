@@ -10,6 +10,8 @@ import { runningItemsByCol, type RunningColorOf, type RunningItem, type RowSumma
 import { useCurrentDrugColors } from "@/lib/drug-colors"
 import { usePreferences } from "@/lib/preferences-context"
 import { displayedCatalogName } from "@lospor/core/display"
+import { RUNNING_CATEGORY } from "@/lib/running-catalogue"
+import { TIMETABLE_VIEWABILITY, timetableVisibleRows } from "@/lib/timetable-visible-rows"
 import { TimetableFooter } from "./TimetableFooter"
 import { TimetableRow, type QuickAddAction } from "./TimetableRow"
 import { PatientStrip } from "./PatientStrip"
@@ -92,7 +94,6 @@ type Props = {
 
 const NO_SAVE_STATE = { queuedEventIds: [], sendingEventId: null, refused: [], queuedSections: [], dismissRefused: () => {} }
 
-const RUNNING_CATEGORY = { agent: "INHALATIONAL_AGENT", infusion: "INTRAOP_INFUSION", fluid: "INTRAOP_FLUID" } as const
 
 export function IntraopTimetableTab({
   screenWidth,
@@ -367,6 +368,8 @@ export function IntraopTimetableTab({
           })
         }}
         renderItem={renderRow}
+        onViewableItemsChanged={timetableVisibleRows.onChange}
+        viewabilityConfig={TIMETABLE_VIEWABILITY}
       />
       )}
       </CaseSaveStateContext.Provider>

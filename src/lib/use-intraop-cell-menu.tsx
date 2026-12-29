@@ -17,6 +17,7 @@ import {
 } from "@lospor/core/intraop-edits"
 import { intraopItemRef, intraopMenuStopEvent, intraopStampForColumn, type IntraopItemKind } from "@lospor/core/intraop-commands"
 import { randomHex } from "@/lib/random-id"
+import { useRunningName } from "@/lib/running-catalogue"
 import { INTRAOP_COLUMN_MS, sortIntraopEvents } from "@lospor/core/intraop-engine"
 import { instantForTimeInCase } from "@lospor/core/time-entry"
 import { localTimeOf } from "@lospor/core/intraop-time"
@@ -26,7 +27,6 @@ import { actionSheet } from "@/lib/notify"
 import { useShade } from "@/theme/colors"
 import { TimeWheel } from "@/components/TimeWheel"
 import { CELL_MENU_COPY, type CellMenuLocale } from "./intraop-cell-menu-copy"
-
 /**
  * The PWA's one menu for whatever is in a cell (10.8.0): the same actions as
  * the web chart and the event log, decided by Core, drawn as a sheet from the
@@ -68,7 +68,7 @@ export function useIntraopCellMenu({ log, syncLog, chartStart, startedAt, endedA
 }) {
   const describeRef = useRef(describe)
   describeRef.current = describe
-  const copy = CELL_MENU_COPY[locale]
+  const [copy, runningName] = [CELL_MENU_COPY[locale], useRunningName()]
   const logRef = useRef(log)
   logRef.current = log
   const [wheel, setWheel] = useState<Wheel | null>(null)
@@ -134,7 +134,7 @@ export function useIntraopCellMenu({ log, syncLog, chartStart, startedAt, endedA
     const start = stillRunningId ? logRef.current.find(event => event.id === stillRunningId) : null
     if (!start || askedIds.current.has(start.id)) return
     askedIds.current.add(start.id)
-    const title = start.name ?? start.label ?? ""
+    const title = runningName(start)
     actionSheet(copy.stillRunning.question(title, timeOf(start.ts)), undefined, [
       { label: copy.stillRunning.running },
       { label: copy.stillRunning.stopped, destructive: true, onPress: () => openWheel(copy.stillRunning.stopped, now(), instant => {
@@ -144,7 +144,7 @@ export function useIntraopCellMenu({ log, syncLog, chartStart, startedAt, endedA
         return null
       }) },
     ])
-  }, [commit, copy, editContext, now, openWheel, stillRunningId, timeOf])
+  }, [commit, copy, editContext, now, openWheel, runningName, stillRunningId, timeOf])
 
   const lastStartOf = useCallback((cell: ContinuousCell) => [...sortIntraopEvents(logRef.current)].reverse()
     .find(event => { const ref = intraopItemRef(event); return ref?.role === "start" && ref.kind === cell.kind && ref.key === cell.key && Date.parse(event.ts) < cellOf(cell.col).end }), [cellOf])
@@ -370,7 +370,7 @@ export function cellMenuSheets<I extends { infId: string; tciModel?: unknown }, 
   /** An entry with no dose to pick is saved again at once. */
   repeatSave: (event: LogEvent) => void
   /** The dose picker opens with this drug and dose, at now; nothing is saved until confirmed. */
-  repeatPick: (name: string, dose: string) => void
+  repeatPick: (name: string, dose: string, route?: string) => void
 }): CellMenuSheets {
   const infusion = (cell: ContinuousCell) => d.infusions.find(item => item.infId === cell.key)
   const fluid = (cell: ContinuousCell) => d.fluids.find(item => item.fluidId === cell.key)
@@ -394,6 +394,6 @@ export function cellMenuSheets<I extends { infId: string; tciModel?: unknown }, 
     openSection: d.selectTab,
     repeatDose: event => event.type !== "drug" || !event.name
       ? d.repeatSave(event)
-      : d.repeatPick(event.name, event.dose != null ? String(event.dose) : ""),
+      : d.repeatPick(event.name, event.dose != null ? String(event.dose) : "", event.drugRoute ?? undefined),
   }
 }

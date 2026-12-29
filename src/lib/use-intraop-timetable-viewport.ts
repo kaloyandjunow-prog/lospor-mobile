@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, type Dispatch, type MutableRefObject, type 
 import { Animated, Easing, FlatList, PanResponder, type ScrollViewInstance } from "react-native"
 
 import type { TimetableData } from "@/components/IntraopTimetable"
+import { timetableVisibleRows } from "@/lib/timetable-visible-rows"
 import type { LogEvent } from "@/lib/intraop-log-event"
 import {
   computeVerticalTimetableWindow,
@@ -30,6 +31,8 @@ type UseIntraopTimetableViewportArgs = {
   tabLayouts: MutableRefObject<Partial<Record<string, { x: number; width: number }>>>
   tabRailRef: RefObject<ScrollViewInstance | null>
   screenWidth: number
+  /** An entry sheet or a row's panel is open over the table. */
+  sheetOpen: boolean
 }
 
 export function useIntraopTimetableViewport({
@@ -44,6 +47,7 @@ export function useIntraopTimetableViewport({
   tabLayouts,
   tabRailRef,
   screenWidth,
+  sheetOpen,
 }: UseIntraopTimetableViewportArgs) {
   const prevCurrentColRef = useRef(-1)
   const chartStart = startRef.current ? roundDown5Min(startRef.current) : new Date()
@@ -63,25 +67,33 @@ export function useIntraopTimetableViewport({
     }
   }
 
+  // Opened at now (an ended case at its last entry), once per visit: an entry added later leaves the reader where they are.
+  const openedForRef = useRef<string | null>(null)
+  const visit = tab === "log" ? endedAt ? "ended" : "running" : null
   useEffect(() => {
-    if (tab !== "log" || !startRef.current) return
+    if (visit === null) { openedForRef.current = null; timetableVisibleRows.reset(); return }
+    if (!startRef.current || openedForRef.current === visit) return
     const { index, viewPosition } = timetableTabOpeningScroll(lastEventCol, clockCol, chartRows.length, !!endedAt)
     if (index < 0) return
     const timer = setTimeout(() => {
+      openedForRef.current = visit
       verticalTimetableRef.current?.scrollToIndex({ index, animated: false, viewPosition })
     }, 80)
     return () => clearTimeout(timer)
-  }, [chartRows.length, clockCol, endedAt, lastEventCol, startRef, tab, verticalTimetableRef])
+  }, [chartRows.length, clockCol, endedAt, lastEventCol, startRef, verticalTimetableRef, visit])
 
+  // Every five minutes the table follows now, only for a reader who is looking at now and entering nothing.
   useEffect(() => {
-    if (tab !== "log" || expandedRow !== null || !startRef.current) return
     if (prevCurrentColRef.current === currentCol) return
+    const before = prevCurrentColRef.current
     prevCurrentColRef.current = currentCol
+    if (tab !== "log" || expandedRow !== null || sheetOpen || !startRef.current) return
+    if (before >= 0 && !timetableVisibleRows.shows(before)) return
     const safeIdx = safeTimetableScrollIndex(currentCol, chartRows.length)
     if (safeIdx >= 0) {
       verticalTimetableRef.current?.scrollToIndex({ index: safeIdx, animated: true, viewPosition: 0.35 })
     }
-  }, [chartRows.length, currentCol, expandedRow, startRef, tab, verticalTimetableRef])
+  }, [chartRows.length, currentCol, expandedRow, sheetOpen, startRef, tab, verticalTimetableRef])
 
   const tabSwipeGate = useRef(sideSwipeGate()).current
   // The tab's content follows the finger, leaves at its speed and the next

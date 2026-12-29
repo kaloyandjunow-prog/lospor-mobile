@@ -106,7 +106,7 @@ test("a hidden canonical drug is available only as provenance-preserving manual 
   await page.getByTestId("timetable-row-now").click()
   await page.getByTestId("timetable-quick-add-drug").click()
 
-  await expect(page.getByText("Add drug", { exact: true })).toBeVisible()
+  await expect(page.getByTestId("sheet-header")).toContainText(/Add drug · \d\d:\d\d/)
   await expect(page.getByText("Propofol", { exact: true })).toHaveCount(0)
   await page.getByText("Browse all drugs", { exact: true }).click()
   await expect(page.getByText("Propofol", { exact: true })).toHaveCount(0)

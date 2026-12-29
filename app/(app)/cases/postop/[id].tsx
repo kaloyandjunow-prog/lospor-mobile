@@ -475,7 +475,7 @@ export default function PostopFormScreen() {
   return (
     <CaseActivityScope caseId={id} part="postop"><ValueCheckProvider clinicalMode={clinicalMode} {...patientAge}>
       <Stack.Screen options={{ title: tc("postopTitle"), headerShown: false }} />
-      <AppHeader title={tc("postopTitle")} showNewCase={false} />
+      <AppHeader title={tc("postopTitle")} showNewCase={false} caseId={id} />
       {caseStatus === "COMPLETE" && finalizedAt && (
         <EditWindowBanner finalizedAt={finalizedAt} caseId={id} showBackButton />
       )}
@@ -485,7 +485,7 @@ export default function PostopFormScreen() {
       >
         <Text style={{ color: colors.primary, fontSize: 13, fontWeight: "800" }}>{t("backToIntraop")}</Text>
       </TouchableOpacity>
-      <CaseLockLayer caseId={id} isWatching={isWatching} onTakeover={takeover} />
+      <CaseLockLayer isWatching={isWatching} onTakeover={takeover} />
       <KeyboardAvoidingView
         style={{ flex: 1, backgroundColor: colors.background }}
         behavior={Platform.OS === "ios" ? "padding" : "height"}

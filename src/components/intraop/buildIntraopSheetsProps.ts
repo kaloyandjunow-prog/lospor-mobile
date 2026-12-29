@@ -8,7 +8,8 @@ import {
 } from "@/components/intraop/buildIntraopMedicationSheetProps"
 import { caseEndCovering } from "@lospor/core/intraop-commands"
 import { fluidProductTotals } from "@lospor/core/intraop-totals"
-import { formatDateHHMM } from "@/lib/intraop-projection"
+import { formatTs } from "@/lib/intraop-format"
+import { formatDateHHMM, plannedRowTime } from "@/lib/intraop-projection"
 import { slotIsoTimestamp } from "@/lib/intraop-row-quick-add"
 import { buildPostopRoute } from "@/lib/postop-route"
 import { premedicationSheetProps } from "@/components/intraop/premedication-sheet-props"
@@ -23,6 +24,8 @@ type EndCaseProps = IntraopSheetsHostProps["endCase"]
 type PremedicationLibraryProps = IntraopSheetsHostProps["premedicationLibrary"]
 
 export type IntraopSheetsBuilderProps = IntraopMedicationSheetBuilderProps & {
+  /** The row the open entry sheet was opened from, for its title. */
+  entryTs?: string | null
   slotOpen: SlotProps["visible"]
   slotTs: Date | null
   timeStr: string
@@ -114,6 +117,8 @@ export function buildIntraopSheetsProps(props: IntraopSheetsBuilderProps): Intra
   const medication = buildIntraopMedicationSheetProps(props)
 
   return {
+    rowTime: props.entryTs ? formatTs(props.entryTs) : null,
+    infusionRowTime: props.infActTs && !plannedRowTime(props.infActTs) ? formatTs(props.infActTs) : null,
     slot: {
       visible: slotOpen,
       title: `${slotTs ? formatDateHHMM(slotTs) : timeStr}`,

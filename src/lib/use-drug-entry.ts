@@ -136,12 +136,12 @@ export function useDrugEntry(
     setInfDrug(infMatch); setInfRate(infusionRatePresets[infMatch.name]?.[0] ?? ""); setInfOpen(true)
   }
 
-  function openDrugPreset(name: string, dose = "") {
+  function openDrugPreset(name: string, dose = "", route?: string) {
     for (const cat of drugCats) {
       const found = cat.drugs.find(d => d.name === name)
       if (found) {
         setDrugCat(cat)
-        setDrugDraft({ pick: found, dose })
+        setDrugDraft({ pick: found, dose, ...(route ? { route } : {}) })
         setDrugOpen(true)
         return
       }

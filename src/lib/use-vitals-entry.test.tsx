@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("@/lib/preferences-context", () => ({ usePreferences: () => ({ tc: (key: string) => key, language: "en" }) }))
 vi.mock("@/lib/api", () => ({ apiFetch: vi.fn() }))
-vi.mock("@/lib/notify", () => ({ notify: vi.fn() }))
+const sheet = vi.hoisted(() => vi.fn())
+vi.mock("@/lib/notify", () => ({ notify: vi.fn(), actionSheet: sheet }))
 vi.mock("@/lib/vitals-scan", () => ({ getImagePicker: () => null, prepareVitalsScanImage: vi.fn() }))
 
 import { usePhoneMonitoringSmart } from "@/components/intraop/use-phone-smart-monitoring-equipment"
@@ -55,5 +56,51 @@ describe("the last reading under Monitoring", () => {
     }
     render(<Probe />)
     expect(smart!.props.lastReading("etco2Monitor")).toEqual({ text: "42", at: at(15) })
+  })
+})
+
+describe("editing a reading", () => {
+  const reading = vital("r", 45, { systolic: 97, diastolic: 57, nibpMap: 71, heartRate: 96 })
+  function sheetOn(stored: { current: LogEvent[] }) {
+    let api!: ReturnType<typeof useVitalsEntry>
+    const syncLog = vi.fn(async (_log: LogEvent[]) => true)
+    function Probe() {
+      api = useVitalsEntry(vi.fn() as never, syncLog, vi.fn(), at(45), [reading], stored, vi.fn(), { current: start }, vi.fn(), vi.fn() as never, date => date, "c1", "error")
+      return null
+    }
+    render(<Probe />)
+    act(() => { api.openVitals("full", at(45)) })
+    const set = (change: (api: ReturnType<typeof useVitalsEntry>) => void) => act(() => { change(api) })
+    const saved = async () => { await act(async () => { api.confirmVitals() }); return syncLog.mock.calls.at(-1)?.[0][0] }
+    return { get api() { return api }, set, saved }
+  }
+
+  it("drops the mean of the old pressure, and keeps one typed here", async () => {
+    const one = sheetOn({ current: [reading] })
+    one.set(api => api.setVSys("120"))
+    expect(one.api.vIbp.nibpMap).toBe("")
+    expect((await one.saved())?.nibpMap).toBeUndefined()
+    const two = sheetOn({ current: [reading] })
+    two.set(api => { api.setVSys("120"); api.setIbp("nibpMap", "80") })
+    expect((await two.saved())?.nibpMap).toBe(80)
+    const three = sheetOn({ current: [reading] })
+    three.set(api => api.setVHR("100"))
+    expect(await three.saved()).toMatchObject({ nibpMap: 71, heartRate: 100 })
+  })
+
+  it("asks only when another person changed the same number meanwhile", async () => {
+    sheet.mockClear()
+    const other = sheetOn({ current: [{ ...reading, spO2: 97 }] })
+    other.set(api => api.setVHR("120"))
+    expect(await other.saved()).toMatchObject({ heartRate: 120, spO2: 97 })
+    expect(sheet).not.toHaveBeenCalled()
+
+    const same = sheetOn({ current: [{ ...reading, heartRate: 105 }] })
+    same.set(api => api.setVHR("120"))
+    expect(await same.saved()).toBeUndefined()
+    const [question, , answers] = sheet.mock.calls[0]
+    expect(question).toContain("heart rate 105")
+    await act(async () => { answers[0].onPress() })
+    expect(question).toContain("120")
   })
 })

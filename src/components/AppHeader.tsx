@@ -3,6 +3,7 @@ import Ionicons from "@expo/vector-icons/Ionicons"
 import { useRouter } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { colors, withAlpha } from "@/theme/colors"
+import { CasePresenceBanner } from "@/components/CasePresenceBanner"
 import { OfflineLibraryBanner } from "@/components/OfflineLibraryBanner"
 import { usePreferences } from "@/lib/preferences-context"
 
@@ -13,6 +14,8 @@ type Props = {
   compact?: boolean
   onSearch?: () => void
   onBack?: () => void
+  /** On a case screen: who else has it open is shown beside the buttons, taking no line of its own. */
+  caseId?: string | null
 }
 
 const ICON_NAME: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -49,7 +52,7 @@ function HeaderButton({ kind, onPress, active = false, testID }: { kind: "home" 
   )
 }
 
-export function AppHeader({ eyebrow = "LOSPOR", title, showNewCase = true, compact = false, onSearch, onBack }: Props) {
+export function AppHeader({ eyebrow = "LOSPOR", title, showNewCase = true, compact = false, onSearch, onBack, caseId }: Props) {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { t } = usePreferences()
@@ -66,6 +69,7 @@ export function AppHeader({ eyebrow = "LOSPOR", title, showNewCase = true, compa
           </Text>
         </View>
         <View testID="app-header-actions" style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0 }}>
+          {caseId ? <CasePresenceBanner caseId={caseId} /> : null}
           {onBack ? (
             <Pressable
               onPress={onBack}

@@ -46,7 +46,7 @@ import { useFlushOnLeave } from "@/lib/use-flush-on-leave"
 import { CaseActivityScope } from "@/lib/case-activity-context"
 import { PreopMedicationInstructionsSection, PreopWardOrdersSection } from "@/components/preop/PreopOrdersSections"
 import { PreopPremedicationOrderSection } from "@/components/preop/PreopPremedicationOrder"
-import { isPreopSectionOn } from "@lospor/core/preop-orders"
+import { asksFacialHair, isPreopSectionOn } from "@lospor/core/preop-orders"
 import { sideSwipeExitMs, sideSwipeFade, sideSwipeFollow, sideSwipeGate, sideSwipeStep } from "@/lib/side-swipe"
 import { convertedMeasurement } from "@/lib/use-converted-measurement"
 import { LabScanPanel } from "@/components/LabScanPanel"
@@ -1077,7 +1077,7 @@ export default function NewCaseScreen() {
                   </Field>
                   <Controller control={control} name="retrognathia" render={({ field }) => <ClinicalYesNoRow label={tc("retrognathia")} value={field.value ?? null} onValueChange={field.onChange} />} />
                   <Controller control={control} name="prominentIncisors" render={({ field }) => <ClinicalYesNoRow label={tc("prominentIncisors")} value={field.value ?? null} onValueChange={field.onChange} />} />
-                  <Controller control={control} name="facialHair" render={({ field }) => <ClinicalYesNoRow label={tc("facialHair")} value={field.value ?? null} onValueChange={field.onChange} />} />
+                  <Controller control={control} name="facialHair" render={({ field }) => asksFacialHair(ageYears, field.value) ? <ClinicalYesNoRow label={tc("facialHair")} value={field.value ?? null} onValueChange={field.onChange} /> : <></>} />
                   {/* The conclusion the airway section builds to: the clinician's
                       overall judgement, kept last and separate from the bedside
                       predictors above so prediction can be paired against the

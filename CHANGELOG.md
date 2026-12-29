@@ -1,5 +1,34 @@
 # Changelog - LOSPOR Mobile
 
+## [10.21.0] - 2026-12-29
+
+Released with Core 10.21.0, API 10.21.0 and Web 10.21.0.
+
+### Changed
+
+- **Two people on one number are asked which stays**: "Meanwhile Dr Ivanova recorded heart rate 105. Keep 105 or record 120?"
+  Only where both changed the same number of the same entry while the entry was open; anything else is kept from both.
+- **A route typed in the search wins** ("midaz 8 mg po", "мидаз перо 8мг"): the dose opens on it.
+- **During the operation a child's paracetamol, metamizole and clonidine open on the vein**; by mouth stays in the list.
+  Clonidine has no intravenous dose in the library, so its box is empty. Premedication is as it was.
+- **Who else has the case open is a circle with initials at the top**: nothing on the screen moves; a tap says who and where.
+- A beard is not asked about under 12 years. An answer already saved is still shown.
+- "Инцизия" finds "Оперативен разрез".
+- An entry sheet's title says the time of the row it was opened from ("Жизнени показатели · 09:45").
+- The timetable follows the current time only while it is on screen and no sheet is open.
+- "… added · Undo" goes by itself after 15 seconds.
+
+### Fixed
+
+- **A corrected blood pressure no longer keeps the mean of the old one**, cuff and arterial line alike. A mean typed by hand stays.
+- **A row's vital signs open with what is in the row.** In a case not begun on a whole five minutes the sheet could open empty
+  over a reading already there, and saving wrote a second one.
+- "Is the case still running?" waits 60 minutes from when something was last entered, also for an earlier hour, and is not asked
+  again after Cancel until the next entry.
+- "Still running?" names a fluid, an infusion or an agent as the table does, by the setting for Bulgarian names.
+- The totals in an opened row count to the end of that row.
+- The green dot marks only a row with vital signs in it.
+
 ## [10.20.0] - 2026-12-28
 
 Released with Core 10.20.0, API 10.20.0 and Web 10.20.0.

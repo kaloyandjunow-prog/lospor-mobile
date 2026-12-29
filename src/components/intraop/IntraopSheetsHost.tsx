@@ -12,10 +12,15 @@ import { InfusionSheet } from "@/components/intraop/InfusionSheet"
 import { PostopContinueFooter } from "@/components/intraop/PostopContinueFooter"
 import { PremedicationLibrarySheet } from "@/components/intraop/PremedicationLibrarySheet"
 import { SlotActionSheet } from "@/components/intraop/SlotActionSheet"
+import { SheetRowTime } from "@/components/intraop/Sheet"
 import { StartAtSheet } from "@/components/intraop/StartAtSheet"
 import { VitalsSheet } from "@/components/intraop/VitalsSheet"
 
 export type IntraopSheetsHostProps = {
+  /** The time of the row an entry sheet was opened from; null when it was not opened from one. */
+  rowTime?: string | null
+  /** The same for a running infusion's sheet, whose title already says a planned time. */
+  infusionRowTime?: string | null
   slot: ComponentProps<typeof SlotActionSheet>
   gas: ComponentProps<typeof GasSettingsSheet>
   drug: ComponentProps<typeof DrugSheet>
@@ -46,6 +51,8 @@ export type IntraopSheetsHostProps = {
  * state worth preserving — it is rebuilt from props when it opens.
  */
 export function IntraopSheetsHost({
+  rowTime = null,
+  infusionRowTime = null,
   slot,
   gas,
   drug,
@@ -64,14 +71,18 @@ export function IntraopSheetsHost({
   return (
     <>
       {slot.visible ? <SlotActionSheet {...slot} /> : null}
-      {gas.visible ? <GasSettingsSheet {...gas} /> : null}
-      {drug.visible ? <DrugSheet {...drug} /> : null}
-      {vitals.visible ? <VitalsSheet {...vitals} /> : null}
-      {infusion.visible ? <InfusionSheet {...infusion} /> : null}
-      {infusionAction.visible ? <InfusionActionSheet {...infusionAction} /> : null}
-      {fluid.visible ? <FluidSheet {...fluid} /> : null}
+      <SheetRowTime.Provider value={rowTime}>
+        {gas.visible ? <GasSettingsSheet {...gas} /> : null}
+        {drug.visible ? <DrugSheet {...drug} /> : null}
+        {vitals.visible ? <VitalsSheet {...vitals} /> : null}
+        {infusion.visible ? <InfusionSheet {...infusion} /> : null}
+        {fluid.visible ? <FluidSheet {...fluid} /> : null}
+        {agent.visible ? <AgentSheet {...agent} /> : null}
+      </SheetRowTime.Provider>
+      <SheetRowTime.Provider value={infusionRowTime}>
+        {infusionAction.visible ? <InfusionActionSheet {...infusionAction} /> : null}
+      </SheetRowTime.Provider>
       {fluidEnd.visible ? <FluidEndSheet {...fluidEnd} /> : null}
-      {agent.visible ? <AgentSheet {...agent} /> : null}
       {editEvent.visible ? <EditEventSheet {...editEvent} /> : null}
       {startAt.visible ? <StartAtSheet {...startAt} /> : null}
       {endCase.visible ? <EndCaseSheet {...endCase} /> : null}

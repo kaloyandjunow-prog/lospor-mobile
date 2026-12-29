@@ -1,3 +1,4 @@
+import { hasAnyVitalValue } from "@/lib/intraop-vital-entry"
 import { View, Text, TouchableOpacity } from "react-native"
 import type { ReactNode } from "react"
 import { useShade, withAlpha } from "@/theme/colors"
@@ -43,6 +44,8 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
   // The now line runs behind the words of its row, and stops at them: it must be seen without striking out a reading.
   const overLine = isNow ? { alignSelf: "flex-start" as const, maxWidth: "100%" as const, backgroundColor: shade("#090b0d"), paddingRight: 4 } : null
 
+  // A row holding other entries comes with an empty reading: the dot is for one with a number in it.
+  const read = !!vital && hasAnyVitalValue(vital)
   return (
     <TouchableOpacity
       testID={isNow ? "timetable-row-now" : `timetable-row-${col}`}
@@ -104,10 +107,10 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
         <View style={{ position: "absolute", top: 0, bottom: 0, width: 1.5, backgroundColor: shade("#1a2540") }} />
         <View style={{
           ...(full ? { position: "absolute" as const, top: "50%" as const, marginTop: -4 } : { marginTop: rowHeight / 2 - 4 }),
-          width: vital ? 9 : 6,
-          height: vital ? 9 : 6,
+          width: read ? 9 : 6,
+          height: read ? 9 : 6,
           borderRadius: 8,
-          backgroundColor: hasCritical ? shade("#ef4444") : vital ? shade("#22c55e") : isQuarter ? shade("#2d3e55") : shade("#151f30"),
+          backgroundColor: hasCritical ? shade("#ef4444") : read ? shade("#22c55e") : isQuarter ? shade("#2d3e55") : shade("#151f30"),
           borderWidth: isNow ? 2 : 0,
           borderColor: shade("#f97316"),
         }} />
