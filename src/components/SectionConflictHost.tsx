@@ -3,7 +3,6 @@ import { Text, TouchableOpacity, View } from "react-native"
 import { AppModal as Modal } from "@/components/AppModal"
 import { useAuth } from "@/lib/auth-context"
 import { usePreferences } from "@/lib/preferences-context"
-import { settleSectionConflict } from "@/lib/section-conflict"
 import { answerConflict, currentConflictQuestion, dropConflictQuestions, setConflictHandler, subscribeConflictQuestion } from "@/lib/section-conflict-store"
 import { colors } from "@/theme/colors"
 
@@ -18,7 +17,9 @@ export function SectionConflictHost() {
   const signedIn = state === "authenticated"
   useEffect(() => {
     if (!signedIn) return
-    setConflictHandler(info => settleSectionConflict(info, language === "bg" ? "bg" : "en"))
+    // Read only when there is a conflict: it brings the forms with it, which the opening of the app must not wait for (and
+    // whose schema library tries an eval, refused by the deployed policy). A failed read leaves the edit queued.
+    setConflictHandler(async info => (await import("@/lib/section-conflict")).settleSectionConflict(info, language === "bg" ? "bg" : "en"))
     return () => setConflictHandler(null)
   }, [signedIn, language])
   useEffect(() => { if (!signedIn) dropConflictQuestions() }, [signedIn])
