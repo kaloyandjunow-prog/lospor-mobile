@@ -274,7 +274,7 @@ export function DrugSheet({
         : drugPick ? (ranges[drugPick.name] ?? fallbackRange(activeUnit)) : fallbackRange("mg")
   // The unit's general range is not this drug's: no warning is made from it.
   const rangeKnown = pediatricMode || !!activeProfile || !!(drugPick && ranges[drugPick.name])
-  const doseNotice = doseEntryNotice({ dose: drugDose, unit: activeUnit, min: activeRange.min, max: rangeKnown ? activeRange.max : UNRANGED_DOSE_MAX, locale: language })?.text
+  const doseNotice = doseEntryNotice({ dose: drugDose, unit: activeUnit, min: activeRange.min, max: rangeKnown ? activeRange.max : UNRANGED_DOSE_MAX, cautionAbove: activeProfile?.cautionAbove, locale: language })?.text
   function selectDrug(drug: DrugOption) {
     setSearchOnlySelection(null)
     const firstRoute = openingRoute(canonicalRoutes(drug.name))

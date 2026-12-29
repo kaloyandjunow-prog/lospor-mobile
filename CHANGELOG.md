@@ -4,6 +4,9 @@
 
 ### Added
 
+- **Spinal anaesthesia in adults** (rule set v6): buttons 1.5, 2, 2.5, 3 and 3.5 mL for the local anaesthetic, a warning above 4 mL
+  and a slider to 10 mL. It had buttons to 10 mL and a slider to 60 mL.
+- **A warning for ketorolac** when renal failure is recorded or the patient takes an anticoagulant or antiplatelet. It blocks nothing.
 - **Drug groups in the allergy field**: penicillins, cephalosporins, NSAIDs, local anaesthetics, opioids and muscle relaxants, for a
   patient who does not know the product. "пеницилин" typed by hand is read as the group. Each allergen has a code in the research export.
 
