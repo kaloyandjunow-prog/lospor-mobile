@@ -20,7 +20,7 @@ import { usePreferences } from "@/lib/preferences-context"
 import { usePostopAutosaveTimer } from "@/lib/use-postop-autosave-timer"
 import { usePostopProcedurePrefill } from "@/lib/use-postop-procedure-prefill"
 import { useRangeSpec } from "@/lib/use-option-library"
-import { normaliseHandoverCodes, postopFormSchema, type PostopFormData as FormData, type PostopFormInput as FormInput } from "@/lib/postop-form-schema"
+import { postopFormSchema, type PostopFormData as FormData, type PostopFormInput as FormInput } from "@/lib/postop-form-schema"
 import { RecoverySummary, usePostopFocusScroll } from "@/components/postop/PostopFormSections"
 import { usePreopProfiles } from "@/lib/use-preop-profile"
 import { useSectionPager } from "@/lib/use-section-pager"
@@ -35,7 +35,6 @@ import {
   suggestAldreteSpO2,
 } from "@lospor/core/postop"
 import {
-  POSTOP_PAIN_ITEM_FIELDS,
   flaccTotal,
   nipsTotal,
   paedOffered,
@@ -46,7 +45,7 @@ import {
 } from "@lospor/core/postop-pain"
 import { preopSectionConfigFor } from "@lospor/core/preop-orders"
 import type { PediatricAgeUnit } from "@lospor/core/pediatric"
-import { aldreteFromServerPostop } from "@/lib/postop-aldrete-hydration"
+import { valuesFromPostop, type PostopRecord } from "@/lib/postop-server-values"
 import { aldreteCriteria, stewardCriteria } from "@/lib/postop-aldrete-criteria"
 import { PostopVitalsAndScore } from "@/components/postop/PostopVitalsAndScore"
 import { ValueCheckProvider } from "@/components/ValueCheck"
@@ -184,53 +183,7 @@ export default function PostopFormScreen() {
     : aldreteStatus === "ready" ? "summaryReadyDischarge"
     : aldreteStatus === "observe" ? "summaryMonitor" : "summaryContinueRecovery")
 
-  type PostopRecord = Partial<FormData> & {
-    activityScore?: number
-    respirationScore?: number
-    circulationScore?: number
-    consciousnessScore?: number
-    spO2Score?: number
-    temperaturePostop?: number
-    updatedAt?: string
-    syncRevision?: number
-  }
   type CaseResponse = { clinicalMode?: "ADULT" | "PEDIATRIC"; preop?: { ageYears?: number | null; ageValue?: number | null; ageUnit?: PediatricAgeUnit | null; bpSystolic?: number | null; proceduresJson?: unknown; procedureUndetermined?: boolean }; postop?: PostopRecord; finalizedAt?: string | null; status?: string }
-
-  const valuesFromPostop = useCallback((p: PostopRecord, _mode: "ADULT" | "PEDIATRIC"): FormData => {    return {
-      // See postop-aldrete-hydration: undefined, not 0, for unassessed -- 0 is a real, pathological score.
-      ...aldreteFromServerPostop(p),
-      // A recovery observation that was not recorded stays unrecorded. These
-      // previously fell back to a random value in the normal adult range, which
-      // was then pre-filled into the form and could be submitted unchanged --
-      // the record then showed a reading nobody had taken.
-      recoveryBpSystolic:   p.recoveryBpSystolic,
-      recoveryBpDiastolic:  p.recoveryBpDiastolic,
-      recoveryHeartRate:    p.recoveryHeartRate,
-      recoverySpO2:         p.recoverySpO2,
-      temperatureCelsius:   p.temperatureCelsius ?? p.temperaturePostop,
-      recoveryBpUnobtainable:          p.recoveryBpUnobtainable          ?? false,
-      recoveryHeartRateUnobtainable:   p.recoveryHeartRateUnobtainable   ?? false,
-      recoverySpO2Unobtainable:        p.recoverySpO2Unobtainable        ?? false,
-      recoveryTemperatureUnobtainable: p.recoveryTemperatureUnobtainable ?? false,
-      painScoreNRS:       p.painScoreNRS,
-      // null, not undefined: only null survives into a patch to clear an answer.
-      ponv:               p.ponv ?? null,
-      // The server sends null for "not chosen"; the form schema takes only
-      // absent for these two, and a null made every autosave of a reopened
-      // record fail its parse and skip without a word (10.0.0).
-      disposition:        p.disposition ?? undefined,
-      dispositionNotes:   p.dispositionNotes   ?? "",
-      pediatricPainScale: p.pediatricPainScale ?? undefined,
-      pediatricPainScore: p.pediatricPainScore,
-      paedScore:          p.paedScore,
-      // Pain and delirium item by item (10.0.0): unscored stays unscored.
-      ...Object.fromEntries(POSTOP_PAIN_ITEM_FIELDS.map(field => [field, (p as Record<string, unknown>)[field] ?? undefined])),
-      handoverItems:      normaliseHandoverCodes(Array.isArray(p.handoverItems) ? p.handoverItems : []),
-      performedProcedures: Array.isArray((p as { performedProceduresJson?: unknown }).performedProceduresJson)
-        ? (p as { performedProceduresJson: FormData["performedProcedures"] }).performedProceduresJson
-        : Array.isArray((p as { performedProcedures?: unknown }).performedProcedures) ? (p as { performedProcedures: FormData["performedProcedures"] }).performedProcedures : [],
-    }
-  }, [])
 
   const payloadFrom = useCallback((data: FormData) => {
     return canonicalizePostopPatch(data)
@@ -277,7 +230,7 @@ export default function PostopFormScreen() {
       setBlockedIssue(blocked)
       setAutosaveErrMsg(blockedMessage(blocked))
       setAutosaveState("blocked")
-    } else if (result === "queued" || result === "failed") {
+    } else if (result === "queued" || result === "failed" || result === "conflict") {
       setBlockedIssue(null)
       setAutosaveErrMsg(null)
       setAutosaveState("queued")
@@ -316,9 +269,9 @@ export default function PostopFormScreen() {
         setLegacyPain(p.pediatricPainScale && p.pediatricPainScore != null
           ? tc("painEarlier").replace("{scale}", painScaleLabel(p.pediatricPainScale)).replace("{score}", String(p.pediatricPainScore))
           : null)
-        const serverValues = valuesFromPostop(p, mode)
+        const serverValues = valuesFromPostop(p)
         const queuedPostop = await autosaveManager.outbox.load<Record<string, unknown>>(id, "postop")
-        const nextValues = valuesFromPostop({ ...p, ...(queuedPostop ?? {}) }, mode)
+        const nextValues = valuesFromPostop({ ...p, ...(queuedPostop ?? {}) })
         lastSavedJsonRef.current = JSON.stringify(payloadFrom(nextValues))
         setPlannedProcedures(!nextValues.performedProcedures?.length && Array.isArray(c.preop?.proceduresJson) && c.preop.proceduresJson.length > 0 ? c.preop.proceduresJson as FormData["performedProcedures"] : null)
         // Pre-populate dispositionNotes with continued-postop items if field is empty
@@ -348,7 +301,7 @@ export default function PostopFormScreen() {
       })
       .catch(() => notify(tc("errorLabel"), tc("caseLoadFailed")))
       .finally(() => setLoading(false))
-  }, [continuedItems, id, markSaveResult, payloadFrom, reset, t, tc, valuesFromPostop])
+  }, [continuedItems, id, markSaveResult, payloadFrom, reset, t, tc])
 
   // Closed, here or on another device: the fields are only read, and nothing is sent.
   const closed = caseStatus === "COMPLETE"

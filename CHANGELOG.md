@@ -1,5 +1,29 @@
 # Changelog - LOSPOR Mobile
 
+## [Unreleased]
+
+## [10.21.1] - 2026-12-29
+
+Released with Core 10.21.1, API 10.21.1 and Web 10.21.1.
+
+### Added
+
+- **"Which one stays?" when the same field was changed on another device**: "Междувременно от друго устройство е записано:
+  кръвозагуба 300 mL. Да остане 300 mL или да се запише 150 mL?" Asked only when both changed the same field to different values. A change
+  made without a connection is asked about when it is back.
+
+### Fixed
+
+- **A tap on the phone no longer undoes what another device entered.** Choosing a ventilation mode removed the airway note
+  written on the web, a position replaced the other one, and blood loss emptied the diuresis. Each side's changes stay, in
+  lists too, and also for changes made without a connection.
+- **A preoperative form kept on the phone sends only what was changed in it**, not the whole form over the case.
+- **The case's notes no longer write over a colleague's**, and there is no blank box when they could not be read. The last words
+  are sent when the screen is left at once.
+- The age of a small child is "5 месеца" in the preoperative overview and in unsent cases, not "0 г.".
+- The question about a number changed twice says "от друго устройство" when no name is known, not "друг потребител".
+- The list before closing a case says "Няма течности в картата", not "Няма инфузии", when no fluids are charted.
+
 ## [10.21.0] - 2026-12-29
 
 Released with Core 10.21.0, API 10.21.0 and Web 10.21.0.

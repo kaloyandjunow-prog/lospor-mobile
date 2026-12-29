@@ -47,7 +47,7 @@ export function useIntraopSectionPatch({
       } else if (result.result === "blocked" && result.blocked) {
         setSyncErrorMessage(result.blocked.message)
         setSyncState("failed")
-      } else if (result.result === "queued" || result.result === "failed") {
+      } else if (result.result === "queued" || result.result === "failed" || result.result === "conflict") {
         setSyncErrorMessage(null)
         setSyncState("offline")
       }
@@ -84,13 +84,8 @@ export function useIntraopSectionPatch({
     // Persist every tap before the 500 ms network coalescing window. Leaving
     // the screen, losing power, or losing connectivity during that window can
     // no longer erase a technique/position selection.
-    return autosaveManager.outbox
-      .queue(
-        caseId,
-        "intraop",
-        payload,
-        autosaveManager.getRevision(caseId, "intraop") ?? undefined,
-      )
+    return autosaveManager
+      .queueSection(caseId, "intraop", payload)
       .then(() => batcherRef.current!.submit(payload))
       .catch((error) => {
         setSyncErrorMessage(error instanceof Error ? error.message : serverMessage("Local save failed"))

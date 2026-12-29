@@ -9,6 +9,7 @@ import {
   isTransientNetworkError,
   readBlockedSaveIssue,
   serverVersionRevision,
+  type CasePatchOutcome,
   type EventMutation,
   type KVAdapter,
   type PatchFailure,
@@ -18,6 +19,7 @@ import {
 import { ApiError, apiFetch } from "./api"
 import { clinicalSyncKv } from "./clinical-sync-kv"
 import { readPreopAnswerRefusal } from "./preop-answer-refusal"
+import { handleConflict } from "./section-conflict-store"
 
 const kv: KVAdapter = clinicalSyncKv
 
@@ -205,7 +207,7 @@ async function mutationRequest(operation: EventMutation, revision: SectionRevisi
   return { ok: response.ok, status: response.status, revision: acknowledged, serverRevision }
 }
 
-export const autosaveManager = createAutosaveManager({
+const manager = createAutosaveManager({
   outbox: {
     kv,
     sendPatch: async (caseId, section, payload, revision) => {
@@ -236,6 +238,8 @@ export const autosaveManager = createAutosaveManager({
       return body
     },
     classifyError: classifyPatchError,
+    // Changed on another device meanwhile (10.21.1): looked at field by field, no longer written over.
+    shouldRetryConflict: ({ baseUpdatedAt }) => baseUpdatedAt == null,
   },
   pendingEvents: {
     kv,
@@ -273,4 +277,15 @@ export const autosaveManager = createAutosaveManager({
     send: mutationRequest,
     isNetworkError,
   },
+  onConflict: info => { void handleConflict(info) },
 })
+
+export const autosaveManager = {
+  ...manager,
+  /** A save that meets another device's change is answered once that is settled, with its question if there is one. */
+  async saveSection(...args: Parameters<typeof manager.saveSection>): Promise<CasePatchOutcome> {
+    const outcome = await manager.saveSection(...args)
+    if (outcome.result !== "conflict" || !outcome.conflict) return outcome
+    return await handleConflict({ caseId: args[0], section: args[1], ...outcome.conflict }) ?? outcome
+  },
+}

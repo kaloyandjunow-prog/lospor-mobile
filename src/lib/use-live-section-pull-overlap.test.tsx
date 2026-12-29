@@ -17,7 +17,7 @@ vi.mock("@/lib/api", () => ({
   })),
 }))
 vi.mock("@/lib/autosave-manager", () => ({
-  autosaveManager: { hasUnsavedChanges: () => state.unsaved, getRevision: () => 3, hydrateSection: vi.fn() },
+  autosaveManager: { hasUnsavedChanges: () => state.unsaved, getRevision: () => 3, changeMark: () => "3", hydrateSection: vi.fn(), confirmFields: vi.fn() },
 }))
 vi.mock("@/lib/case-activity-store", () => ({
   onCaseActivityFreshFields: (_caseId: string, listener: (part: "preop" | "postop") => void) => {

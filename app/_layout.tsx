@@ -20,6 +20,7 @@ import { configureForeground } from "@/lib/notifications"
 import { BootAnimation } from "@/components/BootAnimation"
 import { ServerUnreachable } from "@/components/ServerUnreachable"
 import { ActionSheetHost } from "@/components/ActionSheetHost"
+import { SectionConflictHost } from "@/components/SectionConflictHost"
 import { allowsContextMenu } from "@/lib/context-menu"
 import { bootSplashPending, markBootSplashPlayed, replaysBootSplash } from "@/lib/boot-splash"
 import { colors } from "@/theme/colors"
@@ -148,6 +149,7 @@ export default function RootLayout() {
           <>
             <SignedInOrLogin />
             <ActionSheetHost />
+            <SectionConflictHost />
             <SignOutAnimation />
           </>
         )}

@@ -12,7 +12,7 @@ const { queueMock, saveSectionMock, notifyMock } = vi.hoisted(() => ({
 }))
 vi.mock("@/lib/autosave-manager", () => ({
   autosaveManager: {
-    outbox: { queue: queueMock },
+    queueSection: queueMock,
     saveSection: saveSectionMock,
     getRevision: () => null,
   },

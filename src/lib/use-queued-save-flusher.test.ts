@@ -1,16 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const hoisted = vi.hoisted(() => ({
-  drafts: [] as Array<{ localId: string; serverCaseId?: string; formValues: Record<string, unknown>; rejected?: { status: number; code: string | null; at: string } }>,
+  drafts: [] as Array<{ localId: string; serverCaseId?: string; confirmed?: { payload: Record<string, unknown>; revision: number }; formValues: Record<string, unknown>; rejected?: { status: number; code: string | null; at: string } }>,
   markLocalCaseDraftRejected: vi.fn(async () => {}),
   apiFetch: vi.fn(),
+  hydrateSection: vi.fn(),
   saveSection: vi.fn(async () => ({ result: "saved" })),
   deleteLocalCaseDraft: vi.fn(async () => {}),
 }))
 vi.mock("react-native", () => ({ AppState: { addEventListener: () => ({ remove() {} }) } }))
 vi.mock("./offline-case-patches", () => ({ getQueuedCasePatchSummary: vi.fn(async () => ({ count: 0 })) }))
 vi.mock("./autosave-manager", () => ({
-  autosaveManager: { saveSection: hoisted.saveSection, flushAll: vi.fn() },
+  autosaveManager: { saveSection: hoisted.saveSection, hydrateSection: hoisted.hydrateSection, flushAll: vi.fn() },
   resetAutosaveNetworkBreaker: vi.fn(),
 }))
 vi.mock("./local-case-store", () => ({
@@ -46,6 +47,13 @@ describe("replaying local drafts", () => {
     await flushLocalCaseDrafts()
     expect(hoisted.saveSection).toHaveBeenCalledWith("case-1", "preop", { heightCm: 170 }, expect.objectContaining({ force: true }))
     expect(hoisted.deleteLocalCaseDraft).toHaveBeenCalledWith("local-1")
+  })
+
+  it("sends only what was changed here, measured from the copy the form had (10.21.1)", async () => {
+    hoisted.drafts = [{ ...hoisted.drafts[0], confirmed: { payload: { heightCm: 165 }, revision: 4 } }]
+    await flushLocalCaseDrafts()
+    expect(hoisted.hydrateSection).toHaveBeenCalledWith("case-1", "preop", { heightCm: 165 }, 4)
+    expect(hoisted.saveSection).toHaveBeenCalledWith("case-1", "preop", { heightCm: 170 }, expect.objectContaining({ force: false }))
   })
 })
 

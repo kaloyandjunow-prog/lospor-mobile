@@ -65,7 +65,7 @@ export const READINESS_COPY: Record<"en" | "bg", Record<ReadinessKind, string>> 
     missing_vascular_access: "Съдов достъп",
     missing_vitals: "Няма жизнени показатели в картата",
     missing_medications: "Няма медикаменти в картата",
-    missing_fluids: "Няма инфузии в картата",
+    missing_fluids: "Няма течности в картата",
     missing_complication_documentation: "Усложнения (или „няма“)",
     missing_postop: "Няма следоперативен запис",
     missing_aldrete: "Скала Алдрет, всички компоненти",

@@ -1,12 +1,9 @@
-import { useEffect, useRef, useState } from "react"
 import { Text, TextInput, View } from "react-native"
-import { apiFetch, apiJson } from "@/lib/api"
 import type { ClinicalStringKey } from "@/lib/preferences-context"
-import { refusalReason } from "@/lib/server-message"
+import { CASE_NOTES_MAX, useCaseNotes } from "@/lib/use-case-notes"
 import { useShade } from "@/theme/shade"
 
-/** What the API keeps of a case note (it trims to this length). */
-export const CASE_NOTES_MAX = 1000
+export { CASE_NOTES_MAX }
 
 /**
  * The case's notes (10.10, as on the web's case code): one free-text box for the whole case, saved a moment after
@@ -15,33 +12,9 @@ export const CASE_NOTES_MAX = 1000
  */
 export function CaseNotesField({ caseId, tc }: { caseId: string; tc: (key: ClinicalStringKey) => string }) {
   const shade = useShade()
-  const [notes, setNotes] = useState<string | null>(null)
-  const [readOnly, setReadOnly] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    let live = true
-    apiJson<{ notes?: string | null; status?: string; finalizedAt?: string | null }>(`/api/cases/${caseId}`)
-      .then(data => {
-        if (!live) return
-        setNotes(data.notes ?? "")
-        setReadOnly(data.status === "COMPLETE" || data.status === "CANCELLED" || !!data.finalizedAt)
-      })
-      .catch(() => { if (live) setNotes(current => current ?? "") })
-    return () => { live = false; if (timer.current) clearTimeout(timer.current) }
-  }, [caseId])
-
-  function change(value: string) {
-    const next = value.slice(0, CASE_NOTES_MAX)
-    setNotes(next)
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
-      void apiFetch(`/api/cases/${caseId}`, { method: "PATCH", body: JSON.stringify({ notes: next }) })
-        .then(async response => setError(response.ok ? null : (await refusalReason(response)) ?? tc("caseNotesNotSaved")))
-        .catch(() => setError(tc("caseNotesNotSaved")))
-    }, 800)
-  }
+  const { notes, readOnly, error, change } = useCaseNotes(caseId, {
+    failed: tc("caseNotesNotSaved"), question: tc("caseNotesChangedElsewhere"), keep: tc("caseNotesKeepTheirs"), replace: tc("caseNotesRecordMine"),
+  })
 
   if (notes == null || (readOnly && !notes)) return null
   return (

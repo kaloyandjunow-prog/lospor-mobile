@@ -369,6 +369,7 @@ export default function NewCaseScreen() {
       localIdRef.current,
       values,
       caseIdRef.current ?? undefined,
+      caseIdRef.current ? autosaveManager.confirmed(caseIdRef.current, "preop") ?? undefined : undefined,
     )
     // Set on failure and cleared on success: this banner is state, not a log.
     // A failure left on screen after the draft has since been written tells
@@ -869,7 +870,7 @@ export default function NewCaseScreen() {
   }
 
   function computeSectionItems() {
-    return buildPreopSectionItems(getValues(), SECTION_LABELS, preopOverviewText(tc), preopProfile.vitalsRequired)
+    return buildPreopSectionItems(getValues(), SECTION_LABELS, preopOverviewText(tc, language), preopProfile.vitalsRequired)
   }
 
   const blockedField =

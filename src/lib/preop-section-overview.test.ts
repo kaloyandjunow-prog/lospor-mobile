@@ -94,6 +94,8 @@ describe("preop section overview", () => {
   })
 
   it("does not ask for the airway of a child too small for a Mallampati", () => {
+    const infant = buildPreopSectionItems({ clinicalMode: "PEDIATRIC", ageValue: 5, ageUnit: "MONTHS", ageYears: 0, sex: "MALE", weightKg: 7 }, labels, { ...text, language: "bg" })
+    expect(infant.find(item => item.key === "patient")!.summary).toContain("5 месеца")
     const airway = (ageValue: number) => buildPreopSectionItems({ clinicalMode: "PEDIATRIC", ageValue, ageUnit: "YEARS", ageYears: ageValue }, labels, text).find(item => item.key === "airway")!
     expect(airway(4).required).toBe(false)
     expect(airway(6).required).toBe(true)

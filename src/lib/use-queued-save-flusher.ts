@@ -21,11 +21,16 @@ export async function flushLocalCaseDrafts(): Promise<void> {
         // The open form saves this case and clears the draft itself; a replay
         // racing its newer save could land last with older values.
         if (isPreopFormOpen(draft.serverCaseId)) continue
+        // Only what was changed on this phone goes (10.21.1), measured from the copy the form had: the whole form would
+        // put back what others have changed since. A draft from before that copy was kept goes whole, as it did.
+        const { confirmed } = draft
+        if (confirmed) autosaveManager.hydrateSection(draft.serverCaseId, "preop", confirmed.payload, confirmed.revision)
         const outcome = await autosaveManager.saveSection(draft.serverCaseId, "preop", preop, {
           fullPayload: preop,
-          force: true,
+          force: !confirmed,
         })
-        if (outcome.result === "saved" || outcome.result === "queued" || outcome.result === "blocked") {
+        // A conflict keeps the edit queued and is asked about from there.
+        if (["saved", "queued", "blocked", "conflict"].includes(outcome.result)) {
           await deleteLocalCaseDraft(draft.localId)
         }
         continue
