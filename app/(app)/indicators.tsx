@@ -130,7 +130,7 @@ export default function IndicatorsScreen() {
             </Section>
 
             <Section title={t("indEnvironment")}>
-              <Row label={t("indCo2eTotal")} value={report.environment.totalKgCo2e == null ? fewer : `${report.environment.totalKgCo2e} kg CO₂e`} />
+              <Row label={t("indCo2eTotal")} value={report.environment.casesWithEstimate === 0 ? "—" : report.environment.totalKgCo2e == null ? fewer : `${report.environment.totalKgCo2e} kg CO₂e`} />
               <Row label={t("indCo2ePerCase")} value={median(report.environment.kgCo2ePerCase, "kg CO₂e")} />
               <Row label={t("indDesflurane")} value={share(report.environment.desflurane)} />
             </Section>
