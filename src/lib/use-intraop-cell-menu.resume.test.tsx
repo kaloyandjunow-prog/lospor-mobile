@@ -8,6 +8,8 @@ type Option = { label: string; onPress?: () => void }
 const sheet = vi.fn<(title: string, subtitle: string | undefined, options: Option[]) => void>()
 vi.mock("@/lib/notify", () => ({ actionSheet: (title: string, subtitle: string | undefined, options: Option[]) => sheet(title, subtitle, options), notify: vi.fn() }))
 
+vi.mock("@/lib/preferences-context", () => ({ usePreferences: () => ({ language: "en", bulgarianNames: {} }) }))
+
 import { render } from "@/test/render"
 import { cellMenuSheets, useIntraopCellMenu, type CellMenuSheets, type ContinuousCell } from "./use-intraop-cell-menu"
 import { CELL_MENU_COPY } from "./intraop-cell-menu-copy"

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { render } from "@/test/render"
 import { useIntraopTimetableViewport } from "./use-intraop-timetable-viewport"
+import { timetableVisibleRows } from "./timetable-visible-rows"
 import { eventsToTimetable } from "./intraop-projection"
 import type { LogEvent } from "./intraop-log-event"
 
@@ -23,7 +24,9 @@ const log = [
 
 type Viewport = ReturnType<typeof useIntraopTimetableViewport>
 
-function Harness({ endedAt, scrollToIndex, onViewport }: {
+function Harness({ endedAt, scrollToIndex, onViewport, sheetOpen = false, tick = 0 }: {
+  sheetOpen?: boolean
+  tick?: number
   endedAt: Date | null
   scrollToIndex: (params: { index: number; viewPosition?: number }) => void
   onViewport: (viewport: Viewport) => void
@@ -37,7 +40,7 @@ function Harness({ endedAt, scrollToIndex, onViewport }: {
   const timetable = eventsToTimetable(log, new Date("2026-09-26T11:40:00Z"), endedAt ?? new Date(), endedAt)
   onViewport(useIntraopTimetableViewport({
     log, timetable, startRef, endedAtRef, verticalTimetableRef: listRef, tab: "log", setTab: () => {},
-    expandedRow: null, tabLayouts, tabRailRef, screenWidth: 390,
+    expandedRow: null, tabLayouts, tabRailRef, screenWidth: 390 + tick * 0, sheetOpen,
   }))
   return null
 }
@@ -75,5 +78,23 @@ describe("the chart of an ended case", () => {
 
     expect(viewport.currentCol).toBe(5)
     expect(scrollToIndex).toHaveBeenLastCalledWith({ index: 5, animated: false, viewPosition: 0.35 })
+  })
+
+  it.each([
+    ["follows now for a reader looking at it", [4, 5], false, 1],
+    ["leaves a reader at an earlier hour alone", [0, 1], false, 0],
+    ["does not move under an open sheet", [4, 5], true, 0],
+  ])("%s", (_name, rows, sheetOpen, moves) => {
+    vi.setSystemTime(new Date("2026-09-26T12:05:00Z"))
+    const scrollToIndex = vi.fn()
+    const view = (tick: number) => <Harness endedAt={null} scrollToIndex={scrollToIndex} onViewport={() => {}} sheetOpen={sheetOpen} tick={tick} />
+    const tree = render(view(0))
+    act(() => { vi.advanceTimersByTime(100) })
+    timetableVisibleRows.onChange({ viewableItems: rows.map(item => ({ item })) })
+    scrollToIndex.mockClear()
+    vi.setSystemTime(new Date("2026-09-26T12:10:30Z"))
+    act(() => { tree.update(view(1)) })
+    act(() => { vi.advanceTimersByTime(100) })
+    expect(scrollToIndex).toHaveBeenCalledTimes(moves)
   })
 })

@@ -3,7 +3,8 @@ import { Text, TextInput, TouchableOpacity, View } from "react-native"
 import { complicationDisplayLabel } from "@lospor/core/clinical-display"
 import { doseEntryRefusal, notEnteredText } from "@lospor/core/dose-entry"
 import { administrationRouteLabel, normalizeAdministrationRoute } from "@lospor/core/clinical-rule-vocabulary"
-import { parsePressureQuery } from "@lospor/core/quick-amount"
+import { parsePressureQuery, routeRefusal } from "@lospor/core/quick-amount"
+import { intraopFirstRoute } from "@lospor/core/technique-routes"
 import { canonicalComplicationLabel, complicationGroupsBeyond } from "@lospor/core/complications"
 import { displayClinicalCode } from "@/lib/clinical-display"
 import type { CalmAddAction } from "@/lib/intraop-calm"
@@ -83,9 +84,12 @@ function sourceOf(hit: MasterHit, catalog: QuickPickCatalog): ProposalSource {
   const own = drug
     ? (hit.searchOnly ? catalog.searchOnlyDrugs : catalog.drugCats.flatMap(cat => cat.drugs)).find(item => item.name === hit.name)
     : (hit.searchOnly ? catalog.searchOnlyInfusions : catalog.infusions).find(item => item.name === hit.name)
+  const routes = (drug ? catalog.drugRoutes : catalog.infusionRoutes)?.[hit.name]
+  // During the operation the vein comes first; a route typed beside the name wins over it.
+  const first = drug && routes ? intraopFirstRoute(routes, routes[0]) : undefined
   return hit.searchOnly ? { unit: own?.unit } : {
     unit: own?.unit,
-    routes: (drug ? catalog.drugRoutes : catalog.infusionRoutes)?.[hit.name],
+    routes: first && routes ? [first, ...routes.filter(route => route !== first)] : routes,
     profiles: (drug ? catalog.drugProfiles : catalog.infusionProfiles)?.[hit.name],
     base: (drug ? catalog.drugBase : catalog.infusionBase)?.[hit.name],
   }
@@ -95,7 +99,7 @@ function sourceOf(hit: MasterHit, catalog: QuickPickCatalog): ProposalSource {
 export function proposalRows(query: string, entries: readonly MasterEntry[], catalog: QuickPickCatalog): MasterRow[] {
   const parsed = parseAmountQuery(query)
   if (!parsed) return []
-  const { amount, unitHint } = parsed
+  const { amount, unitHint, route } = parsed
   const hits = masterSearch(parsed.text, entries.filter(entry => entry.kind !== "event"
     && (entry.kind !== "action" || entry.action === "gas" || entry.action === "jet" || entry.action === "shock")), 6)
   return hits.flatMap(hit => {
@@ -104,7 +108,7 @@ export function proposalRows(query: string, entries: readonly MasterEntry[], cat
     if (hit.kind === "fluid") return !unitHint || /^(ml|мл)/.test(unitHint) ? [{ hit, proposal: { amount, unit: "mL", outOfRange: false } }] : []
     if (hit.kind === "agent") return agentProposals(hit.name, amount, unitHint).map(proposal => ({ hit, proposal }))
     if (hit.kind !== "drug" && hit.kind !== "infusion") return []
-    return amountProposals(hit.kind, sourceOf(hit, catalog), amount, unitHint).map(proposal => ({ hit, proposal }))
+    return amountProposals(hit.kind, sourceOf(hit, catalog), amount, unitHint, route).map(proposal => ({ hit, proposal }))
   })
 }
 
@@ -165,6 +169,8 @@ export function CalmMasterSearch({ query, onQueryChange, jetOn, onPick }: {
       const setting = settingOf(hit)
       if (!parsed || (!hasDoseBox(hit) && !setting) || proposals.some(row => row.hit.kind === hit.kind && row.hit.name === hit.name)) return undefined
       if (setting) return settingRefusal(setting, parsed.unitHint, language)
+      const noRoute = hit.kind === "drug" || hit.kind === "infusion" ? routeRefusal(sourceOf(hit, catalog), parsed.route, language) : null
+      if (noRoute) return noRoute
       const unit = overLimitUnit(sourceOf(hit, catalog), parsed.amount)
       return unit == null ? undefined : doseEntryRefusal({ text: typedAmount(query), unit, locale: language })?.text
     }

@@ -6,6 +6,7 @@ import { formatTs } from "@/lib/intraop-format"
 import { applyIntraopEventEdit, editedAmount, intraopEventEditDraft } from "@/lib/intraop-event-edit"
 import { buildIntraopEventActions, repeatDrugEventPayload } from "@/lib/intraop-event-actions"
 import { dispatchRowQuickAdd, slotIsoTimestamp, type RowQuickAddAction } from "@/lib/intraop-row-quick-add"
+import { resolveEdit } from "@/lib/edit-conflict-ask"
 import type { LogEvent } from "@/lib/intraop-log-event"
 import { usePreferences } from "@/lib/preferences-context"
 import { formatMessage } from "@/i18n/locale"
@@ -62,7 +63,7 @@ export function useIntraopEventActions({
   instantNear,
   timeZone,
 }: UseIntraopEventActionsArgs) {
-  const { tc } = usePreferences()
+  const { tc, language } = usePreferences()
   const [editOpen, setEditOpen] = useState(false)
   const [editEv, setEditEv] = useState<LogEvent | null>(null)
   const [editDose, setEditDose] = useState("")
@@ -111,9 +112,13 @@ export function useIntraopEventActions({
     const newLog = timeChanged
       ? applyIntraopEventEdit(log, editEv.id, editTime, editDose, editedInstant)
       : log.map(event => event.id === editEv.id ? { ...event, ...editedAmount(event, editDose) } : event)
-    syncLog(newLog)
+    const edited = newLog.find(event => event.id === editEv.id)
     setEditOpen(false)
     setEditEv(null)
+    if (!edited) { void syncLog(newLog); return }
+    void resolveEdit({ id: editEv.id, opened: editEv, stored: log.find(event => event.id === editEv.id), edited, fields: ["dose", "bagVolumeMl", "ts"], language, timeZone })
+      .then(saved => syncLog(log.map(event => event.id !== saved.id ? event
+        : saved.bolus && saved.bagVolumeMl != null ? { ...saved, volume: String(saved.bagVolumeMl) } : saved)))
   }
 
   function promptDelete(ev: LogEvent) {

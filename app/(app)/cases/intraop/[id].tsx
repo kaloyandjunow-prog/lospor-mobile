@@ -469,7 +469,7 @@ export default function IntraopLiveScreen() {
     verticalTimetableRef,
     tab,
     setTab: selectTab,
-    expandedRow, tabLayouts, tabRailRef, screenWidth,
+    expandedRow, tabLayouts, tabRailRef, screenWidth, sheetOpen: vitOpen || drugOpen || infOpen || infActOpen || flOpen || flEndOpen || agOpen || gasOpen || slotOpen,
   })
 
   const {
@@ -485,7 +485,7 @@ export default function IntraopLiveScreen() {
     instantOf: attention.instantOf, instantNear: attention.instantNear, chartStart, openVitals, openDrug, openInfusion, openFluid, openAgent, openGasSettings, openLabs, setSlotTs, slotTs, setSlotOpen,
   })
   // Editing cues (10.15.0): which lane this screen enters into, who entered each entry, others' fresh entries.
-  const { describeEntry, chartGlow } = useIntraopActivityCues(id, { vitals: vitOpen, drug: drugOpen, infusion: infOpen || infActOpen, fluid: flOpen || flEndOpen, agent: agOpen || gasOpen, event: slotOpen }, language, caseTimezone)
+  const { describeEntry, chartGlow } = useIntraopActivityCues(id, { vitals: vitOpen, drug: drugOpen, infusion: infOpen || infActOpen, fluid: flOpen || flEndOpen, agent: agOpen || gasOpen, event: slotOpen }, language, caseTimezone, logRef)
   const cellMenu = useIntraopCellMenu({
     describe: describeEntry,
     log, syncLog, chartStart, startedAt: startRef.current, endedAt: endedAtRef.current, now: serverNow,
@@ -496,7 +496,7 @@ export default function IntraopLiveScreen() {
       infusions: activeInfusions, openInfusion: (inf, ts) => { setInfActTs(ts); setInfActTgt(inf); setInfActRate(inf.rate); setInfActOpen(true) },
       fluids: activeFluids, openFluidEnd, editEvent, openVitals, selectTab,
       repeatSave: event => { void save({ ...repeatDrugEventPayload(event) }, serverNow().toISOString()) },
-      repeatPick: (name, dose) => { setEntryTs(null); openDrugPreset(name, dose) },
+      repeatPick: (name, dose, route) => { setEntryTs(null); openDrugPreset(name, dose, route) },
     }),
   })
   const handleChartTimetableChange = (newData: TimetableData) => applyIntraopChartChange({ start: startRef.current, timetable, next: newData, onFluidStart: fluid => setActiveFluids(prev => [...prev, fluid]), save, onChange: setTimetable })
@@ -604,7 +604,7 @@ export default function IntraopLiveScreen() {
           setEndCaseDecisions, finaliseCase, premedPickOpen, premedPickPhase, PREMED_LIBRARY,
           premedPickCat, premedPickDrug, premedPickDose, premedPickRoute, setPremedPickOpen,
           setPremedPickCat, setPremedPickDrug, setPremedPickDose, setPremedPickRoute,
-          addSelectedPremedication, continuedPostopItems, router, id,
+          addSelectedPremedication, continuedPostopItems, router, id, entryTs,
         }} />
         </IntraopScreenChrome>
         {cellMenu.overlay}

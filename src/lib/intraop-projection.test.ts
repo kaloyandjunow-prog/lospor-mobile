@@ -219,6 +219,14 @@ describe("pickVitalsForColumn — carry-forward and change-not-add", () => {
     expect(carryForward?.id).toBe("v2")
   })
 
+  it("finds the row's reading when the case did not begin on a whole five minutes", () => {
+    const begun = new Date(START.getTime() + 2 * 60_000)
+    const reading = ev({ id: "late", type: "vital", ts: at(32), heartRate: 96 })
+    expect(pickVitalsForColumn([reading], begun, at(30)).existing?.id).toBe("late")
+    expect(pickVitalsForColumn([reading], begun, at(35))).toMatchObject({ existing: undefined, carryForward: { id: "late" } })
+    expect(pickVitalsForColumn([reading], begun, undefined, new Date(at(34))).existing?.id).toBe("late")
+  })
+
   // Found 2026-11-21: opened from "now" or Monitoring in a cell that already had a reading,
   // a second reading was written into the same cell.
   it("without a timestamp, edits the reading already in now's cell", () => {

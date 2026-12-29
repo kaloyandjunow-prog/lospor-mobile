@@ -3,6 +3,7 @@ import { Animated, FlatList, Platform, Text, TouchableOpacity, View, type Native
 import type { IntraopLabDraw } from "@lospor/core/labs"
 import { eventsSaveState } from "@lospor/core/intraop-save-state"
 import { formatMessage } from "@/i18n/locale"
+import { TIMETABLE_VIEWABILITY, timetableVisibleRows } from "@/lib/timetable-visible-rows"
 import { usePreferences } from "@/lib/preferences-context"
 import { useChartSaveState } from "@/lib/use-case-save-state"
 import { rowGlowOf, useChartGlow } from "@/lib/case-activity-context"
@@ -156,6 +157,8 @@ export function IntraopCalmTimetable(props: Props) {
             setTimeout(() => listRef.current?.scrollToIndex({ index: info.highestMeasuredFrameIndex, animated: false }), 100)
           }}
           renderItem={renderRow}
+          onViewableItemsChanged={timetableVisibleRows.onChange}
+          viewabilityConfig={TIMETABLE_VIEWABILITY}
         />
         <CalmLaneNames lanes={strips} open={names.open} />
       </View>

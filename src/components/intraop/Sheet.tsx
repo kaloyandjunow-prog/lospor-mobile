@@ -1,17 +1,22 @@
-import React, { useEffect } from "react"
+import React, { createContext, useContext, useEffect } from "react"
 import { View, Text, TouchableOpacity, Pressable, KeyboardAvoidingView, Platform, useWindowDimensions } from "react-native"
 import { AppModal as Modal } from "@/components/AppModal"
 import { useShade } from "@/theme/shade"
 import { inlineSheet, useInlineSheetId } from "./inline-sheet"
 import { OverflowCueScrollView } from "./OverflowCueScrollView"
 
-export function Sheet({ visible, onClose, title, children, footer, full, allowInline = true }: {
+/** The row an entry sheet was opened from ("09:45"), said in its title: without it nothing on the sheet tells where the entry goes. */
+export const SheetRowTime = createContext<string | null>(null)
+
+export function Sheet({ visible, onClose, title: name, children, footer, full, allowInline = true }: {
   visible: boolean; onClose: () => void; title: string
   children: React.ReactNode; footer?: React.ReactNode; full?: boolean
   /** False for a sheet that is itself the card the controls open inside. */
   allowInline?: boolean
 }) {
   const shade = useShade()
+  const rowTime = useContext(SheetRowTime)
+  const title = rowTime ? `${name} · ${rowTime}` : name
   // A suggestion card's row holds the slot while its controls are open (10.2.0):
   // this sheet then draws under that row instead of opening a modal.
   const heldBy = useInlineSheetId()

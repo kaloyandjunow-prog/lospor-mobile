@@ -1,6 +1,8 @@
 import { followAutoFilledCopies } from "@lospor/core/intraop-vitals"
 import { caseClockOf } from "@/lib/case-clock"
 import { editDoseInCell } from "@/lib/dose-change-in-cell"
+import { resolveEdit } from "@/lib/edit-conflict-ask"
+import { entryBaseline } from "@/lib/entry-baseline"
 import * as Haptics from "expo-haptics"
 import { serverNow } from "@/lib/server-clock"
 import { useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react"
@@ -30,6 +32,10 @@ import {
   newIntraopTimelineIssues,
   stampEnteredEvents,
 } from "@lospor/core/intraop-commands"
+
+const UNDO_BAR_MS = 15_000
+/** What a dose change in a cell sets, for an infusion, a fluid, an agent, the gases and the jet. */
+const DOSE_CONFLICT_FIELDS = ["value", "rate", "volumeRateMlPerHour", "percent", "n2o", "fgf", "fio2", "concentration"]
 
 type SyncState = "saved" | "saving" | "failed" | "offline"
 
@@ -82,11 +88,18 @@ export function useIntraopEventPersistence({
   endedAtRef,
   watchingRef,
 }: UseIntraopEventPersistenceArgs) {
-  const { t, tc } = usePreferences()
+  const { t, tc, language } = usePreferences()
   const [undoEv, setUndoEv] = useState<LogEvent | null>(null)
   // What a clinician's last delete took off the chart, for its Undo (9.14.2).
   const [removedEvents, setRemovedEvents] = useState<LogEvent[] | null>(null)
   const beforeRestoreRef = useRef<BeforeRestore | null>(null)
+
+  // "… added · Undo" goes by itself after a while: left there, it pushed the table down until somebody closed it.
+  useEffect(() => {
+    if (!undoEv && !removedEvents) return
+    const timer = setTimeout(() => { setUndoEv(null); setRemovedEvents(null) }, UNDO_BAR_MS)
+    return () => clearTimeout(timer)
+  }, [undoEv, removedEvents])
 
   // The server refused an entry by a timeline rule (10.9.0): the clinician is told why in a dialog, and the entry leaves the
   // chart, as on the web. A refusal for another reason stays in the refused list above the chart.
@@ -193,9 +206,19 @@ export function useIntraopEventPersistence({
     const inPlace = chartStart ? editDoseInCell(logRef.current, partial, ts, chartStart) : null
     if (inPlace) {
       const before = logRef.current
-      await syncLog(inPlace)
+      const opened = entryBaseline.log
+      const edited = inPlace.find((item, index) => item !== before[index])
       setEntryTs(null)
-      return inPlace.find((item, index) => item !== before[index]) ?? null
+      if (!edited) return null
+      // Another person set this rate while the sheet was open: which one stays is asked. Theirs may be a change that was
+      // not there yet when it opened.
+      const saved = opened ? await resolveEdit({
+        id: edited.id, opened: opened.find(item => item.id === edited.id) ?? { id: edited.id, type: edited.type, ts: edited.ts } as LogEvent,
+        stored: before.find(item => item.id === edited.id), edited, fields: DOSE_CONFLICT_FIELDS, language,
+      }) : edited
+      await syncLog(logRef.current.map(item => item.id === saved.id ? saved : item))
+      if (saved !== edited) resyncActiveRef?.current()
+      return saved
     }
     const event: LogEvent = {
       id: partial.id ?? uid(),

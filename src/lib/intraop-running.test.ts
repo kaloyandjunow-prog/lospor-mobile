@@ -186,7 +186,8 @@ describe("running totals in the open row", () => {
 
   it("a rate fluid: volume, how long and the rate; nothing without the weights context", () => {
     const withTotals = runningItemsByCol(t, [6], { totals: { ibw: 70, tbw: 80, now: at(90), language: "en" } }).get(6)!
-    expect(withTotals[0]!.total).toBe("750 mL · 1 h 30 min · 500 mL/h")
+    // To the end of the opened row (10:35), not to now: an earlier row says what had run by then.
+    expect(withTotals[0]!.total).toBe("292 mL · 35 min · 500 mL/h")
     expect(runningItemsByCol(t, [6]).get(6)![0]!.total).toBeUndefined()
   })
 })

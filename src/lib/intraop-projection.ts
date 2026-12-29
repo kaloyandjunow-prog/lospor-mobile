@@ -295,8 +295,10 @@ export function pickVitalsForColumn(
   ts?: string | null,
   now: Date = new Date(),
 ): { existing?: LogEvent; carryForward?: LogEvent } {
-  const startMs = start?.getTime()
-  if (startMs == null) return {}
+  if (start == null) return {}
+  // Rows stand on whole five minutes, so cells are counted from there and not from the minute the case began: a case
+  // begun at 11:42 opened its 12:10 row empty over the reading of 12:12, and saving wrote a second one (2026-12-29).
+  const startMs = roundDown5Min(start).getTime()
   const colOf = (value: string) =>
     Math.floor((new Date(value).getTime() - startMs) / INTRAOP_COLUMN_MS)
   // Opened without a cell (from "now" or Monitoring) it is now's cell: a reading already there

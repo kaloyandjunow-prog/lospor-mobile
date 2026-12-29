@@ -1,3 +1,4 @@
+import { meanArterialPressure } from "@lospor/core/vital-questions"
 import { Platform, Text, TextInput, View } from "react-native"
 import { FeedbackPressable } from "./FeedbackPressable"
 import { MonitorScanButton } from "./MonitorScanButton"
@@ -10,6 +11,12 @@ import type { IntraopVitalKey } from "@lospor/core/intraop-vitals"
 import type { VitalsSheetProps } from "./VitalsSheetProps"
 import { useShade } from "@/theme/shade"
 
+
+/** The mean two typed pressures work out to, shown faintly in its empty box: what the chart will say. */
+function meanOf(systolic: string, diastolic: string): string | null {
+  const [high, low] = [Number(systolic), Number(diastolic)]
+  return high > 0 && low > 0 && high >= low ? `(${meanArterialPressure(high, low)})` : null
+}
 
 export function VitalsSheet({
   visible,
@@ -115,7 +122,7 @@ export function VitalsSheet({
             padding: Platform.OS === "web" ? 10 : 12,
             fontSize: Platform.OS === "web" ? 18 : 22,
             fontWeight:"700", borderWidth:1, borderColor:feedback.errors.nibpMap ? shade("#f87171") : shade("#f8717144"), textAlign:"center" }}
-            placeholder={tc("vsMapInlinePlaceholder")} placeholderTextColor={shade("#3e3e3e")} keyboardType="number-pad" value={ibp.nibpMap} onChangeText={value => onIbpChange("nibpMap", value)} />
+            placeholder={meanOf(systolic, diastolic) ?? tc("vsMapInlinePlaceholder")} placeholderTextColor={shade("#3e3e3e")} keyboardType="number-pad" value={ibp.nibpMap} onChangeText={value => onIbpChange("nibpMap", value)} />
 <VitalClear value={ibp.nibpMap} onClear={() => onIbpChange("nibpMap", "")} /></View>
           {renderFeedback("nibpMap")}
         </View>
@@ -145,7 +152,7 @@ export function VitalsSheet({
               <Text style={{ color:shade("#fdba74"), fontSize:12, fontWeight:"700", marginBottom:6 }}>{tc("vsMap")}</Text>
               <View style={{ position: "relative" }}><TextInput testID="vitals-ibp-map" style={{ backgroundColor:shade("#111111"), color:shade("#fdba74"), borderRadius:10, padding: Platform.OS === "web" ? 8 : 10,
                 fontSize: Platform.OS === "web" ? 16 : 20, fontWeight:"700", borderWidth:1, borderColor:feedback.errors.ibpMap ? shade("#f87171") : shade("#fdba7444"), textAlign:"center" }}
-                placeholder="-" placeholderTextColor={shade("#3e3e3e")} keyboardType="number-pad" value={ibp.ibpMap} onChangeText={value => onIbpChange("ibpMap", value)} />
+                placeholder={meanOf(ibp.ibpSystolic, ibp.ibpDiastolic) ?? "-"} placeholderTextColor={shade("#3e3e3e")} keyboardType="number-pad" value={ibp.ibpMap} onChangeText={value => onIbpChange("ibpMap", value)} />
 <VitalClear value={ibp.ibpMap} onClear={() => onIbpChange("ibpMap", "")} /></View>
               {renderFeedback("ibpMap")}
             </View>

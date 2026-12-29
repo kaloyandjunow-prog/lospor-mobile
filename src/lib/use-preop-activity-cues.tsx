@@ -1,7 +1,6 @@
 import React, { useState } from "react"
 import { Pressable, Text, View } from "react-native"
 import { caseActivitySection } from "@lospor/core/case-activity"
-import { CasePresenceBanner } from "@/components/CasePresenceBanner"
 import { useReportCaseSection } from "@/lib/case-activity-store"
 import { buildPreopPayload } from "@/lib/preop-payload"
 import { valuesFromServerPreop, type ServerPreop } from "@/lib/preop-server-values"
@@ -45,7 +44,7 @@ export function usePreopActivityCues({ caseId, loadedCase, section, form }: {
   return { formLocked, loadFailed, retry, reloadKey, onCaseLoaded, onCaseLoadFailed: setFailedCaseId }
 }
 
-/** Above a reopened case's form: who else is in it, and "Зарежда случая…" until it has loaded. */
+/** Above a reopened case's form: "Зарежда случая…" until it has loaded. */
 export function PreopCaseNotices({ caseId, locked, loadingLabel, failed, failedLabel, retryLabel, onRetry }: {
   caseId: string | null | undefined
   locked: boolean
@@ -56,22 +55,21 @@ export function PreopCaseNotices({ caseId, locked, loadingLabel, failed, failedL
   retryLabel?: string
   onRetry?: () => void
 }) {
-  if (!caseId) return null
+  if (!caseId || !locked) return null
   return (
     <View style={{ marginHorizontal: 4 }}>
-      <CasePresenceBanner caseId={caseId} />
-      {locked && failed ? (
+      {failed ? (
         <View style={{ alignItems: "center", gap: 10, marginTop: 16 }}>
           <Text testID="preop-load-failed" style={{ color: colors.danger, fontSize: 14, fontWeight: "700", textAlign: "center" }}>{failedLabel}</Text>
           <Pressable testID="preop-load-retry" accessibilityRole="button" onPress={onRetry} style={{ minHeight: 44, paddingHorizontal: 20, borderRadius: 12, borderWidth: 1, borderColor: colors.primary, justifyContent: "center" }}>
             <Text style={{ color: colors.primary, fontSize: 14, fontWeight: "800" }}>{retryLabel}</Text>
           </Pressable>
         </View>
-      ) : locked ? (
+      ) : (
         <Text style={{ color: colors.textMuted, fontSize: 14, fontWeight: "700", textAlign: "center", marginTop: 16 }}>
           {loadingLabel}
         </Text>
-      ) : null}
+      )}
     </View>
   )
 }

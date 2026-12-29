@@ -35,7 +35,7 @@ export function PreopSectionRail({ labels, activeSection, sectionRailRef, header
   return <>
     <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 30, height: primaryHeaderHeight, overflow: "hidden", backgroundColor: colors.background, transform: [{ translateY: headerAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -primaryHeaderHeight] }) }] }}>
       {/* The universal header: Home and Settings stay at the top of the screen while the form is untouched. */}
-      <AppHeader title={title} showNewCase={false} />
+      <AppHeader title={title} showNewCase={false} caseId={here.part === "preop" ? here.caseId : null} />
     </Animated.View>
     <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 29, backgroundColor: colors.background, paddingTop: headerAnim.interpolate({ inputRange: [0, 1], outputRange: [12, insetTop + 10] }), paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: colors.border, transform: [{ translateY: headerAnim.interpolate({ inputRange: [0, 1], outputRange: [primaryHeaderHeight, 0] }) }] }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>

@@ -1,8 +1,10 @@
-import React, { useMemo, type ReactNode } from "react"
+import React, { useEffect, useMemo, type ReactNode, type RefObject } from "react"
 import { caseActivityEntryLine, caseActivityInitials, caseActivitySection, type IntraopActivityLane } from "@lospor/core/case-activity"
 import { CaseActivityScope, ChartGlowContext, EMPTY_CHART_GLOW, type ChartGlowMark } from "@/lib/case-activity-context"
 import { useReportCaseSection } from "@/lib/case-activity-store"
 import { useCaseActivity } from "@/lib/use-case-activity"
+import { setEntryChanger } from "@/lib/edit-conflict-ask"
+import { entryBaseline } from "@/lib/entry-baseline"
 import type { LogEvent } from "@/lib/intraop-log-event"
 
 /** Which entry sheet is open on the intraop screen, for the lane the others see this screen entering into. */
@@ -18,9 +20,21 @@ export function intraopActivityLane(open: IntraopOpenSheets): IntraopActivityLan
  * Editing cues on the intraop screen (10.15.0): the others see which lane this screen is entering into, each
  * entry's menu says who entered and changed it, and another person's fresh entries glow with their initials.
  */
-export function useIntraopActivityCues(caseId: string, open: IntraopOpenSheets, language: string, timeZone: string | null | undefined) {
+export function useIntraopActivityCues(caseId: string, open: IntraopOpenSheets, language: string, timeZone: string | null | undefined, logRef: RefObject<LogEvent[]>) {
   const activity = useCaseActivity(caseId)
-  useReportCaseSection(caseId, caseActivitySection("intraop", intraopActivityLane(open)))
+  const lane = intraopActivityLane(open)
+  useReportCaseSection(caseId, caseActivitySection("intraop", lane))
+  // Two people on one entry: what the open sheet was opened on, and who changed an entry since.
+  useEffect(() => { entryBaseline.log = lane ? logRef.current : null }, [lane, logRef])
+  useEffect(() => () => { entryBaseline.log = null }, [])
+  useEffect(() => {
+    setEntryChanger(eventId => {
+      const author = activity.entry(eventId)
+      const userId = author?.changedBy ?? author?.addedBy
+      return userId && !activity.isYou(userId) ? activity.nameOf(userId) : null
+    })
+    return () => setEntryChanger(null)
+  })
   const describeEntry = (event: LogEvent) => activity.enabled
     ? caseActivityEntryLine(activity.entry(event.id), activity.nameOf, activity.you, language === "bg" ? "bg" : "en", timeZone ?? undefined)
     : ""
