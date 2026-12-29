@@ -5,6 +5,7 @@
 ### Fixed
 
 - The question about a number changed twice says "от друго устройство" when no name is known, not "друг потребител".
+- The list before closing a case says "Няма течности в картата", not "Няма инфузии", when no fluids are charted.
 
 ## [10.21.0] - 2026-12-29
 
