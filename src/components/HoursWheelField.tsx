@@ -51,11 +51,11 @@ export function HoursWheelField({ value, minimum, unit, setLabel, clearLabel, on
                 <WheelColumn values={HOUR_STEPS} value={draft} onChange={setDraft} format={hoursText} label={unit} testID={`${testID}-wheel`} />
               </View>
               <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
-                <TouchableOpacity testID={`${testID}-clear`} onPress={() => { onChange(null); close() }}
+                <TouchableOpacity accessibilityRole="button" testID={`${testID}-clear`} onPress={() => { onChange(null); close() }}
                   style={{ flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}>
                   <Text style={{ color: colors.textSecondary, fontWeight: "700", fontSize: 15 }}>{clearLabel}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity testID={`${testID}-set`} onPress={() => { onChange(draft); close() }}
+                <TouchableOpacity accessibilityRole="button" testID={`${testID}-set`} onPress={() => { onChange(draft); close() }}
                   style={{ flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}>
                   <Text style={{ color: colors.background, fontWeight: "800", fontSize: 15 }}>{setLabel}</Text>
                 </TouchableOpacity>

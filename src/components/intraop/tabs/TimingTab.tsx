@@ -243,9 +243,8 @@ export function TimingTab({
           <View testID="intraop-start-locked" style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44,
             paddingHorizontal: 16, borderRadius: 999, borderWidth: 2, borderColor: shade("#3b82f6"), backgroundColor: shade("#3b82f6") }}>
             <Text style={{ color: colors.onAccent, fontSize: 14, fontWeight: "800", fontVariant: ["tabular-nums"] }}>
-              {tc("timingStartCase")} · {startKey ? `${formatDay(startKey)} · ` : ""}{caseStartTime}
+              {tc("timingStarted")} · {startKey ? `${formatDay(startKey)} · ` : ""}{caseStartTime}
             </Text>
-            <Text style={{ color: colors.onAccent, opacity: 0.7, fontSize: 12, fontWeight: "600" }}>{tc("timingLocked")}</Text>
           </View>
         ) : pill(tc("timingStartCase"), "start", false, () => openCard("start", clockNow()), "intraop-start-case")}
         {!startLocked && card === "start" ? cardBox("start", "intraop-start-popover", <>

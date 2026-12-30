@@ -322,10 +322,10 @@ function CellMenuOverlay({ wheel, bar, canUndo, canRedo, copy, onUndo, onRedo, o
               <Text style={{ color: shade("#f8fafc"), fontSize: 16, fontWeight: "800", marginBottom: 12 }}>{wheel.title}</Text>
               <TimeWheel hour={value.hour} minute={value.minute} onChange={setValue} labels={copy.wheel} />
               <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
-                <TouchableOpacity onPress={onCloseWheel} style={{ flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: shade("#334155"), alignItems: "center", justifyContent: "center" }}>
+                <TouchableOpacity accessibilityRole="button" onPress={onCloseWheel} style={{ flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: shade("#334155"), alignItems: "center", justifyContent: "center" }}>
                   <Text style={{ color: shade("#cbd5e1"), fontWeight: "700", fontSize: 15 }}>{copy.cancel}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity testID="time-wheel-confirm" onPress={() => onConfirmWheel(value.hour, value.minute)} style={{ flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: shade("#2563eb"), alignItems: "center", justifyContent: "center" }}>
+                <TouchableOpacity accessibilityRole="button" testID="time-wheel-confirm" onPress={() => onConfirmWheel(value.hour, value.minute)} style={{ flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: shade("#2563eb"), alignItems: "center", justifyContent: "center" }}>
                   <Text style={{ color: shade("#ffffff"), fontWeight: "800", fontSize: 15 }}>{copy.confirm}</Text>
                 </TouchableOpacity>
               </View>
@@ -337,12 +337,12 @@ function CellMenuOverlay({ wheel, bar, canUndo, canRedo, copy, onUndo, onRedo, o
         <View testID="cell-menu-undo-bar" style={{ position: "absolute", left: 12, right: 12, bottom: 96, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: shade("#1e293b"), borderRadius: 24, paddingLeft: 16, paddingRight: 6, paddingVertical: 6 }}>
           <Text style={{ flex: 1, color: shade("#f8fafc"), fontSize: 14 }} numberOfLines={2}>{bar}</Text>
           {canUndo ? (
-            <TouchableOpacity testID="cell-menu-undo" onPress={onUndo} style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" }}>
+            <TouchableOpacity accessibilityRole="button" testID="cell-menu-undo" onPress={onUndo} style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: shade("#fbbf24"), fontWeight: "800", fontSize: 15 }}>{copy.undo}</Text>
             </TouchableOpacity>
           ) : null}
           {canRedo ? (
-            <TouchableOpacity testID="cell-menu-redo" onPress={onRedo} style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" }}>
+            <TouchableOpacity accessibilityRole="button" testID="cell-menu-redo" onPress={onRedo} style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: shade("#93c5fd"), fontWeight: "800", fontSize: 15 }}>{copy.redo}</Text>
             </TouchableOpacity>
           ) : null}

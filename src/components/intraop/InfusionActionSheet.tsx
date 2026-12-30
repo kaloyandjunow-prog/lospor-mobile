@@ -139,7 +139,7 @@ export function InfusionActionSheet({
             confirmBlockedReason={infusionConfirmProblem({ rate: newRate }) ? tc("infusionNeedsRate") : undefined}
           />
           {tci ? <PumpTotalField key={target.infId} amountUnit={tci.amountUnit} color={shade("#ef4444")} onChange={next => setPumpEntry({ infId: target.infId, pump: next })} /> : null}
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={() => onStop(target, pump)}
             style={{ backgroundColor:shade("#1e1414"), borderRadius:10, padding:14, alignItems:"center",
               borderWidth:1, borderColor:shade("#ef444444") }}>

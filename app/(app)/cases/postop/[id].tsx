@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react"
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, Animated, useWindowDimensions, type ScrollViewInstance } from "react-native"
 import { caseClockOf } from "@/lib/case-clock"
 import { useLocalSearchParams, useRouter, Stack } from "expo-router"
 import { notify } from "@/lib/notify"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { apiJson } from "@/lib/api"
+import { apiJson, caseLoadErrorKey } from "@/lib/api"
 import { submitCaseForReview, submitForReviewMessage } from "@/lib/submit-case-for-review"
 import type { CasePatchResponse, CasePatchResult } from "@/lib/offline-case-patches"
 import { autosaveManager, isServerRefusal } from "@/lib/autosave-manager"
@@ -49,6 +49,9 @@ import { valuesFromPostop, type PostopRecord } from "@/lib/postop-server-values"
 import { aldreteCriteria, stewardCriteria } from "@/lib/postop-aldrete-criteria"
 import { PostopVitalsAndScore } from "@/components/postop/PostopVitalsAndScore"
 import { ValueCheckProvider } from "@/components/ValueCheck"
+import { PatientStrip } from "@/components/intraop/PatientStrip"
+import { buildIntraopPreopSummary } from "@/lib/intraop-preop-summary"
+import { recordProcedures } from "@lospor/core/record-facts"
 import { PostopPainDisposition } from "@/components/postop/PostopPainDisposition"
 import { OverflowCueScrollView } from "@/components/intraop/OverflowCueScrollView"
 import { PostopSectionPill } from "@/components/postop/PostopSectionPill"
@@ -85,6 +88,7 @@ export default function PostopFormScreen() {
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null)
   const lastSavedJsonRef = useRef("")
   const [clinicalMode, setClinicalMode] = useState<"ADULT" | "PEDIATRIC">("ADULT")
+  const [patient, setPatient] = useState<ComponentProps<typeof PatientStrip> | null>(null)
   const [patientAge, setPatientAge] = useState<{ ageValue: number | null; ageUnit: PediatricAgeUnit | null; ageYears: number | null }>({ ageValue: null, ageUnit: null, ageYears: null })
   const [preopSystolic, setPreopSystolic] = useState<number | null>(null)
   // The planned procedure was not yet known: the procedure done is then required (10.0.0).
@@ -183,7 +187,7 @@ export default function PostopFormScreen() {
     : aldreteStatus === "ready" ? "summaryReadyDischarge"
     : aldreteStatus === "observe" ? "summaryMonitor" : "summaryContinueRecovery")
 
-  type CaseResponse = { clinicalMode?: "ADULT" | "PEDIATRIC"; preop?: { ageYears?: number | null; ageValue?: number | null; ageUnit?: PediatricAgeUnit | null; bpSystolic?: number | null; proceduresJson?: unknown; procedureUndetermined?: boolean }; postop?: PostopRecord; finalizedAt?: string | null; status?: string }
+  type CaseResponse = { caseCode?: string | null; clinicalMode?: "ADULT" | "PEDIATRIC"; preop?: { ageYears?: number | null; ageValue?: number | null; ageUnit?: PediatricAgeUnit | null; bpSystolic?: number | null; proceduresJson?: unknown; procedureUndetermined?: boolean }; postop?: PostopRecord; finalizedAt?: string | null; status?: string }
 
   const payloadFrom = useCallback((data: FormData) => {
     return canonicalizePostopPatch(data)
@@ -263,6 +267,7 @@ export default function PostopFormScreen() {
         const p = c.postop ?? {}
         const mode = c.clinicalMode ?? "ADULT"
         setClinicalMode(mode)
+        setPatient({ preop: buildIntraopPreopSummary(c.preop, mode), caseCode: c.caseCode, procedure: recordProcedures(c.preop, language) })
         setPatientAge({ ageValue: c.preop?.ageValue ?? null, ageUnit: c.preop?.ageUnit ?? null, ageYears: c.preop?.ageYears ?? null })
         setPreopSystolic(c.preop?.bpSystolic ?? null)
         setProcedureUndetermined(c.preop?.procedureUndetermined === true)
@@ -299,9 +304,9 @@ export default function PostopFormScreen() {
           markSaveResult("saved")
         }
       })
-      .catch(() => notify(tc("errorLabel"), tc("caseLoadFailed")))
+      .catch(err => notify(tc("errorLabel"), tc(caseLoadErrorKey(err))))
       .finally(() => setLoading(false))
-  }, [continuedItems, id, markSaveResult, payloadFrom, reset, t, tc])
+  }, [continuedItems, id, language, markSaveResult, payloadFrom, reset, t, tc])
 
   // Closed, here or on another device: the fields are only read, and nothing is sent.
   const closed = caseStatus === "COMPLETE"
@@ -429,10 +434,11 @@ export default function PostopFormScreen() {
     <CaseActivityScope caseId={id} part="postop"><ValueCheckProvider clinicalMode={clinicalMode} {...patientAge}>
       <Stack.Screen options={{ title: tc("postopTitle"), headerShown: false }} />
       <AppHeader title={tc("postopTitle")} showNewCase={false} caseId={id} />
+      {patient ? <PatientStrip {...patient} /> : null}
       {caseStatus === "COMPLETE" && finalizedAt && (
         <EditWindowBanner finalizedAt={finalizedAt} caseId={id} showBackButton />
       )}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         onPress={() => router.replace(`/(app)/cases/intraop/${id}`)}
         style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingVertical: 10, gap: 6, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface }}
       >
@@ -482,7 +488,7 @@ export default function PostopFormScreen() {
               <Text style={{ color: colors.primary, fontWeight: "900", fontSize: 16 }}>{tc("postopNext").replace("{section}", nextSection.label)} →</Text>
             </TouchableOpacity>
           ) : (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
               style={{
                 backgroundColor: colors.success,
                 borderRadius: 16,

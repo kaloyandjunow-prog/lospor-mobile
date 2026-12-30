@@ -14,7 +14,7 @@ import {
   ICD10_BODY_SYSTEM_ORDER,
   type BodySystem,
 } from "@lospor/core/preop"
-import { HoldRepeatPressable } from "@/components/HoldRepeatPressable"
+import { HoldRepeatPressable } from "@/components/HoldRepeatPressable"; import { useUsualVital } from "@/components/ValueCheck"; import type { UsualVital } from "@lospor/core/value-checks"
 
 function impact() {
   hapticTick()
@@ -140,9 +140,9 @@ export function ComorbiditiesBySystem({ items, onRemove }: { items: { label: str
             <Text style={{ color: col, fontSize: 12, fontWeight: "800", letterSpacing: 1.1, textTransform: "uppercase", marginBottom: 6 }}>{tcKey ? tc(tcKey) : system}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
               {grouped[system]!.map(item => (
-                <View key={item.label} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: col + "18", borderWidth: 1, borderColor: col + "55" }}>
-                  <Text style={{ color: col, fontSize: 12, fontWeight: "700" }} numberOfLines={1}>{item.label}</Text>
-                  <Pressable onPress={() => onRemove(item.label)} hitSlop={6}>
+                <View key={item.label} style={{ flexDirection: "row", alignItems: "center", gap: 4, maxWidth: "100%", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: col + "18", borderWidth: 1, borderColor: col + "55" }}>
+                  <Text style={{ color: col, fontSize: 12, fontWeight: "700", flexShrink: 1 }}>{item.label}</Text>
+                  <Pressable accessibilityRole="button" onPress={() => onRemove(item.label)} hitSlop={6}>
                     <Text style={{ color: col, fontSize: 12, fontWeight: "700", opacity: 0.7 }}>×</Text>
                   </Pressable>
                 </View>
@@ -178,7 +178,7 @@ function formatClinicalValue(value: number | undefined, precision: number) {
   return precision > 0 ? value.toFixed(precision).replace(/\.0+$/, "") : String(Math.round(value))
 }
 
-export function VitalStepper({ value, onChange, min, max, step = 1, precision = 0, unit, placeholder = "-" }: {
+export function VitalStepper({ value, onChange, min, max, step = 1, precision = 0, unit, placeholder = "-", startAt }: {
   value?: number | null
   onChange: ClinicalNumberChange
   min: number
@@ -186,7 +186,7 @@ export function VitalStepper({ value, onChange, min, max, step = 1, precision = 
   step?: number
   precision?: number
   unit?: string
-  placeholder?: string
+  placeholder?: string; startAt?: number
 }) {
   const { t } = usePreferences()
   const [keypadOpen, setKeypadOpen] = useState(false)
@@ -209,8 +209,8 @@ export function VitalStepper({ value, onChange, min, max, step = 1, precision = 
   }, [max, min, onChange, precision, step])
 
   const nudge = useCallback((direction: -1 | 1) => {
-    commit((value ?? min) + direction * step)
-  }, [commit, min, step, value])
+    commit(value == null && startAt != null ? startAt : (value ?? min) + direction * step)
+  }, [commit, min, startAt, step, value])
 
   const setFromPageX = useCallback((pageX: number) => {
     const ratio = clamp((pageX - trackXRef.current) / Math.max(1, trackWidth), 0, 1)
@@ -266,14 +266,12 @@ export function VitalStepper({ value, onChange, min, max, step = 1, precision = 
 
   const ratio = value == null ? 0 : (clamp(value, min, max) - min) / (max - min)
 
-  // Keypad should always be comfortably wide regardless of the field's actual width.
-  // When the field is narrow (e.g. SBP/DBP in a 2-column row), the keypad is
-  // centred on screen at a fixed width instead of inheriting the tiny field width.
+  // As wide as its field, but never narrower than a thumb needs nor, on a wide screen, stretched from edge to edge.
   const KEYPAD_MIN_W = 268
-  const keypadWidth = Math.max(KEYPAD_MIN_W, anchor?.width ?? KEYPAD_MIN_W)
+  const keypadWidth = Math.min(420, Math.max(KEYPAD_MIN_W, anchor?.width ?? KEYPAD_MIN_W))
   const keypadLeft  = anchor
     ? keypadWidth <= (anchor.width ?? 0)
-      ? anchor.x                                              // field is wide enough — align left
+      ? anchor.x + ((anchor.width ?? 0) - keypadWidth) / 2     // centred under a wide field
       : Math.max(8, Math.min(anchor.x, screenWidth - keypadWidth - 8)) // shift left if it would overflow
     : 8
   const keypadTop = anchor ? Math.max(8, Math.min(anchor.y, screenHeight - 330)) : 0
@@ -295,7 +293,7 @@ export function VitalStepper({ value, onChange, min, max, step = 1, precision = 
             it still overflowed, so shrinking the type alone could not fix it.
             The number alone needs 32px at 19 and fits with room to spare. */}
         <View ref={fieldRef} collapsable={false} style={{ flex: 1 }}>
-          <Pressable onPress={openKeypad} style={{ minHeight: 44, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: colors.borderStrong }}>
+          <Pressable accessibilityRole="button" onPress={openKeypad} style={{ minHeight: 44, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: colors.borderStrong }}>
             <Text numberOfLines={1} style={{ color: value == null ? colors.textMuted : colors.textPrimary, fontSize: 19, fontWeight: "900", fontVariant: ["tabular-nums"] }}>
               {value == null ? placeholder : formatClinicalValue(value, precision)}
             </Text>
@@ -343,7 +341,7 @@ export function VitalStepper({ value, onChange, min, max, step = 1, precision = 
               </View>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {["1", "2", "3", "4", "5", "6", "7", "8", "9", precision > 0 ? "." : "clear", "0", "back"].map((key) => (
-                  <Pressable key={key} onPress={() => pressKey(key)} style={{ width: "31.5%", minHeight: 48, borderRadius: 14, borderCurve: "continuous", alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border }}>
+                  <Pressable accessibilityRole="button" key={key} onPress={() => pressKey(key)} style={{ width: "31.5%", minHeight: 48, borderRadius: 14, borderCurve: "continuous", alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border }}>
                     <Text style={{ color: colors.textPrimary, fontSize: key.length === 1 ? 21 : 13, fontWeight: "900" }}>
                       {key === "back" ? t("back") : key === "clear" ? t("keypadClear") : key}
                     </Text>
@@ -358,7 +356,7 @@ export function VitalStepper({ value, onChange, min, max, step = 1, precision = 
   )
 }
 
-export function VitalNumber({ label, unit, value, onChange, unobtainable, onToggleUnobtainable, min, max, step = 1, precision = 0, labelUnableToObtain, required = false, error, check }: {
+export function VitalNumber({ label, unit, value, onChange, unobtainable, onToggleUnobtainable, min, max, step = 1, precision = 0, labelUnableToObtain, required = false, error, check, usual }: {
   label: string
   unit: string
   value?: number | null
@@ -371,9 +369,9 @@ export function VitalNumber({ label, unit, value, onChange, unobtainable, onTogg
   precision?: number
   labelUnableToObtain?: string
   required?: boolean
-  error?: string; check?: ReactNode
+  error?: string; check?: ReactNode; usual?: UsualVital
 }) {
-  const { tc } = usePreferences()
+  const { tc } = usePreferences(); const startAt = useUsualVital(usual, unit)
   return (
     <View style={{ marginBottom: 14 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
@@ -381,7 +379,7 @@ export function VitalNumber({ label, unit, value, onChange, unobtainable, onTogg
             width the two together overflowed, and it was the pill that got
             clipped by the neighbouring column. */}
         <Text numberOfLines={1} style={{ flexShrink: 1, minWidth: 0, color: colors.textSecondary, fontSize: 13, fontWeight: "900" }}>{label}{required && <Text style={{ color: colors.danger }}> *</Text>}</Text>
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => { impact(); onToggleUnobtainable() }}
           style={{
             borderRadius: 999,
@@ -403,7 +401,7 @@ export function VitalNumber({ label, unit, value, onChange, unobtainable, onTogg
         // No placeholder: the label is already above this row. Passing it here
         // rendered the field's own name a second time at value size, which on a
         // narrow phone overflowed into the +/- buttons.
-        <VitalStepper value={value} onChange={(next) => { impact(); onChange(next) }} min={min} max={max} step={step} precision={precision} unit={unit} />
+        <VitalStepper value={value} onChange={(next) => { impact(); onChange(next) }} min={min} max={max} step={step} precision={precision} unit={unit} startAt={startAt} />
       )}
       {error ? <Text style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>{error}</Text> : null}{unobtainable ? null : check}
     </View>

@@ -54,7 +54,7 @@ export function TechniqueTab({
             {techniques.map(t => {
               const col = techniqueColor(t)
               return (
-                <TouchableOpacity key={t} onPress={() => {
+                <TouchableOpacity accessibilityRole="button" key={t} onPress={() => {
                   const next = techniques.filter(x => x !== t)
                   setTechniques(next); saveTechniques(next)
                 }} style={{
@@ -77,13 +77,13 @@ export function TechniqueTab({
       {breadcrumbs.length > 0 && (
         <View style={{ flexDirection:"row", alignItems:"center", gap:0,
           paddingHorizontal:14, paddingVertical:10, borderBottomWidth:1, borderBottomColor:shade("#1a2030") }}>
-          <TouchableOpacity onPress={() => setTechPath(() => [])} style={{ paddingRight:6 }}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => setTechPath(() => [])} style={{ paddingRight:6 }}>
             <Text style={{ color:shade("#475569"), fontSize:12 }}>{tc("techniqueAll")}</Text>
           </TouchableOpacity>
           {breadcrumbs.map((b, i) => (
             <React.Fragment key={b.v}>
               <Text style={{ color:shade("#2a3a4a"), fontSize:12 }}> › </Text>
-              <TouchableOpacity onPress={() => setTechPath(p => p.slice(0, i + 1))}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setTechPath(p => p.slice(0, i + 1))}>
                 <Text style={{ color: i === breadcrumbs.length - 1 ? shade("#94a3b8") : shade("#475569"), fontSize:12 }}>{b.label}</Text>
               </TouchableOpacity>
             </React.Fragment>
@@ -94,10 +94,9 @@ export function TechniqueTab({
       <OverflowCueScrollView style={{ flex:1 }} scrollViewStyle={{ flex:1 }} contentContainerStyle={{ padding:14, paddingBottom:40 }} onScroll={onScroll} scrollEventThrottle={scrollEventThrottle}>
         {/* Back button */}
         {techPath.length > 0 && !showOtherInput && (
-          <TouchableOpacity onPress={() => setTechPath(p => p.slice(0, -1))}
+          <TouchableOpacity accessibilityRole="button" onPress={() => setTechPath(p => p.slice(0, -1))}
             style={{ flexDirection:"row", alignItems:"center", gap:6, marginBottom:14,
               paddingVertical:8 }}>
-            <Text style={{ color:shade("#3b82f6"), fontSize:14 }}>←</Text>
             <Text style={{ color:shade("#3b82f6"), fontSize:13, fontWeight:"600" }}>{tc("back")}</Text>
           </TouchableOpacity>
         )}
@@ -117,7 +116,7 @@ export function TechniqueTab({
               onChangeText={setOtherTechText}
               autoFocus
             />
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => {
                 if (!otherTechText.trim()) return
                 const code = `OTHER:${otherTechText.trim()}`
@@ -131,7 +130,7 @@ export function TechniqueTab({
                 backgroundColor:shade("#1e2d40"), borderWidth:1, borderColor:shade("#64748b44") }}>
               <Text style={{ color:shade("#94a3b8"), fontWeight:"700", fontSize:14 }}>{tc("addTechnique")}</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => { setOtherTechText(""); setTechPath(() => []) }}
+            <TouchableOpacity accessibilityRole="button" onPress={() => { setOtherTechText(""); setTechPath(() => []) }}
               style={{ marginTop:8, paddingVertical:10, alignItems:"center" }}>
               <Text style={{ color:shade("#475569"), fontSize:13 }}>{tc("cancelLabel")}</Text>
             </TouchableOpacity>
@@ -143,7 +142,7 @@ export function TechniqueTab({
               const isSelected = isLeaf && techniques.includes(node.v)
               const col = techniqueColor(node.v)
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={node.v}
                   onPress={() => {
                     if (node.isOther) { setTechPath(p => [...p, node.v]); return }

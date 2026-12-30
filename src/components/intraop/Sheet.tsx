@@ -52,7 +52,7 @@ export function Sheet({ visible, onClose, title: name, children, footer, full, a
         }}>
           <View testID="sheet-header" style={{ flexDirection:"row", justifyContent:"space-between", alignItems:"center", marginBottom:18 }}>
             <Text style={{ color:shade("#f8fafc"), fontSize:16, fontWeight:"700" }}>{title}</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={{ top:8, bottom:8, left:8, right:8 }}>
+            <TouchableOpacity accessibilityRole="button" onPress={onClose} hitSlop={{ top:8, bottom:8, left:8, right:8 }}>
               <Text style={{ color:shade("#94a3b8"), fontSize:20 }}>✕</Text>
             </TouchableOpacity>
           </View>

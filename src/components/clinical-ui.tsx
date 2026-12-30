@@ -29,7 +29,7 @@ export function ScreenState({
         </Text>
       ) : null}
       {action && onAction ? (
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={onAction}
           style={{
             marginTop: 8,
@@ -62,7 +62,7 @@ export function WorkflowPill({
 }) {
   useThemeRefresh()
   return (
-    <Pressable
+    <Pressable accessibilityRole="button"
       onPress={onPress}
       testID={testID}
       style={{
@@ -100,7 +100,7 @@ export function ActionTile({
 }) {
   useThemeRefresh()
   return (
-    <Pressable
+    <Pressable accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => ({

@@ -113,3 +113,13 @@ describe("a drug dose typed by hand (core dose-entry)", () => {
     expect(onChange).toHaveBeenLastCalledWith(100000.5)
   })
 })
+
+describe("an empty vital sign", () => {
+  it("starts from the usual value, not from the lowest", () => {
+    const onChange = vi.fn()
+    let tree!: TestRenderer.ReactTestRenderer
+    act(() => { tree = TestRenderer.create(<VitalStepper value={null} onChange={onChange} min={20} max={250} startAt={75} />) })
+    act(() => { tree.root.findAllByProps({ testID: "stepper-plus" }).find(node => typeof node.props.onStep === "function")!.props.onStep() })
+    expect(onChange).toHaveBeenLastCalledWith(75)
+  })
+})

@@ -257,7 +257,7 @@ function CalmFoldLine({ from, to, lanes, running, onPress }: { from: Date; to: D
   const shade = useShade()
   const { tc } = usePreferences()
   return (
-    <TouchableOpacity testID="calm-fold" activeOpacity={0.7} onPress={onPress} style={{
+    <TouchableOpacity accessibilityRole="button" testID="calm-fold" activeOpacity={0.7} onPress={onPress} style={{
       height: CALM_FOLD_HEIGHT, flexDirection: "row", alignItems: "stretch", borderBottomWidth: 1, borderBottomColor: shade("#1e2d40"),
       backgroundColor: shade("#0b1119"),
     }}>

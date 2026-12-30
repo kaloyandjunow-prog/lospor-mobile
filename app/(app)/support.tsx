@@ -16,7 +16,7 @@ import {
 import { timingSummary } from "@/lib/diagnostics"
 import { notify } from "@/lib/notify"
 import { getQueuedCasePatchSummary } from "@/lib/offline-case-patches"
-import { getDroppedIntraopEvents } from "@/lib/pending-intraop-events"
+import { getLostIntraopEvents } from "@/lib/pending-intraop-events"
 import { usePreferences } from "@/lib/preferences-context"
 import { buildPrivacySafeDiagnosticReport } from "@/lib/support-report"
 import { colors } from "@/theme/colors"
@@ -34,7 +34,7 @@ export default function SupportScreen() {
       getLastOkRequest().catch(() => null),
       getLastApiError().catch(() => null),
       getQueuedCasePatchSummary().catch(() => ({ count: 0 })),
-      getDroppedIntraopEvents().catch(() => []),
+      getLostIntraopEvents().catch(() => []),
       loadDeploymentSupport(),
     ]).then(([lastSuccessfulRequest, lastRequestError, queued, dropped, configuredSupport]) => {
       if (!active) return

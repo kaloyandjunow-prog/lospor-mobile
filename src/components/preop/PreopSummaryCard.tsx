@@ -10,11 +10,13 @@ import {
   titledName,
 } from "@lospor/core/preop-documents"
 import { plannedAnaesthesiaText } from "@lospor/core/preop-plan"
-import { displayClinicalCode } from "@/lib/clinical-display"
+import { displayClinicalCode, displayOptionEntry } from "@/lib/clinical-display"
 import { PEDIATRIC_PREOP_LABELS } from "@/components/preop/pediatric-preop-labels"
 import { preopFastingSummary } from "@/lib/preop-fasting-summary"
 import { pregnancyOnRecord } from "@lospor/core/fasting"
-import { wardOrderText, type PreopWardOrder } from "@lospor/core/preop-orders"
+import { medicationInstructionText, wardOrderText, type PreopMedicationInstruction, type PreopWardOrder } from "@lospor/core/preop-orders"
+import { premedicationEntries } from "@lospor/core/premedication"
+import { recordAge, recordDiagnoses, recordProcedures, recordRiskScores, recordRiskText } from "@lospor/core/record-facts"
 import type { ClinicalStringKey } from "@/lib/preferences-context"
 import { colors, useThemeRefresh } from "@/theme/colors"
 
@@ -108,9 +110,8 @@ export function PreopSummaryCard({ data, language, tc }: {
 
   const scores = [
     str(p.asaScore) ? `ASA ${p.asaScore}${p.emergencySurgery === true ? "E" : ""}` : null,
-    num(p.rcriScore) != null ? `RCRI ${displayResearchScore("rcri", num(p.rcriScore)!, language)}` : null,
-    num(p.apfelScore) != null ? `Apfel ${displayResearchScore("apfel", num(p.apfelScore)!, language)}` : null,
-    num(p.stopBangScore) != null ? `STOP-BANG ${displayResearchScore("stopBang", num(p.stopBangScore)!, language)}` : null,
+    // With how many questions were answered: 0 of 6 from no answers is not a low risk.
+    ...recordRiskScores(p, language).map(item => `${item.name} ${recordRiskText(item, language)}`),
     num(p.povocScore) != null ? `POVOC ${displayResearchScore("povoc", num(p.povocScore)!, language)}` : null,
     num(p.coldsScore) != null ? `COLDS ${displayResearchScore("colds", num(p.coldsScore)!, language)}` : null,
   ].filter((line): line is string => !!line)
@@ -130,11 +131,35 @@ export function PreopSummaryCard({ data, language, tc }: {
 
   // The ward's instructions (10.14.0), nil by mouth first, as on the printout.
   const wardOrders = Array.isArray(p.preopWardOrders) ? (p.preopWardOrders as PreopWardOrder[]).map(order => wardOrderText(order, language)).filter(Boolean) : []
+  const instructions = Array.isArray(p.preopMedicationInstructions) ? (p.preopMedicationInstructions as PreopMedicationInstruction[]).map(row => medicationInstructionText(row, language)).filter(Boolean) : []
+  const premedOrders = (p.preopPremedicationOrders ?? {}) as Record<string, string | null | undefined>
+  const premedication = ([["DAY_BEFORE", "summaryPremedEve"], ["MORNING", "summaryPremedAM"]] as const).flatMap(([phase, title]) => {
+    const entries = premedicationEntries(premedOrders[phase]).map(entry => displayOptionEntry("PREMED_DRUG", entry, language))
+    return entries.length > 0 ? [`${tc(title)}: ${entries.join("; ")}`] : []
+  })
+  // Whose sheet it is and for what, first, as on the printout.
+  const identity = [
+    data.caseCode,
+    recordAge(p, language),
+    num(p.weightKg) != null ? `${p.weightKg} kg` : null,
+    num(p.heightCm) != null ? `${p.heightCm} cm` : null,
+  ].filter(Boolean).join(" · ")
+  const diagnoses = recordDiagnoses(p)
+  const procedures = recordProcedures(p, language)
+  const urgency = p.emergencySurgery === true ? tc("emergencySurgery") : p.elective === true ? tc("electiveSurgery") : null
   const consultant = person(data.createdBy)
   const holder = person(data.user)
 
   return (
     <View style={{ gap: 12 }} testID="preop-summary-card">
+      {identity || diagnoses || procedures ? (
+        <Block title={tc("sectionPatient")} testID="preop-summary-patient">
+          {identity ? <Row>{identity}</Row> : null}
+          {diagnoses ? <Row>{tc("summaryDiagnosis")}: {diagnoses}</Row> : null}
+          {procedures ? <Row>{tc("summaryProcedure")}: {procedures}</Row> : null}
+          {urgency ? <Row muted>{urgency}</Row> : null}
+        </Block>
+      ) : null}
       {p.allergies === true || p.latexAllergy === true ? (
         <View testID="preop-summary-allergy" style={{ borderWidth: 2, borderColor: colors.danger, borderRadius: 14, padding: 12 }}>
           <Text style={{ color: colors.danger, fontSize: 15, fontWeight: "900" }}>
@@ -184,6 +209,17 @@ export function PreopSummaryCard({ data, language, tc }: {
         <Block title={tc("preopSummaryWardOrders")} testID="preop-summary-ward-orders">
           {fasting.orderText ? <Row><Text testID="preop-summary-fasting-order" style={{ fontWeight: "900" }}>{tc("preopSummaryNpo")}: {fasting.orderText}</Text></Row> : null}
           {wardOrders.map((line, index) => <Row key={index}>{line}</Row>)}
+        </Block>
+      ) : null}
+
+      {instructions.length > 0 ? (
+        <Block title={tc("sectionMedInstructions")} testID="preop-summary-medication-instructions">
+          {instructions.map((line, index) => <Row key={index}>{line}</Row>)}
+        </Block>
+      ) : null}
+      {premedication.length > 0 ? (
+        <Block title={tc("tabPremedication")} testID="preop-summary-premedication">
+          {premedication.map(line => <Row key={line}>{line}</Row>)}
         </Block>
       ) : null}
 

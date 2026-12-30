@@ -11,11 +11,12 @@ import {
   getDroppedIntraopEvents,
 } from "@/lib/pending-intraop-events"
 import type { DroppedEvent } from "@lospor/core/sync"
+import { intraopRefusedEntry } from "@lospor/core/intraop-attention"
+import { apiJson } from "@/lib/api"
 
-function eventLabel(ev: DroppedEvent["event"]): string {
-  const type = typeof ev.type === "string" ? ev.type : "event"
-  const name = typeof ev.name === "string" ? ev.name : typeof ev.label === "string" ? ev.label : ""
-  return name ? `${type} · ${name}` : type
+/** What it was and why it was refused, in the words the timetable uses for the same thing. */
+function entryText(item: DroppedEvent, language: "bg" | "en"): string {
+  return intraopRefusedEntry({ eventId: String(item.event.id ?? ""), status: item.status, at: item.droppedAt, event: item.event }, language).text
 }
 
 function eventTime(ev: DroppedEvent["event"], locale: string): string {
@@ -34,6 +35,18 @@ export default function DroppedEventsScreen() {
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  // Which case each belongs to: its number, when it can be read.
+  const [codes, setCodes] = useState<Record<string, string>>({})
+  useEffect(() => {
+    let active = true
+    for (const caseId of new Set((dropped ?? []).map(item => item.caseId))) {
+      apiJson<{ caseCode?: string | null }>(`/api/cases/${caseId}`)
+        .then(found => { if (active && found.caseCode) setCodes(now => ({ ...now, [caseId]: found.caseCode! })) })
+        .catch(() => {})
+    }
+    return () => { active = false }
+  }, [dropped])
 
   function clearList() {
     void confirmAction(
@@ -72,8 +85,8 @@ export default function DroppedEventsScreen() {
               {dropped.map((item, i) => (
                 <SettingsRow
                   key={`${item.caseId}-${String(item.event.id ?? i)}-${item.droppedAt}`}
-                  label={eventLabel(item.event)}
-                  subtitle={`${eventTime(item.event, locale)}  ·  ${t("droppedEventsRejected")} HTTP ${item.status}  ·  ${new Date(item.droppedAt).toLocaleString(locale)}`}
+                  label={entryText(item, language === "bg" ? "bg" : "en")}
+                  subtitle={[codes[item.caseId], eventTime(item.event, locale)].filter(Boolean).join("  ·  ")}
                   last={i === dropped.length - 1}
                 />
               ))}

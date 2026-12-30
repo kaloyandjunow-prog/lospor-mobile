@@ -40,7 +40,7 @@ export const VitalsGrid = memo(function VitalsGrid({ signs, chartRows, vitalAt, 
         const isDue = due !== null && col >= due.from && col <= due.to
         if (!vital && !isDue) return null
         return (
-          <Pressable key={col} testID={`vitals-grid-col-${col}`} disabled={!onEdit} onPress={() => onEdit?.(col)}
+          <Pressable accessibilityRole="button" key={col} testID={`vitals-grid-col-${col}`} disabled={!onEdit} onPress={() => onEdit?.(col)}
             style={{ position: "absolute", left: x(col), top: 0, width: colW, height: signs.length * rowH }}>
             {signs.map((sign, row) => {
               const value = valueOf(sign, vital)

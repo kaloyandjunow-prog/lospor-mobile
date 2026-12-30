@@ -298,7 +298,7 @@ export function InfusionSheet({
     <Sheet visible={visible} onClose={onClose} title={infDrug ? infusionLabel(infDrug.name) : mode === "browse" ? tc("dsBrowseInfusions") : mode === "favourites" ? tc("dsFavouriteInfusions") : scenario ? scenarioLabel(scenario) : tc("dsStartInfusion")} full>
       {infDrug ? (
         <OverflowCueScrollView>
-          <TouchableOpacity onPress={() => {
+          <TouchableOpacity accessibilityRole="button" onPress={() => {
             setInfDrug(null)
             setInfRate("")
             setInfRoute?.(undefined)

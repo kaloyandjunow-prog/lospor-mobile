@@ -56,8 +56,9 @@ export default function IndicatorsScreen() {
 
   const fewer = t("indFewer")
   const pct = (value: number) => `${Math.round(value * 100)} %`
-  const share = (value: Share) => value.share == null ? fewer : `${pct(value.share)} (${value.count}/${value.of})`
-  const median = (value: Spread, unit = "") => value.median == null ? fewer : `${value.median}${unit ? ` ${unit}` : ""}`
+  // Withheld: says why. No cases at all: a dash.
+  const share = (value: Share) => value.of === 0 ? "—" : value.share == null ? t("indTooFew") : `${pct(value.share)} (${value.count}/${value.of})`
+  const median = (value: Spread, unit = "") => value.n === 0 ? "—" : value.median == null ? t("indTooFew") : `${value.median}${unit ? ` ${unit}` : ""}`
   const report = data?.report
   const bandLabel = (key: string) => {
     const band = data?.config.hypotensionBands.find(item => item.key === key)
@@ -129,7 +130,7 @@ export default function IndicatorsScreen() {
             </Section>
 
             <Section title={t("indEnvironment")}>
-              <Row label={t("indCo2eTotal")} value={report.environment.totalKgCo2e == null ? fewer : `${report.environment.totalKgCo2e} kg CO₂e`} />
+              <Row label={t("indCo2eTotal")} value={report.environment.casesWithEstimate === 0 ? "—" : report.environment.totalKgCo2e == null ? fewer : `${report.environment.totalKgCo2e} kg CO₂e`} />
               <Row label={t("indCo2ePerCase")} value={median(report.environment.kgCo2ePerCase, "kg CO₂e")} />
               <Row label={t("indDesflurane")} value={share(report.environment.desflurane)} />
             </Section>

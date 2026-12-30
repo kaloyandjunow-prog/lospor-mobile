@@ -54,7 +54,7 @@ export function AirwayExchangeSheet({ entries, devices, reason: fixedReason, at,
   return (
     <Sheet visible onClose={onClose} title={tc("awxTitle")} full footer={<>
       {!device || !reason ? <Text testID="airway-exchange-needs" style={{ color: shade("#fbbf24"), fontSize: 12, textAlign: "center", marginBottom: 8 }}>{tc("awxNeeds")}</Text> : null}
-      <TouchableOpacity testID="airway-exchange-save" disabled={!device || !reason} onPress={save}
+      <TouchableOpacity accessibilityRole="button" testID="airway-exchange-save" disabled={!device || !reason} onPress={save}
         style={{ minHeight: 52, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: device && reason ? shade("#22c55e") : shade("#262626") }}>
         <Text style={{ color: device && reason ? shade("#04210f") : shade("#64748b"), fontWeight: "800" }}>{tc("awxSave")}</Text>
       </TouchableOpacity>
@@ -63,7 +63,7 @@ export function AirwayExchangeSheet({ entries, devices, reason: fixedReason, at,
         <View style={{ marginBottom: 12 }}>
           <Text style={{ color: shade("#94a3b8"), marginBottom: 6 }}>{tc("awxWhy")}</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{REASONS.map(([value, key]) => (
-            <TouchableOpacity key={value} testID={`airway-reason-${value}`} style={pill(reason === value)} onPress={() => setReason(value)}><Text style={pillText(reason === value)}>{tc(key)}</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" key={value} testID={`airway-reason-${value}`} style={pill(reason === value)} onPress={() => setReason(value)}><Text style={pillText(reason === value)}>{tc(key)}</Text></TouchableOpacity>
           ))}</View>
         </View>
       )}
@@ -71,13 +71,13 @@ export function AirwayExchangeSheet({ entries, devices, reason: fixedReason, at,
         <View style={{ marginBottom: 12 }}>
           <Text style={{ color: shade("#94a3b8"), marginBottom: 6 }}>{tc("awxWhich")}</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{inUse.map(entry => (
-            <TouchableOpacity key={entry.id} style={pill(outId === entry.id)} onPress={() => setOutId(entry.id)}><Text style={pillText(outId === entry.id)}>{label(entry.device)}</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" key={entry.id} style={pill(outId === entry.id)} onPress={() => setOutId(entry.id)}><Text style={pillText(outId === entry.id)}>{label(entry.device)}</Text></TouchableOpacity>
           ))}</View>
         </View>
       )}
       <Text style={{ color: shade("#94a3b8"), marginBottom: 6 }}>{tc("awxNewDevice")}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>{devices.map(option => (
-        <TouchableOpacity key={option.code} testID={`airway-device-${option.code}`} style={pill(device === option.code)}
+        <TouchableOpacity accessibilityRole="button" key={option.code} testID={`airway-device-${option.code}`} style={pill(device === option.code)}
           onPress={() => { if (option.code !== device) setDetails({}); setDevice(option.code) }}><Text style={pillText(device === option.code)}>{option.label}</Text></TouchableOpacity>
       ))}</View>
       {asks.map(ask => (
@@ -86,11 +86,11 @@ export function AirwayExchangeSheet({ entries, devices, reason: fixedReason, at,
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {ask.kind === "cuff" ? (
               <>
-                <TouchableOpacity testID="airway-exchange-cuffed" style={pill(details[ask.field] === true)} onPress={() => setDetails(prev => ({ ...prev, [ask.field]: true }))}><Text style={pillText(details[ask.field] === true)}>{tc("asmCuffed")}</Text></TouchableOpacity>
-                <TouchableOpacity testID="airway-exchange-uncuffed" style={pill(details[ask.field] === false)} onPress={() => setDetails(prev => ({ ...prev, [ask.field]: false }))}><Text style={pillText(details[ask.field] === false)}>{tc("asmUncuffed")}</Text></TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" testID="airway-exchange-cuffed" style={pill(details[ask.field] === true)} onPress={() => setDetails(prev => ({ ...prev, [ask.field]: true }))}><Text style={pillText(details[ask.field] === true)}>{tc("asmCuffed")}</Text></TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" testID="airway-exchange-uncuffed" style={pill(details[ask.field] === false)} onPress={() => setDetails(prev => ({ ...prev, [ask.field]: false }))}><Text style={pillText(details[ask.field] === false)}>{tc("asmUncuffed")}</Text></TouchableOpacity>
               </>
             ) : ask.values.map(value => (
-              <TouchableOpacity key={String(value)} testID={`airway-exchange-${ask.field}-${value}`} style={pill(details[ask.field] === value)} onPress={() => setDetails(prev => ({ ...prev, [ask.field]: value }))}>
+              <TouchableOpacity accessibilityRole="button" key={String(value)} testID={`airway-exchange-${ask.field}-${value}`} style={pill(details[ask.field] === value)} onPress={() => setDetails(prev => ({ ...prev, [ask.field]: value }))}>
                 <Text style={pillText(details[ask.field] === value)}>{String(value)}</Text>
               </TouchableOpacity>
             ))}

@@ -14,7 +14,7 @@ type Props = {
   dose: string
   time: string
   /** This patient's range for the drug and route, to warn beside a dose outside it; saving stays possible. */
-  doseRange?: { min: number; max: number; unit: string } | null
+  doseRange?: { min: number; max: number; unit: string; cautionAbove?: number } | null
   onClose: () => void
   onDoseChange: (value: string) => void
   onTimeChange: (value: string) => void
@@ -35,7 +35,7 @@ export function EditEventSheet({
   const shade = useShade()
   const { tc, language } = usePreferences()
   const doseNotice = doseRange && event?.unit
-    ? doseEntryNotice({ dose, unit: event.unit, min: doseRange.min, max: doseRange.max, rangeUnit: doseRange.unit, locale: language })?.text
+    ? doseEntryNotice({ dose, unit: event.unit, min: doseRange.min, max: doseRange.max, cautionAbove: doseRange.cautionAbove, rangeUnit: doseRange.unit, locale: language })?.text
     : undefined
   // Said for as long as the box holds what it held when the text was refused.
   const [refused, setRefused] = useState<{ eventId?: string; dose: string; text: string } | null>(null)
@@ -87,7 +87,7 @@ export function EditEventSheet({
               onChangeText={onTimeChange}
             />
           </View>
-          <TouchableOpacity onPress={onConfirm}
+          <TouchableOpacity accessibilityRole="button" onPress={onConfirm}
             style={{ backgroundColor:shade("#2563eb"), borderRadius:12, padding:16, alignItems:"center" }}>
             <Text style={{ color:shade("#fff"), fontWeight:"700", fontSize:15 }}>{tc("saveChanges")}</Text>
           </TouchableOpacity>

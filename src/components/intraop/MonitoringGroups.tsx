@@ -29,7 +29,7 @@ export function MonitoringGroups({ monitoring, onToggle, monitoringOpts }: {
               const sel = monitoring.includes(field)
               const opt = monitoringOpts.find(item => item.field === field)
               return (
-                <TouchableOpacity key={field} testID={`monitoring-tile-${field}`} accessibilityState={{ selected: sel }} onPress={() => onToggle(field)}
+                <TouchableOpacity accessibilityRole="button" key={field} testID={`monitoring-tile-${field}`} accessibilityState={{ selected: sel }} onPress={() => onToggle(field)}
                   style={{ width: "48%", flexGrow: 1, minHeight: 58, padding: 10, borderRadius: 12, borderWidth: sel ? 2 : 1,
                     backgroundColor: sel ? shade("#0f2a1a") : shade("#111111"), borderColor: sel ? shade("#22c55e") : shade("#1e2d40") }}>
                   <Text style={{ color: sel ? shade("#86efac") : shade("#e2e8f0"), fontSize: 15, fontWeight: "800" }}>{short}</Text>

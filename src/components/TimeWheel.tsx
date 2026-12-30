@@ -86,7 +86,7 @@ export function WheelColumn({ values, value, onChange, format, label, testID }: 
         contentContainerStyle={{ paddingVertical: ITEM * 2 }}
       >
         {Array.from({ length: REPEATS * count }, (_, i) => values[i % count]).map((item, i) => (
-          <TouchableOpacity key={i} onPress={() => { hapticTick(); onChange(item) }} style={{ height: ITEM, alignItems: "center", justifyContent: "center" }}>
+          <TouchableOpacity accessibilityRole="button" key={i} onPress={() => { hapticTick(); onChange(item) }} style={{ height: ITEM, alignItems: "center", justifyContent: "center" }}>
             <Text style={{ fontSize: 20, fontVariant: ["tabular-nums"], fontWeight: item === value ? "800" : "500", color: item === value ? shade("#f8fafc") : shade("#64748b") }}>
               {format ? format(item) : item}
             </Text>
@@ -178,10 +178,10 @@ function WheelSheet({ labels, testID, onClose, onConfirm, children }: {
         <Pressable style={{ backgroundColor: shade("#0f172a"), borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32 }} onPress={() => {}}>
           {children}
           <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
-            <TouchableOpacity onPress={onClose} style={{ flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: shade("#334155"), alignItems: "center", justifyContent: "center" }}>
+            <TouchableOpacity accessibilityRole="button" onPress={onClose} style={{ flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: shade("#334155"), alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: shade("#cbd5e1"), fontWeight: "700", fontSize: 15 }}>{labels.cancel}</Text>
             </TouchableOpacity>
-            <TouchableOpacity testID={testID ? `${testID}-ok` : undefined} onPress={onConfirm}
+            <TouchableOpacity accessibilityRole="button" testID={testID ? `${testID}-ok` : undefined} onPress={onConfirm}
               style={{ flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: shade("#2563eb"), alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: shade("#ffffff"), fontWeight: "800", fontSize: 15 }}>{labels.confirm}</Text>
             </TouchableOpacity>

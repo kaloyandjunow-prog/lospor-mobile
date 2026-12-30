@@ -2,6 +2,7 @@
 import { View, Text } from "react-native"
 import { colors, useThemeRefresh } from "@/theme/colors"
 import { usePreferences, type ClinicalStringKey } from "@/lib/preferences-context"
+import { medicationInstructionText, type PreopMedicationInstruction } from "@lospor/core/preop-orders"
 import { rcriHistory } from "@lospor/core/risk"
 import { SummaryCard, Chip, ChipRow, Divider } from "./CaseDetailPrimitives"
 import {
@@ -36,6 +37,9 @@ export function MedicalHistoryCard({ preop, tc }: { preop: CaseData["preop"]; tc
     return raw
   })()
 
+  const instructions = Array.isArray(preop?.preopMedicationInstructions)
+    ? (preop.preopMedicationInstructions as PreopMedicationInstruction[]).map(row => medicationInstructionText(row, language)).filter(Boolean) : []
+
   const flags: { label: string; color: string }[] = []
   if (preop?.allergies) flags.push({ label: tc("summaryAllergy"), color: colors.danger })
   if (preop?.latexAllergy) flags.push({ label: tc("summaryLatex"), color: colors.danger })
@@ -51,7 +55,7 @@ export function MedicalHistoryCard({ preop, tc }: { preop: CaseData["preop"]; tc
   for (const label of rcriHistory(preop as unknown as Record<string, unknown> | null, comorbidities, language)) flags.push({ label, color: colors.warning })
 
   const hasContent = comorbidities.length > 0 || flags.length > 0
-    || !!currentMedicationsText || !!preop?.allergyDetails
+    || !!currentMedicationsText || instructions.length > 0 || !!preop?.allergyDetails
     || !!preop?.familyAnesthesiaDetails
 
   if (!hasContent) {
@@ -143,6 +147,13 @@ export function MedicalHistoryCard({ preop, tc }: { preop: CaseData["preop"]; tc
           <Text style={{ color: colors.textSecondary, fontSize: 12, lineHeight: 18 }}>
             {currentMedicationsText}
           </Text>
+        </View>
+      ) : null}
+
+      {instructions.length > 0 ? (
+        <View testID="history-medication-instructions" style={{ marginTop: 8 }}>
+          <Text style={{ color: colors.textMuted, fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 }}>{tc("sectionMedInstructions")}</Text>
+          {instructions.map((line, index) => <Text key={index} style={{ color: colors.textSecondary, fontSize: 12, lineHeight: 18 }}>{line}</Text>)}
         </View>
       ) : null}
     </SummaryCard>

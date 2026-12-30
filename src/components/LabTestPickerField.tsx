@@ -37,7 +37,7 @@ export function LabTestPickerField({ test, onChange, language, searchLabel, notI
           {results.length > 0 ? (
             <View style={{ backgroundColor: colors.surface, borderRadius: 10, borderWidth: 1, borderColor: colors.border, overflow: "hidden" }}>
               {results.map((result, idx) => (
-                <Pressable key={result.test.name} testID={`${testID}-test-option-${idx}`} onPress={() => { onChange(result.test.name); setOpen(false) }}
+                <Pressable accessibilityRole="button" key={result.test.name} testID={`${testID}-test-option-${idx}`} onPress={() => { onChange(result.test.name); setOpen(false) }}
                   style={{ padding: 10, borderBottomWidth: idx < results.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
                   <Text style={{ color: colors.textPrimary, fontWeight: "800" }}>{displayClinicalCode("labTest", result.test.name, language, { label: result.test.name })}</Text>
                   <Text style={{ color: colors.textMuted, fontSize: 12 }}>{result.test.unit || "-"}</Text>

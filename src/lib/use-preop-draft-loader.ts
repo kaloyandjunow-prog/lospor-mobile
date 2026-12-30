@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react"
 import { useReadinessFocus } from "@/lib/use-readiness-focus"
 import type { PreopSection } from "@/lib/preop-form-schema"
 import { useRouter } from "expo-router"
-import { ApiError, apiJson } from "@/lib/api"
+import { ApiError, apiJson, caseLoadErrorKey } from "@/lib/api"
 import { autosaveManager } from "@/lib/autosave-manager"
 import { notify } from "@/lib/notify"
 import { loadLocalCaseDraft } from "@/lib/local-case-store"
@@ -125,7 +125,7 @@ export function usePreopDraftLoader<TFormValues>(input: Input<TFormValues>) {
           router.replace("/(app)")
           return
         }
-        notify(tc("errorLabel"), tc("caseLoadFailed"))
+        notify(tc("errorLabel"), tc(caseLoadErrorKey(err)))
         latest.current.onCaseLoadFailed?.(continueId)
       })
   }, [continueId, input.reloadKey])

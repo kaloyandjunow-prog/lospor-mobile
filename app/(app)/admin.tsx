@@ -244,7 +244,7 @@ export default function AdminScreen() {
               <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 3 }}>{user.email}</Text>
               <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 3 }}>{instLabel(user.institution) || t("noInstitution")}</Text>
               {item.kind === "user" ? <Text style={{ color: colors.primary, fontSize: 12, fontWeight: "800", marginTop: 6 }}>{displayClinicalCode("userRole", user.role, language)}</Text> : null}
-              {item.kind === "request" ? <Text style={{ color: colors.warning, fontSize: 12, fontWeight: "800", marginTop: 6 }}>{t("requested")} {new Date(item.request.requestedAt).toLocaleDateString()}</Text> : null}
+              {item.kind === "request" ? <Text style={{ color: colors.warning, fontSize: 12, fontWeight: "800", marginTop: 6 }}>{t("requested")} {new Date(item.request.requestedAt).toLocaleDateString(language === "bg" ? "bg-BG" : "en-GB")}</Text> : null}
               {item.kind === "move" ? (
                 <Text style={{ color: colors.primary, fontSize: 12, fontWeight: "800", marginTop: 6 }}>
                   {t("wantsToJoin")} {[item.request.requestedInstitution.name, item.request.requestedInstitution.city].filter(Boolean).join(" - ")}
@@ -291,7 +291,7 @@ export default function AdminScreen() {
 function AdminButton({ label, color, onPress, disabled, loading, outline }: { label: string; color: string; onPress: () => void; disabled?: boolean; loading?: boolean; outline?: boolean }) {
   useThemeRefresh()
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
       style={{

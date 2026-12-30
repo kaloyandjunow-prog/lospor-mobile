@@ -58,7 +58,7 @@ export function AsaPicker({
           const selected = value === v
           const displayLabel = emergencySurgery && v !== "VI" ? `${v}E` : v
           return (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={v}
               onPress={() => { hapticTick(); onChange(value === v ? "" : v) }}
               style={{

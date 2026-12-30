@@ -2,7 +2,7 @@ import { createContext, useContext, useMemo, type ReactNode } from "react"
 import { Text, View } from "react-native"
 import { useWatch, type Control, type FieldValues, type Path } from "react-hook-form"
 import type { AirwayPatient } from "@lospor/core/airway-smart"
-import { labCheck, pressureOrderCheck, tubeSizeCheck, valueCheck, valueCheckPatient, type CheckedField, type ValueCheckPatient } from "@lospor/core/value-checks"
+import { labCheck, pressureOrderCheck, tubeSizeCheck, usualVital, valueCheck, valueCheckPatient, type CheckedField, type UsualVital, type ValueCheckPatient } from "@lospor/core/value-checks"
 import type { IntraopPreopSummary } from "@/lib/intraop-preop-summary"
 import { usePreferences } from "@/lib/preferences-context"
 import { colors } from "@/theme/colors"
@@ -53,6 +53,14 @@ export function IntraopValueChecks({ preop, children }: { preop: IntraopPreopSum
 }
 
 export const useValueCheckPatient = () => useContext(PatientContext)
+
+/** Where + and − begin in an empty vital sign, in the unit on the screen. */
+export function useUsualVital(field: UsualVital | undefined, unit: string): number | undefined {
+  const { ageDays } = useValueCheckPatient()
+  if (!field) return undefined
+  const usual = usualVital(field, ageDays)
+  return field === "temperature" && unit.includes("F") ? Math.round((usual * 1.8 + 32) * 10) / 10 : usual
+}
 
 export function useValueCheck(field: CheckedField, value: unknown): string | null {
   return valueCheck(field, value, useValueCheckPatient(), usePreferences().language)

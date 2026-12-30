@@ -7,7 +7,7 @@ import {
 } from "@/lib/api"
 import { confirmAction } from "@/lib/notify"
 import { getQueuedCasePatchSummary, flushAllQueuedCasePatches } from "@/lib/offline-case-patches"
-import { getDroppedIntraopEvents } from "@/lib/pending-intraop-events"
+import { getLostIntraopEvents } from "@/lib/pending-intraop-events"
 import { autosaveManager } from "@/lib/autosave-manager"
 import { usePreferences } from "@/lib/preferences-context"
 import { authorityNavigationForRole } from "@/lib/authority-navigation"
@@ -17,7 +17,7 @@ import { notify } from "@/lib/notify"
 import type { Institution } from "@/components/SettingsPickers"
 import { SettingsMainView } from "@/components/settings/SettingsMainView"
 import { SettingsCategoryView, type SettingsCategory } from "@/components/settings/SettingsCategoryView"
-import type { DiagState } from "@/components/settings/DiagnosticsCard"
+import { withProfile, type DiagState } from "@/components/settings/DiagnosticsCard"
 import type { ProfileData } from "@/components/settings/types"
 
 export default function SettingsScreen() {
@@ -67,7 +67,7 @@ export default function SettingsScreen() {
   const refreshDiagnostics = useCallback(async () => {
     const token = await getToken()
     const payload = decodeTokenPayload(token)
-    setDroppedCount((await getDroppedIntraopEvents().catch(() => [])).length)
+    setDroppedCount((await getLostIntraopEvents().catch(() => [])).length)
     setDiag({
       hasToken: !!token,
       expired: isTokenExpired(token),
@@ -208,7 +208,7 @@ export default function SettingsScreen() {
   return (
     <SettingsCategoryView
       category={view}
-      diag={diag}
+      diag={withProfile(diag, profile)}
       droppedCount={droppedCount}
       refreshDiagnostics={refreshDiagnostics}
       retryQueuedSaves={retryQueuedSaves}

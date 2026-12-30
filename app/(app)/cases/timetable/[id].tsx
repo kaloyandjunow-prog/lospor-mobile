@@ -6,7 +6,7 @@ import { layoutRecordChart } from "@lospor/core/record-chart-layout"
 import { recordLabels } from "@lospor/core/record-labels"
 import { buildRecordTimetable } from "@lospor/core/record-timetable"
 import { plannedProcedureLabel } from "@lospor/core/procedure-codes"
-import { apiJson } from "@/lib/api"
+import { apiJson, caseLoadErrorKey } from "@/lib/api"
 import { useReloadWhenCaseChanges } from "@/lib/use-case-version"
 import { usePreferences } from "@/lib/preferences-context"
 import { AppHeader } from "@/components/AppHeader"
@@ -51,8 +51,8 @@ export default function TimetableViewerScreen() {
   const load = useCallback(async () => {
     try {
       setCaseData(await apiJson<CaseData>(`/api/cases/${id}?view=timetable&deleted=1`))
-    } catch {
-      setError(tc("caseLoadFailed"))
+    } catch (err) {
+      setError(tc(caseLoadErrorKey(err)))
     }
   }, [id, tc])
   // Re-read whenever the screen is focused, not only on mount: reachable from the live cockpit, so a case can
@@ -100,7 +100,7 @@ export default function TimetableViewerScreen() {
   )
 
   const zoomBtn = (label: string, onPress: () => void, disabled: boolean) => (
-    <TouchableOpacity onPress={onPress} disabled={disabled} style={{
+    <TouchableOpacity accessibilityRole="button" onPress={onPress} disabled={disabled} style={{
       width: 34, height: 30, borderRadius: 8, alignItems: "center", justifyContent: "center",
       borderWidth: 1, borderColor: withAlpha(colors.primary, "55"),
       backgroundColor: withAlpha(colors.primary, disabled ? "08" : "16"),

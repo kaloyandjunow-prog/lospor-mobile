@@ -24,7 +24,7 @@ export function RowStopped({ stopped, col, label, onOpen }: {
     <View testID="timetable-row-stopped" style={{ paddingHorizontal: 14, paddingTop: 10, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
       <Text style={{ color: shade("#64748b"), fontSize: 12, fontWeight: "700" }}>{label}</Text>
       {stopped.map(item => (
-        <TouchableOpacity key={item.id} testID={`timetable-row-stopped-${item.id}`} onPress={() => onOpen?.(item.id, col, item.label)}
+        <TouchableOpacity accessibilityRole="button" key={item.id} testID={`timetable-row-stopped-${item.id}`} onPress={() => onOpen?.(item.id, col, item.label)}
           style={{ minHeight: 44, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: item.color + "55", justifyContent: "center" }}>
           <Text style={{ color: item.color, fontSize: 13, fontWeight: "700" }}>{item.label} {item.at}</Text>
         </TouchableOpacity>

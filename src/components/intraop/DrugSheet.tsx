@@ -274,7 +274,7 @@ export function DrugSheet({
         : drugPick ? (ranges[drugPick.name] ?? fallbackRange(activeUnit)) : fallbackRange("mg")
   // The unit's general range is not this drug's: no warning is made from it.
   const rangeKnown = pediatricMode || !!activeProfile || !!(drugPick && ranges[drugPick.name])
-  const doseNotice = doseEntryNotice({ dose: drugDose, unit: activeUnit, min: activeRange.min, max: rangeKnown ? activeRange.max : UNRANGED_DOSE_MAX, locale: language })?.text
+  const doseNotice = doseEntryNotice({ dose: drugDose, unit: activeUnit, min: activeRange.min, max: rangeKnown ? activeRange.max : UNRANGED_DOSE_MAX, cautionAbove: activeProfile?.cautionAbove, locale: language })?.text
   function selectDrug(drug: DrugOption) {
     setSearchOnlySelection(null)
     const firstRoute = openingRoute(canonicalRoutes(drug.name))
@@ -396,7 +396,7 @@ export function DrugSheet({
       title={drugPick ? drugLabel(drugPick.name) : drugCat ? groupLabel(drugCat.cat) : mode === "browse" ? tc("dsBrowseDrugs") : mode === "favourites" ? tc("dsFavouriteDrugs") : scenario ? scenarioLabel(scenario) : tc("dsAddDrug")} footer={footer} full>
       {drugPick ? (
         <View>
-          <TouchableOpacity onPress={() => {
+          <TouchableOpacity accessibilityRole="button" onPress={() => {
             if (searchOnlySelection) {
               replaceSelection({ pick: null, dose: "" })
               setSearchOnlySelection(null)
@@ -438,7 +438,7 @@ export function DrugSheet({
                 || (!structuredPediatricSurface && !selectedPediatricProfile)
               ))}
               value={drugDose} onValueChange={setDrugDose}
-              freeTyping
+              freeTyping showMass
               units={unitChoice ? [...DOSE_UNITS] : undefined} unit={activeUnit}
               onUnitChange={unit => setDrugPick({ ...drugPick, unit })}
               {...activeRange}
@@ -480,7 +480,7 @@ export function DrugSheet({
             />
           </View>
           {canStartAsInfusion && !searchOnlySelection && (
-            <TouchableOpacity onPress={onStartAsInfusion}
+            <TouchableOpacity accessibilityRole="button" onPress={onStartAsInfusion}
               style={{ backgroundColor:shade("#111820"), borderRadius:14, padding:16, alignItems:"center",
                 borderWidth:1, borderColor: (drugCat?.color ?? shade("#3b82f6")) + "66" }}>
               <Text style={{ color: drugCat?.color ?? shade("#93c5fd"), fontSize:14, fontWeight:"700" }}>

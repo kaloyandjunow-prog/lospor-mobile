@@ -55,7 +55,7 @@ export function PendingHandovers({ transfers, actioning, onAction, t }: Props) {
             {t("from")} {transfer.fromUser?.name ?? t("unknownUser")}
           </Text>
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={{ flex: 1, backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 10, alignItems: "center" }}
               onPress={() => onAction(transfer, "accept")}
               disabled={actioning === transfer.id}
@@ -64,7 +64,7 @@ export function PendingHandovers({ transfers, actioning, onAction, t }: Props) {
                 ? <ActivityIndicator size="small" color={shade("#fff")} />
                 : <Text style={{ color: shade("#fff"), fontSize: 12, fontWeight: "800" }}>{t("accept")}</Text>}
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={{ flex: 1, backgroundColor: colors.surfacePressed, borderRadius: 10, paddingVertical: 10, alignItems: "center" }}
               onPress={() => onAction(transfer, "decline")}
               disabled={actioning === transfer.id}

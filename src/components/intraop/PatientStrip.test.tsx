@@ -21,3 +21,10 @@ describe("the patient strip over the timeline (10.18.0)", () => {
     expect(text({ clinicalMode: "ADULT" })).toBe("")
   })
 })
+
+describe("whose record this is", () => {
+  it("names the case and the operation where the header does not", () => {
+    const tree = render(<PatientStrip preop={{ clinicalMode: "ADULT" } as unknown as Preop} caseCode="12/2026" procedure="Appendicectomy" />)
+    expect(JSON.stringify(tree.toJSON())).toContain("12/2026 · Appendicectomy")
+  })
+})

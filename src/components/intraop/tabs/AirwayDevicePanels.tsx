@@ -126,7 +126,7 @@ export function AirwayDevicePanels({
           if (!hasSub) {
             const sel = awDevices.includes(dev.code)
             return (
-              <TouchableOpacity key={dev.code} onPress={() => {
+              <TouchableOpacity accessibilityRole="button" key={dev.code} onPress={() => {
                 if (!sel) onAirwayInterventionSelected()
                 setAwDevices(prev => sel ? prev.filter(x => x !== dev.code) : [...prev, dev.code])
               }} style={{ paddingHorizontal:14, paddingVertical:10, minHeight:44, justifyContent:"center", borderRadius:12,
@@ -143,7 +143,7 @@ export function AirwayDevicePanels({
           const btnLabel = summary && !isExpanded ? summary : (inProgress ? `${dev.label}…` : dev.label)
           return (
             <View key={dev.code} style={{ flexDirection:"row", alignItems:"stretch" }}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => isExpanded ? setAwExpandedDevice(null) : expandDevice(dev.code)}
               style={{ paddingHorizontal:14, paddingVertical:10, minHeight:44, justifyContent:"center", borderRadius:12,
                 ...(confirmed ? { borderTopRightRadius:0, borderBottomRightRadius:0 } : {}),
@@ -175,7 +175,7 @@ export function AirwayDevicePanels({
           <OverflowCueScrollView horizontal edgeColor={shade("#0d1a2d")} cueColor={shade("#93c5fd")}>
             <View style={{ flexDirection:"row", gap:6 }}>
               {LMA_SIZES.map(s => (
-                <TouchableOpacity key={s} onPress={() => setAwLmaSize(awLmaSize === s ? null : s)}
+                <TouchableOpacity accessibilityRole="button" key={s} onPress={() => setAwLmaSize(awLmaSize === s ? null : s)}
                   style={{ paddingHorizontal:14, paddingVertical:8, borderRadius:8,
                     backgroundColor: awLmaSize === s ? shade("#3b82f6") : shade("#1e2d40"),
                     borderWidth:1, borderColor:shade("#3b82f644") }}>
@@ -197,7 +197,7 @@ export function AirwayDevicePanels({
           <OverflowCueScrollView horizontal edgeColor={shade("#0d1a2d")} cueColor={shade("#93c5fd")} style={{ marginBottom:10 }}>
             <View style={{ flexDirection:"row", gap:6 }}>
               {TUBE_SIZES.map(s => (
-                <TouchableOpacity key={s} onPress={() => setAwOralTubeSize(awOralTubeSize === s ? null : s)}
+                <TouchableOpacity accessibilityRole="button" key={s} onPress={() => setAwOralTubeSize(awOralTubeSize === s ? null : s)}
                   style={{ paddingHorizontal:14, paddingVertical:8, borderRadius:8,
                     backgroundColor: awOralTubeSize === s ? shade("#3b82f6") : shade("#1e2d40"),
                     borderWidth:1, borderColor:shade("#3b82f644") }}>
@@ -211,7 +211,7 @@ export function AirwayDevicePanels({
             letterSpacing:1, marginBottom:6 }}>{tc("awCuff")}</Text>
           <View style={{ flexDirection:"row", gap:8 }}>
             {[{ v:true, label:tc("awCuffed") },{ v:false, label:tc("awUncuffed") }].map(opt => (
-              <TouchableOpacity key={String(opt.v)} onPress={() => setAwOralCuffed(awOralCuffed === opt.v ? null : opt.v)}
+              <TouchableOpacity accessibilityRole="button" key={String(opt.v)} onPress={() => setAwOralCuffed(awOralCuffed === opt.v ? null : opt.v)}
                 style={{ flex:1, paddingVertical:9, borderRadius:8, alignItems:"center",
                   backgroundColor: awOralCuffed === opt.v ? shade("#1e3a5f") : shade("#0a0f1a"),
                   borderWidth:1, borderColor:shade("#2a3a4a") }}>
@@ -233,7 +233,7 @@ export function AirwayDevicePanels({
           <OverflowCueScrollView horizontal edgeColor={shade("#0d1a2d")} cueColor={shade("#93c5fd")} style={{ marginBottom:10 }}>
             <View style={{ flexDirection:"row", gap:6 }}>
               {TUBE_SIZES.map(s => (
-                <TouchableOpacity key={s} onPress={() => setAwNasalTubeSize(awNasalTubeSize === s ? null : s)}
+                <TouchableOpacity accessibilityRole="button" key={s} onPress={() => setAwNasalTubeSize(awNasalTubeSize === s ? null : s)}
                   style={{ paddingHorizontal:14, paddingVertical:8, borderRadius:8,
                     backgroundColor: awNasalTubeSize === s ? shade("#3b82f6") : shade("#1e2d40"),
                     borderWidth:1, borderColor:shade("#3b82f644") }}>
@@ -247,7 +247,7 @@ export function AirwayDevicePanels({
             letterSpacing:1, marginBottom:6 }}>{tc("awCuff")}</Text>
           <View style={{ flexDirection:"row", gap:8 }}>
             {[{ v:true, label:tc("awCuffed") },{ v:false, label:tc("awUncuffed") }].map(opt => (
-              <TouchableOpacity key={String(opt.v)} onPress={() => setAwNasalCuffed(awNasalCuffed === opt.v ? null : opt.v)}
+              <TouchableOpacity accessibilityRole="button" key={String(opt.v)} onPress={() => setAwNasalCuffed(awNasalCuffed === opt.v ? null : opt.v)}
                 style={{ flex:1, paddingVertical:9, borderRadius:8, alignItems:"center",
                   backgroundColor: awNasalCuffed === opt.v ? shade("#1e3a5f") : shade("#0a0f1a"),
                   borderWidth:1, borderColor:shade("#2a3a4a") }}>
@@ -267,7 +267,7 @@ export function AirwayDevicePanels({
           <Text style={{ color:shade("#64748b"), fontSize:12, fontWeight:"700", textTransform:"uppercase", letterSpacing:1, marginBottom:6 }}>{tc("awDltType")}</Text>
           <View style={{ flexDirection:"row", gap:8, marginBottom:10 }}>
             {DLT_TYPES.map(t => (
-              <TouchableOpacity key={t} onPress={() => setAwDltType(awDltType === t ? null : t)}
+              <TouchableOpacity accessibilityRole="button" key={t} onPress={() => setAwDltType(awDltType === t ? null : t)}
                 style={{ flex:1, paddingVertical:9, borderRadius:8, alignItems:"center",
                   backgroundColor: awDltType === t ? shade("#1e3a5f") : shade("#0a0f1a"),
                   borderWidth:1, borderColor:shade("#2a3a4a") }}>
@@ -278,7 +278,7 @@ export function AirwayDevicePanels({
           <Text style={{ color:shade("#64748b"), fontSize:12, fontWeight:"700", textTransform:"uppercase", letterSpacing:1, marginBottom:6 }}>{tc("awDltSide")}</Text>
           <View style={{ flexDirection:"row", gap:8, marginBottom:10 }}>
             {DLT_SIDES.map(s => (
-              <TouchableOpacity key={s} onPress={() => setAwDltSide(awDltSide === s ? null : s)}
+              <TouchableOpacity accessibilityRole="button" key={s} onPress={() => setAwDltSide(awDltSide === s ? null : s)}
                 style={{ flex:1, paddingVertical:9, borderRadius:8, alignItems:"center",
                   backgroundColor: awDltSide === s ? shade("#1e3a5f") : shade("#0a0f1a"),
                   borderWidth:1, borderColor:shade("#2a3a4a") }}>
@@ -290,7 +290,7 @@ export function AirwayDevicePanels({
           <OverflowCueScrollView horizontal edgeColor={shade("#0d1a2d")} cueColor={shade("#93c5fd")}>
             <View style={{ flexDirection:"row", gap:6 }}>
               {DLT_SIZES.map(sz => (
-                <TouchableOpacity key={sz} onPress={() => setAwDltSize(awDltSize === sz ? null : sz)}
+                <TouchableOpacity accessibilityRole="button" key={sz} onPress={() => setAwDltSize(awDltSize === sz ? null : sz)}
                   style={{ paddingHorizontal:14, paddingVertical:8, borderRadius:8,
                     backgroundColor: awDltSize === sz ? shade("#3b82f6") : shade("#1e2d40"),
                     borderWidth:1, borderColor:shade("#3b82f644") }}>
@@ -311,7 +311,7 @@ export function AirwayDevicePanels({
           <OverflowCueScrollView horizontal edgeColor={shade("#0d1a2d")} cueColor={shade("#93c5fd")}>
             <View style={{ flexDirection:"row", gap:6 }}>
               {ENDOBRONCHIAL_SIZES.map(sz => (
-                <TouchableOpacity key={sz} onPress={() => setAwEbSize(awEbSize === sz ? null : sz)}
+                <TouchableOpacity accessibilityRole="button" key={sz} onPress={() => setAwEbSize(awEbSize === sz ? null : sz)}
                   style={{ paddingHorizontal:14, paddingVertical:8, borderRadius:8,
                     backgroundColor: awEbSize === sz ? shade("#3b82f6") : shade("#1e2d40"),
                     borderWidth:1, borderColor:shade("#3b82f644") }}>

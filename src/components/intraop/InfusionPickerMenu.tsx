@@ -69,7 +69,7 @@ export function InfusionPickerMenu({
   if (mode === "scenario" && scenario) {
     return (
       <OverflowCueScrollView>
-        <TouchableOpacity onPress={onBackHome} style={{ marginBottom:14 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={onBackHome} style={{ marginBottom:14 }}>
           <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{tc("back")}</Text>
         </TouchableOpacity>
         <View style={{ flexDirection:"row", flexWrap:"wrap", gap:10 }}>
@@ -90,7 +90,7 @@ export function InfusionPickerMenu({
   if (mode === "favourites") {
     return (
       <OverflowCueScrollView>
-        <TouchableOpacity onPress={onBackHome} style={{ marginBottom:14 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={onBackHome} style={{ marginBottom:14 }}>
           <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{tc("back")}</Text>
         </TouchableOpacity>
         {favouriteItems.length === 0 ? (
@@ -115,7 +115,7 @@ export function InfusionPickerMenu({
   if (mode === "browse") {
     return (
       <OverflowCueScrollView>
-        <TouchableOpacity onPress={() => openGroup && !query.trim() ? setOpenGroup(null) : (setOpenGroup(null), onBackHome())} style={{ marginBottom:14 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => openGroup && !query.trim() ? setOpenGroup(null) : (setOpenGroup(null), onBackHome())} style={{ marginBottom:14 }}>
           <Text style={{ color:shade("#94a3b8"), fontSize:13 }}>{tc("back")}</Text>
         </TouchableOpacity>
         {/* The field and its results: the PWA places the whole box above the keyboard (centre-field.ts). */}

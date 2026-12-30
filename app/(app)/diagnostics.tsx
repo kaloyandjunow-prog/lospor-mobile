@@ -145,7 +145,7 @@ export default function DiagnosticsScreen() {
           )}
         </Card>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={() => { clearTimings(); refresh() }}
           style={{
             borderWidth: 1, borderColor: colors.border, borderRadius: 12,

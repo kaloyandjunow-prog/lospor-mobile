@@ -16,7 +16,7 @@ export function PostopContinueFooter({
   const { tc } = usePreferences()
   return (
     <View style={{ padding:16, backgroundColor:shade("#0a0f1a"), borderTopWidth:1, borderTopColor:shade("#1e2d40") }}>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         onPress={onContinue}
         style={{ backgroundColor:shade("#0f2a1a"), borderRadius:14, padding:18, alignItems:"center",
           borderWidth:1, borderColor:shade("#22c55e") }}>

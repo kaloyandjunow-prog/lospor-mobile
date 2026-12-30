@@ -73,14 +73,20 @@ function instructions(value: Array<Record<string, unknown>>, medications = [{ la
 describe("medication instructions on the phone", () => {
   const stop = { id: "row-1", optionKey: "STOP_BEFORE_SURGERY", medicationLabel: "", medicationInn: null, medicationAtc: null, hoursBefore: 24 }
 
-  it("adds a stop row with a day's hold and no drug yet", () => {
+  it("adds a stop row with no drug and no hours chosen yet", () => {
     const { tree, onChange } = instructions([])
     press(tree, "preop-instruction-add-STOP_BEFORE_SURGERY")
     const [row] = onChange.mock.lastCall![0]
-    expect(row).toMatchObject({ optionKey: "STOP_BEFORE_SURGERY", medicationLabel: "", hoursBefore: 24 })
+    expect(row).toMatchObject({ optionKey: "STOP_BEFORE_SURGERY", medicationLabel: "", hoursBefore: 0 })
     expect(row.id).toMatch(/^[0-9a-f]{32}$/)
     press(tree, "preop-instruction-add-DO_NOT_STOP")
     expect(onChange.mock.lastCall![0][0]).toMatchObject({ optionKey: "DO_NOT_STOP", hoursBefore: null })
+  })
+
+  it("asks for the hours until they are chosen", () => {
+    const shown = (hoursBefore: number) => instructions([{ ...stop, hoursBefore }]).tree.root.findAll(node => node.props.testID === "instruction-hours-missing").length > 0
+    expect(shown(0)).toBe(true)
+    expect(shown(24)).toBe(false)
   })
 
   it("picks the drug from the current medications and the hours from the list", () => {

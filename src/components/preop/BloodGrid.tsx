@@ -33,7 +33,7 @@ export function BloodGrid({ bloodType, rhFactor, onChange }: {
           bloodType === optionBloodType
           && rhFactor === optionRhFactor
         return (
-          <Pressable
+          <Pressable accessibilityRole="button"
             key={opt.value}
             onPress={() => {
               hapticTick()

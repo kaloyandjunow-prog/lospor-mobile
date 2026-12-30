@@ -532,9 +532,9 @@ export default function DashboardScreen() {
                 const diag = firstLabel(diagnoses) ?? firstLabel(procedures)
                   ?? t("unsyncedDraftTitle")
                 const subtitle = ageSexLabel(draft.formValues as Parameters<typeof ageSexLabel>[0], language === "bg" ? "bg" : "en")
-                const date = new Date(draft.createdAt).toLocaleDateString()
+                const date = new Date(draft.createdAt).toLocaleDateString(language === "bg" ? "bg-BG" : "en-GB")
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={draft.localId}
                     onPress={() => router.push({ pathname: "/(app)/cases/new", params: { localId: draft.localId } } as Href)}
                     style={{ backgroundColor: withAlpha(colors.warning, "12"), borderColor: withAlpha(colors.warning, "55"), borderWidth: 1, borderRadius: 14, borderCurve: "continuous", padding: 12, marginBottom: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
@@ -555,7 +555,7 @@ export default function DashboardScreen() {
               })}
 
               {queuedSaveCount > 0 ? (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={loadQueuedSaves}
                   style={{ backgroundColor: withAlpha(colors.warning, "18"), borderColor: withAlpha(colors.warning, "66"), borderWidth: 1, borderRadius: 14, borderCurve: "continuous", padding: 12, marginBottom: 14 }}
                 >
@@ -582,7 +582,7 @@ export default function DashboardScreen() {
                   <Text style={{ color: colors.primary, fontSize: 13, fontWeight: "700", flex: 1 }} numberOfLines={1}>
                     {t("searchPrefix")} {query}
                   </Text>
-                  <TouchableOpacity onPress={() => setQuery("")} hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}>
+                  <TouchableOpacity accessibilityRole="button" onPress={() => setQuery("")} hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}>
                     <Text style={{ color: colors.textMuted, fontSize: 16, fontWeight: "700" }}>×</Text>
                   </TouchableOpacity>
                 </TouchableOpacity>
@@ -594,7 +594,7 @@ export default function DashboardScreen() {
                   { labelKey: "filterToday" as const, value: tabCounts.Today, tab: "Today" as FilterTab },
                   { labelKey: "month" as const, value: tabCounts.Month, tab: "Month" as FilterTab },
                 ].map((stat) => (
-                  <TouchableOpacity key={stat.tab} onPress={() => setActiveTab(stat.tab)} style={{ backgroundColor: activeTab === stat.tab ? colors.primarySoft : colors.surface, borderRadius: 12, borderCurve: "continuous", flex: 1, padding: 12, borderWidth: 1, borderColor: activeTab === stat.tab ? withAlpha(colors.primary, "88") : colors.border, boxShadow: activeTab === stat.tab ? `0 8px 22px ${withAlpha(colors.primary, "18")}` : undefined }}>
+                  <TouchableOpacity accessibilityRole="button" key={stat.tab} onPress={() => setActiveTab(stat.tab)} style={{ backgroundColor: activeTab === stat.tab ? colors.primarySoft : colors.surface, borderRadius: 12, borderCurve: "continuous", flex: 1, padding: 12, borderWidth: 1, borderColor: activeTab === stat.tab ? withAlpha(colors.primary, "88") : colors.border, boxShadow: activeTab === stat.tab ? `0 8px 22px ${withAlpha(colors.primary, "18")}` : undefined }}>
                     <Text style={{ color: colors.textMuted, fontSize: 12, marginBottom: 3 }}>{t(stat.labelKey)}</Text>
                     <Text style={{ color: colors.textPrimary, fontSize: 22, fontWeight: "900", fontVariant: ["tabular-nums"] }}>{stat.value}</Text>
                   </TouchableOpacity>
@@ -665,7 +665,7 @@ export default function DashboardScreen() {
           }
           ListFooterComponent={
             activeTab !== "Handovers" && caseTotal != null && cases.length < caseTotal ? (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={loadMoreCases}
                 disabled={loadingMore}
                 style={{ marginTop: 8, marginBottom: 20, paddingVertical: 12, alignItems: "center", borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}
@@ -684,7 +684,7 @@ export default function DashboardScreen() {
       )}
 
       {/* 10.8.0: an anaesthesia nurse does not open cases (the server refuses it too). */}
-      {viewerIsNurse ? null : <TouchableOpacity
+      {viewerIsNurse ? null : <TouchableOpacity accessibilityRole="button"
         style={{
           position: "absolute",
           bottom: 32,

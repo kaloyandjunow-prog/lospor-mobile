@@ -61,7 +61,7 @@ export function QuestionnaireScan({ enabled, pediatric, form, tc, language, ques
             {details ? <Text style={{ color: colors.textPrimary, fontSize: 13, marginTop: 2 }}>{formatMessage(tc("questionnairePatient"), { details })}</Text> : null}
             {done.kept.length > 0 ? <Text testID="questionnaire-kept" style={{ color: colors.warning, fontSize: 14, lineHeight: 20, fontWeight: "700", marginTop: 6 }}>{formatMessage(tc("questionnaireKept"), { questions: done.kept.map(nameOf).join("; ") })}</Text> : null}
           </View>
-          <TouchableOpacity accessibilityLabel={tc("calmClose")} onPress={() => setDone(null)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={tc("calmClose")} onPress={() => setDone(null)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
             <Text style={{ color: colors.textMuted, fontSize: 20 }}>✕</Text>
           </TouchableOpacity>
         </View>
@@ -109,7 +109,7 @@ function ScanCamera({ pediatric, tc, onClose, onRead }: {
         <View ref={node => { host.current = node as unknown as HTMLElement | null }} style={{ flex: 1 }} />
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: 20, gap: 12, backgroundColor: shade("#050505") + "99" }}>
           <Text style={{ color: shade("#fefefe"), fontSize: 16, fontWeight: "700", textAlign: "center" }}>{message ?? tc("questionnaireScanAim")}</Text>
-          <TouchableOpacity testID="questionnaire-camera-close" onPress={onClose}
+          <TouchableOpacity accessibilityRole="button" testID="questionnaire-camera-close" onPress={onClose}
             style={{ minHeight: 52, borderRadius: 14, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: shade("#fefefe") }}>
             <Text style={{ color: shade("#fefefe"), fontSize: 16, fontWeight: "800" }}>{tc("calmClose")}</Text>
           </TouchableOpacity>

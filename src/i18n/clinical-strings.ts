@@ -55,6 +55,7 @@ export const CLINICAL_STRINGS = {
     ordersSearchSpecialty: "Search specialties",
     ordersSearchTest:    "Search tests",
     ordersPickMedication: "Choose a medication",
+    ordersPickHours: "Choose how many hours before surgery. Until then the instruction is not saved.",
     ordersBeforeSurgery: "before surgery",
     ordersNoMedications: "Add the patient's current medications first: an instruction picks one of them.",
     ordersMedicationRemoved: "{medication} is no longer on the current medication list",
@@ -547,7 +548,7 @@ export const CLINICAL_STRINGS = {
 
     // Intraop — remaining interactive chrome
     wheelLabel:          "Wheel",
-    tapForWheel:         "Tap for wheel",
+    tapForWheel:         "Tap to choose",
     stopAgentQuestion:   "Stop {name}?",
     // ── Timeline rules (1.4.9) ───────────────────────────────────────────
     timelineRefusedTitle: "Not saved",
@@ -1095,7 +1096,7 @@ export const CLINICAL_STRINGS = {
     dsInfusionCountLabel: "infusions",
 
     // Intraop — timing tab
-    timingLocked:        "LOCKED",
+    timingStarted:       "Case started",
     timingStartCase:     "Start case",
     timingStartNow:      "Start now",
     timingStartAt:       "Start at…",
@@ -1435,6 +1436,7 @@ export const CLINICAL_STRINGS = {
     loadingCase:         "Loading case…",
     riskCriteriaAnswered: "criteria answered",
     caseLoadFailed:      "Could not load case. Check your connection and try again.",
+    caseLoadSignedOut:   "You have been signed out. Sign in again to open the case.",
     suggestionReviewHint: "Suggested by recorded conditions or medicines — review and confirm",
     finalising:          "Finalising…",
     anaesthesiaLabel:    "Anaesthesia",
@@ -1654,6 +1656,7 @@ export const CLINICAL_STRINGS = {
     ordersSearchSpecialty: "Търсене на специалност",
     ordersSearchTest:    "Търсене на изследване",
     ordersPickMedication: "Изберете медикамент",
+    ordersPickHours: "Изберете колко часа преди операцията. Дотогава указанието не се записва.",
     ordersBeforeSurgery: "преди операцията",
     ordersNoMedications: "Първо добавете приеманите медикаменти: указанието се отнася за някой от тях.",
     ordersMedicationRemoved: "{medication} вече не е в списъка с приемани медикаменти",
@@ -2125,7 +2128,7 @@ export const CLINICAL_STRINGS = {
 
     // Интраоп. — останали интерактивни елементи
     wheelLabel:          "Колело",
-    tapForWheel:         "Докоснете за колело",
+    tapForWheel:         "Докоснете за избор",
     stopAgentQuestion:   "Спрете {name}?",
     // ── Правила за времевата линия (1.4.9) ───────────────────────────────
     timelineRefusedTitle: "Не е записано",
@@ -2449,7 +2452,7 @@ export const CLINICAL_STRINGS = {
     endCorrectionTitle: "Защо се променя краят?",
     endCorrectionCancel: "Запази записания край",
     complicationsTimedHint: "Добавете усложнение от времевата линия: докоснете час, после Усложнения.",
-    complicationOpen: "записва се",
+    complicationOpen: "продължава",
     complicationUntil: "до {time}",
     complicationNoTime: "без записан час",
     queuedShort: "още не е записано",
@@ -2671,7 +2674,7 @@ export const CLINICAL_STRINGS = {
     dsInfusionCountLabel: "инфузии",
 
     // Intraop — timing tab
-    timingLocked:        "ЗАКЛЮЧЕНО",
+    timingStarted:       "Случаят е започнал",
     timingStartCase:     "Започни случая",
     timingStartNow:      "Започни сега",
     timingStartAt:       "Започни в…",
@@ -3011,6 +3014,7 @@ export const CLINICAL_STRINGS = {
     loadingCase:         "Зарежда случая…",
     riskCriteriaAnswered: "критерия отговорени",
     caseLoadFailed:      "Случаят не може да бъде зареден. Проверете връзката.",
+    caseLoadSignedOut:   "Входът ви е изтекъл. Влезте отново, за да отворите случая.",
     suggestionReviewHint: "Предложено според въведените заболявания или медикаменти — прегледайте и потвърдете",
     finalising:          "Финализира се…",
     anaesthesiaLabel:    "Анестезия",

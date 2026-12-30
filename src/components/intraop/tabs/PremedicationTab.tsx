@@ -34,12 +34,12 @@ export function PremedicationTab({
             <View style={{ flexDirection:"row", alignItems:"center", justifyContent:"space-between", marginBottom:10 }}>
               <Text style={{ color:shade("#64748b"), fontSize:12, fontWeight:"700", textTransform:"uppercase", letterSpacing:0.8 }}>{tc("premedEvening")}</Text>
               <View style={{ flexDirection:"row", gap:8 }}>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={() => { const next = "N/A"; setPremedEveningText(next); setTimeout(() => savePremedication({ evening: next }), 100) }}
                   style={{ paddingHorizontal:10, paddingVertical:5, minHeight:44, minWidth:44, justifyContent:"center", borderRadius:8, backgroundColor:shade("#1e2d40"), borderWidth:1, borderColor:shade("#2a3a50") }}>
                   <Text style={{ color:shade("#64748b"), fontSize:12, fontWeight:"700" }}>{tc("notApplicableShort")}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={() => openPremedPicker("evening")}
                   style={{ paddingHorizontal:10, paddingVertical:5, minHeight:44, justifyContent:"center", borderRadius:8, backgroundColor:shade("#1e3a5f"), borderWidth:1, borderColor:shade("#3b82f644") }}>
                   <Text style={{ color:shade("#93c5fd"), fontSize:12, fontWeight:"700" }}>{tc("premedAddFromLibrary")}</Text>
@@ -52,7 +52,7 @@ export function PremedicationTab({
                 {items.map(item => (
                   <View key={item} style={{ flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:10, paddingVertical:6, borderRadius:999, backgroundColor:shade("#1e3a5f22"), borderWidth:1, borderColor:shade("#3b82f655") }}>
                     <Text style={{ color:shade("#93c5fd"), fontSize:12, fontWeight:"600" }}>{displayOptionEntry("PREMED_DRUG", item, language)}</Text>
-                    <TouchableOpacity onPress={() => {
+                    <TouchableOpacity accessibilityRole="button" onPress={() => {
                       const next = items.filter(i => i !== item).join("; ")
                       setPremedEveningText(next)
                       setTimeout(() => savePremedication({ evening: next }), 100)
@@ -77,12 +77,12 @@ export function PremedicationTab({
             <View style={{ flexDirection:"row", alignItems:"center", justifyContent:"space-between", marginBottom:10 }}>
               <Text style={{ color:shade("#64748b"), fontSize:12, fontWeight:"700", textTransform:"uppercase", letterSpacing:0.8 }}>{tc("premedMorning")}</Text>
               <View style={{ flexDirection:"row", gap:8 }}>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={() => { const next = "N/A"; setPremedMorningText(next); setTimeout(() => savePremedication({ morning: next }), 100) }}
                   style={{ paddingHorizontal:10, paddingVertical:5, minHeight:44, minWidth:44, justifyContent:"center", borderRadius:8, backgroundColor:shade("#1e2d40"), borderWidth:1, borderColor:shade("#2a3a50") }}>
                   <Text style={{ color:shade("#64748b"), fontSize:12, fontWeight:"700" }}>{tc("notApplicableShort")}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={() => openPremedPicker("morning")}
                   style={{ paddingHorizontal:10, paddingVertical:5, minHeight:44, justifyContent:"center", borderRadius:8, backgroundColor:shade("#1e3a5f"), borderWidth:1, borderColor:shade("#3b82f644") }}>
                   <Text style={{ color:shade("#93c5fd"), fontSize:12, fontWeight:"700" }}>{tc("premedAddFromLibrary")}</Text>
@@ -95,7 +95,7 @@ export function PremedicationTab({
                 {items.map(item => (
                   <View key={item} style={{ flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:10, paddingVertical:6, borderRadius:999, backgroundColor:shade("#1e3a5f22"), borderWidth:1, borderColor:shade("#3b82f655") }}>
                     <Text style={{ color:shade("#93c5fd"), fontSize:12, fontWeight:"600" }}>{displayOptionEntry("PREMED_DRUG", item, language)}</Text>
-                    <TouchableOpacity onPress={() => {
+                    <TouchableOpacity accessibilityRole="button" onPress={() => {
                       const next = items.filter(i => i !== item).join("; ")
                       setPremedMorningText(next)
                       setTimeout(() => savePremedication({ morning: next }), 100)
@@ -121,7 +121,7 @@ function AsOrdered({ phase, onEdit, tc }: { phase: "evening" | "morning"; onEdit
   return (
     <View testID={`premed-as-ordered-${phase}`} style={{ flexDirection:"row", alignItems:"center", justifyContent:"space-between", gap:8, marginBottom:10 }}>
       <Text style={{ flex:1, color:shade("#34d399"), fontSize:12, fontWeight:"700" }}>{tc("premedAsOrdered")}</Text>
-      <TouchableOpacity testID={`premed-edit-ordered-${phase}`} onPress={onEdit} hitSlop={8}
+      <TouchableOpacity accessibilityRole="button" testID={`premed-edit-ordered-${phase}`} onPress={onEdit} hitSlop={8}
         style={{ paddingHorizontal:12, paddingVertical:7, borderRadius:8, borderWidth:1, borderColor:shade("#3b82f655"), backgroundColor:shade("#1e3a5f") }}>
         <Text style={{ color:shade("#93c5fd"), fontSize:12, fontWeight:"800" }}>✎ {tc("premedEditOrdered")}</Text>
       </TouchableOpacity>

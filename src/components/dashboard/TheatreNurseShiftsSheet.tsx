@@ -66,7 +66,7 @@ export function TheatreNurseShiftsButton({ theatres, isNurse, tc }: { theatres: 
 
   return (
     <>
-      <TouchableOpacity testID="theatre-nurse-shifts" onPress={openSheet}
+      <TouchableOpacity accessibilityRole="button" testID="theatre-nurse-shifts" onPress={openSheet}
         style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.border, alignSelf: "flex-start" }}>
         <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "700" }}>{tc("dmTheatreNurses")}</Text>
       </TouchableOpacity>
@@ -86,20 +86,20 @@ export function TheatreNurseShiftsButton({ theatres, isNurse, tc }: { theatres: 
                     {here.map(shift => (
                       <View key={shift.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 44 }}>
                         <Text style={{ color: colors.textPrimary, fontSize: 15 }}>{nameOf(shift.user)}</Text>
-                        <TouchableOpacity accessibilityLabel={tc("dmRemove")} onPress={() => { void post({ theatreId: theatre.id, userId: shift.user.id, remove: true }) }}
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={tc("dmRemove")} onPress={() => { void post({ theatreId: theatre.id, userId: shift.user.id, remove: true }) }}
                           style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
                           <Text style={{ color: colors.textMuted, fontSize: 18, fontWeight: "800" }}>×</Text>
                         </TouchableOpacity>
                       </View>
                     ))}
                     {isNurse && today && !(me && placed.has(me)) ? (
-                      <TouchableOpacity onPress={() => { void post({ theatreId: theatre.id }) }}
+                      <TouchableOpacity accessibilityRole="button" onPress={() => { void post({ theatreId: theatre.id }) }}
                         style={{ minHeight: 44, marginTop: 4, borderRadius: 10, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}>
                         <Text style={{ color: colors.background, fontSize: 15, fontWeight: "800" }}>{tc("dmIAmHere")}</Text>
                       </TouchableOpacity>
                     ) : null}
                     {!isNurse ? nurses.filter(person => !placed.has(person.id)).map(person => (
-                      <TouchableOpacity key={person.id} onPress={() => { void post({ theatreId: theatre.id, userId: person.id }) }}
+                      <TouchableOpacity accessibilityRole="button" key={person.id} onPress={() => { void post({ theatreId: theatre.id, userId: person.id }) }}
                         style={{ minHeight: 44, justifyContent: "center" }}>
                         <Text style={{ color: colors.primary, fontSize: 15, fontWeight: "700" }}>+ {nameOf(person)}</Text>
                       </TouchableOpacity>
@@ -108,7 +108,7 @@ export function TheatreNurseShiftsButton({ theatres, isNurse, tc }: { theatres: 
                 )
               })}
             </ScrollView>
-            <TouchableOpacity onPress={() => setOpen(false)} style={{ ...row, alignItems: "center", minHeight: 48, justifyContent: "center" }}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => setOpen(false)} style={{ ...row, alignItems: "center", minHeight: 48, justifyContent: "center" }}>
               <Text style={{ color: colors.textSecondary, fontSize: 16, fontWeight: "700" }}>{tc("dmSave")}</Text>
             </TouchableOpacity>
           </View>

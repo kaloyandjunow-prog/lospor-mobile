@@ -13,6 +13,8 @@ export type DoseSurface = Range & {
   suggestedVolumeByRoute?: Record<string, number>
   formulationOptions?: DrugFormulation[]
   defaultFormulation?: DrugFormulation
+  /** Above this a warning, inside the range. */
+  cautionAbove?: number
 }
 
 export function fallbackRange(unit: string): Range {

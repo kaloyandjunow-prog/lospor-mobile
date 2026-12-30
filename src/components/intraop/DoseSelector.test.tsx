@@ -88,3 +88,12 @@ describe("DoseSelector operational controls", () => {
     expect(onRouteChange).toHaveBeenCalledWith("EPIDURAL")
   })
 })
+
+describe("a dose entered in mL", () => {
+  const mass = (props: object) => render(<DoseSelector value="2.5" onValueChange={() => {}} min={0} max={5} unitSuffix="mL" concentration="0.5%" {...props} />)
+    .root.findAll(node => String(node.type) === "Text" && node.props.testID === "dose-mass").map(node => node.props.children)
+  it("says how many mg that is", () => {
+    expect(mass({ showMass: true })).toEqual(["= 12.5 mg"])
+    expect(mass({})).toEqual([])
+  })
+})

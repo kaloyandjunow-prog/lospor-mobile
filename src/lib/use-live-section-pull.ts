@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react"
 import { TextInput } from "react-native"
+import { withUnfinishedInstructions } from "@lospor/core/preop-orders"
 import { differingFieldKeys } from "@lospor/core/sync"
 import { apiJson } from "@/lib/api"
 import { autosaveManager } from "@/lib/autosave-manager"
@@ -142,6 +143,7 @@ function takeInSettled(caseId: string, part: Part, form: LiveSectionForm, record
   if (!saved || fields.length === 0) return
   const settled = form.toForm(saved, record.clinicalMode ?? "ADULT")
   const current = form.getValues()
+  if ("preopMedicationInstructions" in settled) settled.preopMedicationInstructions = withUnfinishedInstructions(settled.preopMedicationInstructions, current.preopMedicationInstructions)
   const merged = { ...current }
   for (const key of fields) {
     if (!(key in settled)) continue
@@ -163,6 +165,7 @@ export async function pullSectionOnce(caseId: string, part: Part, form: LiveSect
   if (formLooksBusy() || unsaved(caseId, part, form) || autosaveManager.changeMark(caseId, part) !== mark) return "busy"
   const theirs = form.toForm(saved, record.clinicalMode ?? "ADULT")
   const current = form.getValues()
+  if ("preopMedicationInstructions" in theirs) theirs.preopMedicationInstructions = withUnfinishedInstructions(theirs.preopMedicationInstructions, current.preopMedicationInstructions)
   // A field the other person emptied comes back from the server as nothing: it empties here too, or this screen
   // would go on showing it, record it as saved, and could write it back.
   const keys = differingFieldKeys(current, theirs, { undefinedClears: true })

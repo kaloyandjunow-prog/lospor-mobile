@@ -18,7 +18,7 @@ export function IntraopUndoBar({ text, plannedAt = null, removed = false, onUndo
   return (
     <View style={{ flexDirection:"row", alignItems:"center", gap:10,
       paddingHorizontal:12, paddingVertical:9, backgroundColor:shade("#17212a"),
-      borderBottomWidth:1, borderBottomColor:shade("#2a3a46") }}>
+      borderTopWidth:1, borderTopColor:shade("#2a3a46") }}>
       <Text style={{ color:colors.textSecondary, fontSize:12, flex:1 }} numberOfLines={1}>
         {removed
           ? tc("ubItemRemoved").replace("{text}", text)
@@ -26,12 +26,12 @@ export function IntraopUndoBar({ text, plannedAt = null, removed = false, onUndo
             ? tc("ubItemPlanned").replace("{text}", text).replace("{time}", plannedAt)
             : tc("ubItemAdded").replace("{text}", text)}
       </Text>
-      <TouchableOpacity onPress={onUndo}
+      <TouchableOpacity accessibilityRole="button" onPress={onUndo}
         style={{ paddingHorizontal:10, paddingVertical:6, minHeight:44, justifyContent:"center", borderRadius:8,
           backgroundColor:colors.primarySoft, borderWidth:1, borderColor:colors.primary }}>
         <Text style={{ color:colors.primary, fontSize:12, fontWeight:"900" }}>{tc("ubUndo")}</Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={onDismiss} style={{ minHeight:44, minWidth:44, alignItems:"center", justifyContent:"center" }}>
+      <TouchableOpacity accessibilityRole="button" onPress={onDismiss} style={{ minHeight:44, minWidth:44, alignItems:"center", justifyContent:"center" }}>
         <Text style={{ color:colors.textMuted, fontSize:13, fontWeight:"800" }}>{tc("ubDismiss")}</Text>
       </TouchableOpacity>
     </View>

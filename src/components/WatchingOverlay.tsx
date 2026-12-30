@@ -33,13 +33,13 @@ export function WatchingOverlay({ onTakeover }: { onTakeover: () => Promise<void
             ? <ActivityIndicator color={colors.warning} />
             : (
               <View style={{ flexDirection: "row", gap: 8 }}>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={() => setConfirming(false)}
                   style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 }}
                 >
                   <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: "700" }}>{t("cancel")}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={handleConfirm}
                   style={{ borderWidth: 1, borderColor: colors.warning, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: withAlpha(colors.warning, "22") }}
                 >
@@ -54,7 +54,7 @@ export function WatchingOverlay({ onTakeover }: { onTakeover: () => Promise<void
           <Text style={{ color: colors.warning, fontSize: 13, fontWeight: "700", flex: 1 }}>
             ⚠ {t("watchingMode")}
           </Text>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={() => setConfirming(true)}
             style={{ borderWidth: 1, borderColor: colors.warning, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 }}
           >

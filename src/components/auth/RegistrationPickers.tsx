@@ -45,7 +45,7 @@ export function CountryPicker({
 
   return (
     <View>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         onPress={() => setOpen(current => !current)}
         activeOpacity={0.75}
         style={{
@@ -92,7 +92,7 @@ export function CountryPicker({
           </View>
           <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
             {filtered.map(country => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={country}
                 onPress={() => select(country)}
                 style={{
@@ -208,7 +208,7 @@ export function InstitutionPicker({
         {loading ? (
           <Text style={{ color: shade("#94a3b8"), fontSize: 15 }}>{t("institutionsLoading")}</Text>
         ) : loadFailed ? (
-          <TouchableOpacity onPress={() => void loadInstitutions()}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => void loadInstitutions()}>
             <Text style={{ color: shade("#fca5a5"), fontSize: 13 }}>{t("institutionsLoadFailed")}</Text>
             <Text style={{ color: shade("#60a5fa"), fontSize: 13, marginTop: 4 }}>{t("retry")}</Text>
           </TouchableOpacity>
@@ -227,7 +227,7 @@ export function InstitutionPicker({
         <Text style={{ color: shade("#94a3b8"), fontSize: 13, marginBottom: 8 }}>{t("institutionsLoading")}</Text>
       ) : null}
       {loadFailed ? (
-        <TouchableOpacity onPress={() => void loadInstitutions()} style={{ marginBottom: 8 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => void loadInstitutions()} style={{ marginBottom: 8 }}>
           <Text style={{ color: shade("#fca5a5"), fontSize: 13 }}>{t("institutionsLoadFailed")}</Text>
           <Text style={{ color: shade("#60a5fa"), fontSize: 13, marginTop: 4 }}>{t("retry")}</Text>
         </TouchableOpacity>
@@ -252,7 +252,7 @@ export function InstitutionPicker({
                 </View>
               ) : (
                 filtered.slice(0, 8).map((inst, idx) => (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={inst.id}
                     onPress={() => select(inst)}
                     className={`px-4 py-3 ${idx < filtered.slice(0, 8).length - 1 ? "border-b border-[#2e2e2e]" : ""}`}

@@ -50,7 +50,7 @@ export function EditWindowBanner({ finalizedAt, caseId, showBackButton }: Props)
         ⏱ {t("editWindowClosesIn")} {mm}:{ss}
       </Text>
       {showBackButton && caseId && (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={() => router.replace(`/(app)/cases/${caseId}`)}
           style={{
             paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8,

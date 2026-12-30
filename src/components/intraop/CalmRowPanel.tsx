@@ -90,7 +90,7 @@ export function CalmRowPanel({
   }
 
   const addButton = (action: CalmAddAction) => (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       key={action}
       testID={`timetable-quick-add-${action}`}
       onPress={() => { onClose(); onQuickAdd?.(col, action) }}
@@ -124,7 +124,7 @@ export function CalmRowPanel({
               {hasVital && reading ? reading : tc("calmNoVitals")}
             </Text>
           </View>
-          <TouchableOpacity testID="calm-row-close" accessibilityLabel={tc("calmClose")} onPress={onClose} style={{ minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" }}>
+          <TouchableOpacity accessibilityRole="button" testID="calm-row-close" accessibilityLabel={tc("calmClose")} onPress={onClose} style={{ minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" }}>
             <Text style={{ color: shade("#94a3b8"), fontSize: 20 }}>✕</Text>
           </TouchableOpacity>
         </View>
@@ -138,7 +138,7 @@ export function CalmRowPanel({
             <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
               <Text style={{ color: shade("#64748b"), fontSize: 12, fontWeight: "700", marginBottom: 2 }}>{tc("trRunning")}</Text>
               {running.map(item => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={item.id}
                   testID={`timetable-running-${item.id}`}
                   disabled={!onOpenRunning}
@@ -172,7 +172,7 @@ export function CalmRowPanel({
               </View>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{main.map(addButton)}</View>
               {more ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>{rest.map(addButton)}</View> : null}
-              <TouchableOpacity testID="calm-row-more" onPress={() => setMore(open => !open)} style={{ minHeight: 44, justifyContent: "center", marginTop: 4 }}>
+              <TouchableOpacity accessibilityRole="button" testID="calm-row-more" onPress={() => setMore(open => !open)} style={{ minHeight: 44, justifyContent: "center", marginTop: 4 }}>
                 <Text style={{ color: shade("#7dd3fc"), fontSize: 13, fontWeight: "700" }}>{more ? `${tc("calmLess")} ▴` : `${tc("calmMore")}: ${restNames} ▾`}</Text>
               </TouchableOpacity>
             </View>

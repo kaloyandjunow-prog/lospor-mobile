@@ -109,7 +109,7 @@ export default function HandoverScreen() {
               const isSelected = selected === c.id
               const initials = c.name.split(" ").map((n: string) => n[0]).slice(0, 2).join("")
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={c.id}
                   onPress={() => setSelected(isSelected ? null : c.id)}
                   style={{

@@ -31,7 +31,7 @@ export function CalmRunningDock({ items, onOpen, onLanes }: {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }}
         onTouchStart={hold.start} onTouchEnd={hold.end} onTouchCancel={hold.end} contentContainerStyle={{ gap: 6, alignItems: "center" }}>
         {items.map(item => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={item.id}
             testID={`calm-dock-${item.id}`}
             disabled={!onOpen}
@@ -54,7 +54,7 @@ export function CalmRunningDock({ items, onOpen, onLanes }: {
         ))}
       </ScrollView>
       {onLanes ? (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           testID="calm-open-lanes"
           accessibilityLabel={tc("calmLanesTitle")}
           onPress={onLanes}

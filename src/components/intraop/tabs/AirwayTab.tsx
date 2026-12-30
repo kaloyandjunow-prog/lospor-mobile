@@ -86,7 +86,7 @@ export function AirwayTab({
         {airwayTools.map(tool => {
           const sel = awTools.includes(tool.code)
           return (
-            <TouchableOpacity key={tool.code} onPress={() => {
+            <TouchableOpacity accessibilityRole="button" key={tool.code} onPress={() => {
               if (!sel) onAirwayInterventionSelected()
               setAwTools(prev => sel ? prev.filter(x => x !== tool.code) : [...prev, tool.code])
             }} style={{ paddingHorizontal:14, paddingVertical:10, minHeight:44, justifyContent:"center", borderRadius:12,
@@ -108,7 +108,7 @@ export function AirwayTab({
             textTransform:"uppercase", marginBottom:10 }}>{tc("awClGrade")}</Text>
           <View style={{ flexDirection:"row", gap:8, marginBottom:20 }}>
             {CL_GRADES.map(g => (
-              <TouchableOpacity key={g.code} onPress={() => setAwClGrade(awClGrade === g.code ? "" : g.code)}
+              <TouchableOpacity accessibilityRole="button" key={g.code} onPress={() => setAwClGrade(awClGrade === g.code ? "" : g.code)}
                 style={{ flex:1, paddingVertical:12, borderRadius:10, alignItems:"center",
                   backgroundColor: awClGrade === g.code ? g.color + "33" : shade("#111111"),
                   borderWidth:2, borderColor: awClGrade === g.code ? g.color : shade("#1e2d40") }}>

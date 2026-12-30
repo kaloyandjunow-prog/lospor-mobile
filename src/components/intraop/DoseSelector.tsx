@@ -17,8 +17,10 @@ import { FALLBACK_DOSE_CEILING, fallbackDoseStep } from "@/lib/fallback-dose-ste
 import { usePreferences } from "@/lib/preferences-context"
 import type { DrugFormulation } from "@/lib/intraop-log-event"
 import { DosePresetLabel } from "./DosePresetLabel"
+import { DoseUnitPills } from "./DoseUnitPills"
 import { FeedbackPressable } from "./FeedbackPressable"
 import { StrengthCustomField } from "./StrengthCustomField"
+import { volumeMassText } from "@lospor/core/volume-dose"
 import { localAnaestheticFormulationLabel } from "@lospor/core/catalog"
 import { useShade } from "@/theme/shade"
 
@@ -60,6 +62,8 @@ export type DoseSelectorProps = {
   freeTyping?: boolean
   /** The warning for a dose outside the range; it never holds the entry back. */
   notice?: string | null
+  /** A dose entered in mL also says how much drug that is. Not for fluids. */
+  showMass?: boolean
 
   units?: string[]
   unit?: string
@@ -100,7 +104,7 @@ export function DoseSelector({
   color = "#8b5cf6", hint, extraHint,
   quickValues, quickValue,
   operationalVolumePresets, presetNotes,
-  value, onValueChange, min, max, manualMax, step = 1, sliderStep, precision: precisionProp, valuePlaceholder = "Value", manualEntryOnly = false, freeTyping = false, notice,
+  value, onValueChange, min, max, manualMax, step = 1, sliderStep, precision: precisionProp, valuePlaceholder = "Value", manualEntryOnly = false, freeTyping = false, notice, showMass = false,
   units, unit, onUnitChange, unitSuffix,
   routes, route, onRouteChange,
   concentrationOptions, concentrationLabel, customConcentrationContent, concentration, concentrationUnit, concentrationName, onConcentrationChange,
@@ -116,6 +120,7 @@ export function DoseSelector({
     return dot >= 0 ? s.length - dot - 1 : 0
   })()
   const num = parseFloat(value) || 0
+  const massText = showMass ? volumeMassText(value, unitSuffix, concentration) : null
   const presets = quickValues ?? operationalVolumePresets
   const medicationPresets = quickValues !== undefined
   const selectedPreset = quickValue ?? (value ? num : undefined)
@@ -368,20 +373,11 @@ export function DoseSelector({
             freeTyping={freeTyping}
           />
         )}
+        {massText ? <Text testID="dose-mass" style={{ color: shade("#94a3b8"), fontSize: 14, fontWeight: "800", textAlign: "center", marginTop: 8 }}>{massText}</Text> : null}
         {notice ? <Text testID="dose-range-notice" accessibilityRole="alert" style={{ color: shade("#fbbf24"), fontSize: 13, lineHeight: 18, fontWeight: "700", marginTop: 8 }}>{notice}</Text> : null}
       </View>
 
-      {units && units.length > 1 && (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
-          {units.map(u => (
-            <TouchableOpacity key={u} onPress={() => onUnitChange?.(u)}
-              style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8,
-                backgroundColor: unit === u ? color : color + "1a", borderWidth: 1, borderColor: color + "55" }}>
-              <Text style={{ color: unit === u ? shade("#fff") : color, fontWeight: "700" }}>{u}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      )}
+      <DoseUnitPills units={units} unit={unit} color={color} onChange={onUnitChange} />
 
       {extraHint && <Text style={{ color: shade("#f59e0b"), fontSize: 12, marginBottom: 14 }}>{extraHint}</Text>}
 

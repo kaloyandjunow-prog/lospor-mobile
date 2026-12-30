@@ -178,27 +178,27 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
     switch (def.kind) {
       case "relabel":
         return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>{def.choices.map(choice => (
-          <TouchableOpacity key={choice} testID={`card-relabel-${choice}`} style={pill("plain")} onPress={() => write(cardRelabelOps(comp, choice, row.id))}>
+          <TouchableOpacity accessibilityRole="button" key={choice} testID={`card-relabel-${choice}`} style={pill("plain")} onPress={() => write(cardRelabelOps(comp, choice, row.id))}>
             <Text style={pillText("plain")}>{name(choice)}</Text>
           </TouchableOpacity>))}</View>
       case "alsoLog":
         return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>{def.complications.map(choice => (
-          <TouchableOpacity key={choice} testID={`card-also-${choice}`} disabled={!!row.used} style={pill("no")} onPress={() => write(cardAlsoLogOps(comp, choice, row.id, nowIso()))}>
+          <TouchableOpacity accessibilityRole="button" key={choice} testID={`card-also-${choice}`} disabled={!!row.used} style={pill("no")} onPress={() => write(cardAlsoLogOps(comp, choice, row.id, nowIso()))}>
             <Text style={pillText("no")}>{name(choice)}</Text>
           </TouchableOpacity>))}</View>
       case "openCard":
-        return <TouchableOpacity testID={`card-open-${def.complication}`} disabled={!!row.used} style={[pill("plain"), { marginTop: 6, alignSelf: "flex-start" }]}
+        return <TouchableOpacity accessibilityRole="button" testID={`card-open-${def.complication}`} disabled={!!row.used} style={[pill("plain"), { marginTop: 6, alignSelf: "flex-start" }]}
           onPress={() => write(cardAlsoLogOps(comp, def.complication, row.id, nowIso()))}><Text style={pillText("plain")}>{tc("sgOpenCard")}</Text></TouchableOpacity>
       case "question":
         return <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
           <Text style={{ color: shade("#cbd5e1"), fontSize: 13 }}>{say(def.prompt, lang)}</Text>
-          <TouchableOpacity testID={`card-question-${row.id}`} disabled={!!row.used} style={pill("yes")} onPress={() => write(cardQuestionOps(comp, row.id, def.reveals, def.logs, nowIso()))}>
+          <TouchableOpacity accessibilityRole="button" testID={`card-question-${row.id}`} disabled={!!row.used} style={pill("yes")} onPress={() => write(cardQuestionOps(comp, row.id, def.reveals, def.logs, nowIso()))}>
             <Text style={pillText("yes")}>{tc("sgYes")}</Text>
           </TouchableOpacity>
         </View>
       case "resolve":
         return <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 }}>
-          <TouchableOpacity testID="card-resolve-now" style={pill("yes")} onPress={() => write(cardResolveOps(comp, nowIso()))}><Text style={pillText("yes")}>{tc("sgNow")}</Text></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" testID="card-resolve-now" style={pill("yes")} onPress={() => write(cardResolveOps(comp, nowIso()))}><Text style={pillText("yes")}>{tc("sgNow")}</Text></TouchableOpacity>
           <View style={{ width: 96 }}>
             <TimeWheelField testID="card-resolve-time" value="" placeholder={tc("sgAt")} labels={wheelLabels}
               onCommit={hhmm => { const at = typedInstant(hhmm); if (at) write(cardResolveOps(comp, at)); else notify(tc("sgAt"), tc("contextInvalidTime")) }} />
@@ -207,7 +207,7 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
       case "event": {
         // Now, or the time it really happened: an arrest is often charted afterwards.
         return <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 }}>
-          <TouchableOpacity testID={`card-event-${row.id}`} style={pill("yes")} onPress={() => writeEvent(row, def.label, nowIso())}><Text style={pillText("yes")}>{tc("sgNow")}</Text></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" testID={`card-event-${row.id}`} style={pill("yes")} onPress={() => writeEvent(row, def.label, nowIso())}><Text style={pillText("yes")}>{tc("sgNow")}</Text></TouchableOpacity>
           <View style={{ width: 96 }}>
             <TimeWheelField testID={`card-event-at-${row.id}`} value="" placeholder={tc("sgAt")} labels={wheelLabels}
               onCommit={hhmm => { const at = typedInstant(hhmm); if (at) writeEvent(row, def.label, at); else notify(tc("sgAt"), tc("contextInvalidTime")) }} />
@@ -218,14 +218,14 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
         const targets = stopRowTargets(row, { log: attention.log as never, patient: attention.suggestions!.patient, preop: attention.suggestions!.preop, complication: comp, tofMonitor: attention.suggestions!.tofMonitor })
         if (targets.length === 0) return <Text style={{ color: shade("#94a3b8"), fontSize: 12, marginTop: 4 }}>{tc("sgNothingRunning")}</Text>
         return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>{targets.map(target => (
-          <TouchableOpacity key={target.id} testID={`card-stop-${target.id}`} style={pill("no")} onPress={() => sheets.stop(target as LogEvent, cardSuggestionTag(complication.label ?? "", row.id))}>
+          <TouchableOpacity accessibilityRole="button" key={target.id} testID={`card-stop-${target.id}`} style={pill("no")} onPress={() => sheets.stop(target as LogEvent, cardSuggestionTag(complication.label ?? "", row.id))}>
             <Text style={pillText("no")}>{tc("sgStop")} · {sheets.displayName(target as LogEvent)}</Text>
           </TouchableOpacity>))}</View>
       }
       case "memory":
         return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>{def.items.map((item, index) => {
           const key = `${row.id}-${index}`
-          return <TouchableOpacity key={key} style={pill(ticked[key] ? "yes" : "plain")} onPress={() => setTicked(prev => ({ ...prev, [key]: !prev[key] }))}>
+          return <TouchableOpacity accessibilityRole="button" key={key} style={pill(ticked[key] ? "yes" : "plain")} onPress={() => setTicked(prev => ({ ...prev, [key]: !prev[key] }))}>
             <Text style={pillText(ticked[key] ? "yes" : "plain")}>{ticked[key] ? "✓ " : ""}{say(item, lang)}</Text>
           </TouchableOpacity>
         })}</View>
@@ -241,16 +241,16 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
   return (
     <Sheet visible onClose={onClose} title={name(card.complication)} full allowInline={false} footer={
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <TouchableOpacity testID="suggestion-card-dismiss" style={[pill("no"), { flex: 1, alignItems: "center" }]} onPress={() => { write(cardCloseOps(comp, "not_now", nowIso())); onClose() }}>
+        <TouchableOpacity accessibilityRole="button" testID="suggestion-card-dismiss" style={[pill("no"), { flex: 1, alignItems: "center" }]} onPress={() => { write(cardCloseOps(comp, "not_now", nowIso())); onClose() }}>
           <Text style={pillText("no")}>{tc("sgDismiss")}</Text>
         </TouchableOpacity>
         {card.kind !== "checklist" && rows.some(row => row.used) && (
-          <TouchableOpacity testID="suggestion-card-managed" style={[pill("yes"), { flex: 1, alignItems: "center" }]} onPress={() => { write(cardCloseOps(comp, "done", nowIso())); onClose() }}>
+          <TouchableOpacity accessibilityRole="button" testID="suggestion-card-managed" style={[pill("yes"), { flex: 1, alignItems: "center" }]} onPress={() => { write(cardCloseOps(comp, "done", nowIso())); onClose() }}>
             <Text style={pillText("yes")}>{tc("sgManaged")}</Text>
           </TouchableOpacity>
         )}
         {card.kind === "checklist" && (
-          <TouchableOpacity testID="suggestion-card-done" style={[pill("yes"), { flex: 1, alignItems: "center" }]} onPress={() => { write(cardCloseOps(comp, "done", nowIso())); onClose() }}>
+          <TouchableOpacity accessibilityRole="button" testID="suggestion-card-done" style={[pill("yes"), { flex: 1, alignItems: "center" }]} onPress={() => { write(cardCloseOps(comp, "done", nowIso())); onClose() }}>
             <Text style={pillText("yes")}>{tc("sgDone")}</Text>
           </TouchableOpacity>
         )}
@@ -269,7 +269,7 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
           <View style={{ marginBottom: 10 }}>
             {card.branches.prompt ? <Text style={{ color: shade("#94a3b8"), fontSize: 12, marginBottom: 4 }}>{say(card.branches.prompt, lang)}</Text> : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{card.branches.options.map(option => (
-              <TouchableOpacity key={option.id} testID={`card-branch-${option.id}`} style={pill(branch === option.id ? "yes" : "plain")} onPress={() => setBranch(option.id)}>
+              <TouchableOpacity accessibilityRole="button" key={option.id} testID={`card-branch-${option.id}`} style={pill(branch === option.id ? "yes" : "plain")} onPress={() => setBranch(option.id)}>
                 <Text style={pillText(branch === option.id ? "yes" : "plain")}>{say(option.title, lang)}</Text>
               </TouchableOpacity>))}</View>
           </View>
@@ -301,9 +301,9 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
           )
           return (
             <View key={row.key ?? row.id} testID={`card-row-${row.id}`} style={{ borderWidth: 1, borderColor: shade("#262626"), borderRadius: 12, padding: 10, marginBottom: 8 }}>
-              {opensSheet(row) && !arrestDrugOf(row) ? <TouchableOpacity testID={`card-row-open-${row.id}`} onPress={() => onRow(row)} style={{ minHeight: 44 }}>{head}</TouchableOpacity> : head}
+              {opensSheet(row) && !arrestDrugOf(row) ? <TouchableOpacity accessibilityRole="button" testID={`card-row-open-${row.id}`} onPress={() => onRow(row)} style={{ minHeight: 44 }}>{head}</TouchableOpacity> : head}
               {arrestDrugOf(row) && attention.suggestions ? (
-                <TouchableOpacity testID={`card-arrest-give-${row.id}`} style={[pill("yes"), { marginTop: 6, alignSelf: "flex-start" }]}
+                <TouchableOpacity accessibilityRole="button" testID={`card-arrest-give-${row.id}`} style={[pill("yes"), { marginTop: 6, alignSelf: "flex-start" }]}
                   onPress={() => write(arrestQuickDoseOps(attention.log as never, comp, arrestDrugOf(row)!, attention.suggestions!.patient, nowIso(), cardSuggestionTag(complication.label ?? "", row.id)))}>
                   <Text style={pillText("yes")}>{tc("sgGive")}</Text>
                 </TouchableOpacity>
@@ -320,7 +320,7 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
                 const targets = sheets.deepenTargets()
                 if (targets.length === 0) return <Text style={{ color: shade("#94a3b8"), fontSize: 12, marginTop: 6 }}>{tc("sgDeepenNothing")}</Text>
                 return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>{targets.map(target => (
-                  <TouchableOpacity key={target.key} style={pill("plain")} onPress={() => { onClose(); target.open() }}><Text style={pillText("plain")}>{target.label}</Text></TouchableOpacity>))}</View>
+                  <TouchableOpacity accessibilityRole="button" key={target.key} style={pill("plain")} onPress={() => { onClose(); target.open() }}><Text style={pillText("plain")}>{target.label}</Text></TouchableOpacity>))}</View>
               })()}
               {inline?.row.id === row.id && inline.kind === "access" && row.def.kind === "access" && (() => {
                 const access = row.def.access
@@ -328,12 +328,12 @@ function CardSheet({ card, complication, attention, sheets, onClose }: {
                 return <View style={{ marginTop: 6, gap: 6 }}>
                   {lines.length > 0 ? <Text style={{ color: shade("#94a3b8"), fontSize: 12 }}>{tc("sgWhichFailed")}</Text> : null}
                   {lines.map(line => (
-                    <TouchableOpacity key={line.id} testID={`suggestion-line-failed-${line.id}`} style={pill("no")} onPress={() => sheets.markLineFailed?.(line.id, nowIso())}>
+                    <TouchableOpacity accessibilityRole="button" key={line.id} testID={`suggestion-line-failed-${line.id}`} style={pill("no")} onPress={() => sheets.markLineFailed?.(line.id, nowIso())}>
                       <Text style={pillText("no")}>{tc("sgMarkFailed")} · {line.label}</Text>
                     </TouchableOpacity>))}
                   <Text style={{ color: shade("#94a3b8"), fontSize: 12 }}>{tc("sgNewLine")}</Text>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{accessEventLabels(access).map(label => (
-                    <TouchableOpacity key={label} testID={`suggestion-new-line-${label}`} style={pill("yes")} onPress={() => { write(cardEventOps(comp, label, row.id, nowIso(), nowIso())); setInline(null) }}>
+                    <TouchableOpacity accessibilityRole="button" key={label} testID={`suggestion-new-line-${label}`} style={pill("yes")} onPress={() => { write(cardEventOps(comp, label, row.id, nowIso(), nowIso())); setInline(null) }}>
                       <Text style={pillText("yes")}>{resolveIntraopEventLabel(label, lang)}</Text>
                     </TouchableOpacity>))}</View>
                 </View>
@@ -384,14 +384,14 @@ function FollowUpSheet({ entry, attention, sheets, onClose }: {
   }
   return (
     <Sheet visible onClose={onClose} title={intraopAttentionText(entry, language)} allowInline={false} footer={
-      <TouchableOpacity testID="follow-up-dismiss" onPress={() => { void attention.resolve(entry.key, "not_now"); onClose() }}
+      <TouchableOpacity accessibilityRole="button" testID="follow-up-dismiss" onPress={() => { void attention.resolve(entry.key, "not_now"); onClose() }}
         style={{ minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: shade("#ef444466"), alignItems: "center", justifyContent: "center" }}>
         <Text style={{ color: shade("#fca5a5"), fontWeight: "700" }}>{tc("sgDismiss")}</Text>
       </TouchableOpacity>
     }>
       <View testID="suggestion-follow-up" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {offers.map(offer => (
-          <TouchableOpacity key={offer.key} testID={offer.testID} style={button} onPress={offer.onPress}><Text style={label}>{offer.text}</Text></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" key={offer.key} testID={offer.testID} style={button} onPress={offer.onPress}><Text style={label}>{offer.text}</Text></TouchableOpacity>
         ))}
       </View>
     </Sheet>

@@ -52,3 +52,17 @@ describe("the planned anaesthesia, the title and latex on the PWA summary", () =
     expect(shown).not.toContain("Латекс · Латекс")
   })
 })
+
+describe("whose sheet it is, and what was ordered", () => {
+  it("shows the patient, the operation, the instructions and the premedication", () => {
+    const shown = text(render(<PreopSummaryCard language="bg" tc={tc("bg")} data={{
+      caseCode: "12/2026",
+      preop: {
+        clinicalMode: "ADULT", ageYears: 67, weightKg: 82, heightCm: 175, allergies: false, diagnosis: "Холелитиаза", plannedProcedure: "Холецистектомия", elective: true,
+        preopMedicationInstructions: [{ id: "1", optionKey: "STOP_BEFORE_SURGERY", labelEn: "Stop", labelBg: "Спиране на", medicationLabel: "Warfarin", hoursBefore: 120 }],
+        preopPremedicationOrders: { MORNING: "Midazolam 7.5 mg PO" },
+      },
+    }} />))
+    for (const part of ["12/2026", "82 kg", "Холелитиаза", "Холецистектомия", "Спиране на Warfarin", "Midazolam"]) expect(shown).toContain(part)
+  })
+})

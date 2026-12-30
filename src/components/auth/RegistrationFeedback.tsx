@@ -63,7 +63,7 @@ export function SuccessView({ emailSent }: { emailSent: boolean }) {
           ? t("verificationEmailSent")
           : t("verificationEmailNotSent")}
       </Text>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         className="bg-blue-600 rounded-xl py-3.5 px-8 items-center"
         onPress={() => router.replace("/(auth)/login")}
       >

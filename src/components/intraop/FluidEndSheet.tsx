@@ -59,7 +59,7 @@ export function FluidEndSheet({
                 unit="mL/h"
                 placeholder={tc("rateLabel")}
               />
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 testID="fluid-change-rate"
                 onPress={onChangeRate}
                 disabled={!changedRate}
@@ -70,7 +70,7 @@ export function FluidEndSheet({
             </View>
           ) : null}
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             testID="fluid-stop-default"
             onPress={() => onConfirm()}
             style={{ backgroundColor:shade("#0f2a1a"), borderRadius:12, padding:16, alignItems:"center",
@@ -95,7 +95,7 @@ export function FluidEndSheet({
               unit="mL"
               placeholder="-"
             />
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               testID="fluid-stop-actual"
               onPress={() => onConfirm(Number(customAmount))}
               disabled={!customAmount || !Number.isFinite(Number(customAmount)) || Number(customAmount) < 0}

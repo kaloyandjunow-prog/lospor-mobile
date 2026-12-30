@@ -94,7 +94,7 @@ export function DefibrillationSheet({ visible, timeLabel, shockNumber, prefillJo
         {syncButton(false, tc("defibUnsync"))}
         {syncButton(true, tc("defibSync"))}
       </View>
-      <Pressable testID="defib-save" disabled={!ready} accessibilityState={{ disabled: !ready }}
+      <Pressable accessibilityRole="button" testID="defib-save" disabled={!ready} accessibilityState={{ disabled: !ready }}
         onPress={() => { if (ready) onSave(energy!, synchronized!) }}
         style={{ minHeight: 52, borderRadius: 12, alignItems: "center", justifyContent: "center",
           backgroundColor: ready ? accent : shade("#1c1c1c"), borderWidth: 1, borderColor: ready ? accent : shade("#334155") }}>

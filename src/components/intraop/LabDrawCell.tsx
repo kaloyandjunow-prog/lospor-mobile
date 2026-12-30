@@ -38,7 +38,7 @@ export function LabDrawDetail({ draws, onOpen }: { draws: IntraopLabDraw[]; onOp
   return (
     <View style={{ paddingHorizontal: 14, paddingTop: 12, gap: 7 }}>
       {draws.map(draw => (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           key={draw.takenAt}
           testID="timetable-row-labs-detail"
           activeOpacity={onOpen ? 0.7 : 1}

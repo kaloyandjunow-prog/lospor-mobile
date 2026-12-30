@@ -2,6 +2,41 @@
 
 ## [Unreleased]
 
+## [10.22.0] - 2026-12-30
+
+Released with Core 10.22.0, API 10.22.0 and Web 10.22.0. No migration.
+
+### Added
+
+- **Spinal anaesthesia in adults** (rule set v6): buttons 1.5, 2, 2.5, 3 and 3.5 mL for the local anaesthetic, a warning above 4 mL
+  and a slider to 10 mL. It had buttons to 10 mL and a slider to 60 mL.
+- **A warning for ketorolac** when renal failure is recorded or the patient takes an anticoagulant or antiplatelet. It blocks nothing.
+- **Drug groups in the allergy field**: penicillins, cephalosporins, NSAIDs, local anaesthetics, opioids and muscle relaxants, for a
+  patient who does not know the product. "пеницилин" typed by hand is read as the group. Each allergen has a code in the research export.
+
+### Fixed
+
+- **A new row in the instructions for home medicines no longer disappears** while its medicine is not chosen, and "24 h before
+  surgery" is not chosen in advance: the hours are asked for.
+- **A dose entered in mL shows how many mg it is** (local anaesthetics).
+- Cancelled operations are not counted as ongoing.
+- Laboratory tests are found by their Bulgarian names, and "2 г" or "2 g" is read as a dose.
+- The suggestion cards name medicines in English, as the rest of the screen, unless Bulgarian names are chosen.
+- Bulgarian names of diagnoses are not in capitals and have a space after a comma.
+- Comorbidities are listed once, by system. Dates are in the language of the app. "ЦВН" in place of "CVP" in Bulgarian.
+- A beta-blocker alone no longer suggests hypertension in STOP-BANG.
+- Indicators say "под 5 случая" when a figure is withheld, and "—" when there is nothing to count; ages are in order.
+- **The preoperative overview names the patient**: record number, age, weight, diagnosis and operation, with the medicine
+  instructions and the premedication. A risk score with no answers is not shown as a low risk.
+- **Allergies, age and weight are on every tab of the intraoperative screen**, and the postoperative screen names the patient.
+- "+" and "−" in an empty vital sign start from the usual value for the age, not from the lowest.
+- A normal pH of 7.40 is not marked as abnormal when typed by hand.
+- "Undo" lies over the bottom of the timetable and no longer moves the rows under the finger.
+- When the sign-in has expired, the message says so, not "check your connection".
+- Entries refused by the server are listed in words, with their case and the reason; one replaced by a later change is not
+  counted as lost. Diagnostics show the role, the hospital and the user.
+- The list of diagnoses closes after a choice. Buttons are announced as buttons by screen readers.
+
 ## [10.21.1] - 2026-12-29
 
 Released with Core 10.21.1, API 10.21.1 and Web 10.21.1.

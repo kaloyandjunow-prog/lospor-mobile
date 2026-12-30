@@ -42,6 +42,11 @@ export function getDroppedIntraopEvents(): Promise<DroppedEvent[]> {
   return store.droppedEvents()
 }
 
+/** Refused entries that are not in the record. One refused because a later change of the same entry stands (412) lost nothing. */
+export async function getLostIntraopEvents(): Promise<DroppedEvent[]> {
+  return (await store.droppedEvents()).filter(item => item.status !== 412)
+}
+
 export function clearDroppedIntraopEvents(): Promise<void> {
   return store.clearDropped()
 }

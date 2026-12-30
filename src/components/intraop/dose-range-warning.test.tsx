@@ -97,6 +97,18 @@ describe("a dose outside the patient's range", () => {
   })
 })
 
+describe("a spinal volume above the usual one", () => {
+  it("is warned about inside the range, on the sheet and when corrected", () => {
+    const event = { id: "e1", type: "drug", ts: "2026-12-30T10:00:00.000Z", name: "Bupivacaine", dose: "3", unit: "mL", drugRoute: "INTRATHECAL" } as LogEvent
+    const spinal = { mode: "concentration", min: 0, max: 10, step: 0.1, quickValues: [1.5, 2], unit: "mL", cautionAbove: 4 }
+    const range = chartedDoseRange(event, { prospectiveGuidanceEnabled: true, pediatricMode: false, routeProfiles: { Bupivacaine: { INTRATHECAL: spinal } } as never })
+    const shown = (dose: string) => notices(wrap(<EditEventSheet visible event={event} dose={dose} time="12:00" doseRange={range} onClose={() => {}} onDoseChange={() => {}} onTimeChange={() => {}} onConfirm={() => {}} />))
+    expect(shown("4")).toEqual([])
+    expect(shown("5")).toEqual(["5 mL is more than usual for this route (up to 4 mL). Check the dose."])
+    expect(shown("11")[0]).toContain("above the usual range (0–10 mL)")
+  })
+})
+
 describe("a drug with no unit", () => {
   it("asks for the unit, keeps Add off until it is chosen, and then records it", async () => {
     quickPick.set({ kind: "drug", name: "Hospital drug", amount: 5, unit: "", route: "IV" })

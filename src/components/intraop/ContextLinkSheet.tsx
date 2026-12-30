@@ -107,7 +107,7 @@ export function ContextLinkSheet({ entry, attention, sheets, onClose }: {
 
   return (
     <Sheet visible onClose={onClose} title={title} allowInline={false} footer={
-      <TouchableOpacity testID="context-link-dismiss" onPress={() => { void attention.resolve(entry.key, "dismiss"); onClose() }} style={{ minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: shade("#ef444466"), alignItems: "center", justifyContent: "center" }}>
+      <TouchableOpacity accessibilityRole="button" testID="context-link-dismiss" onPress={() => { void attention.resolve(entry.key, "dismiss"); onClose() }} style={{ minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: shade("#ef444466"), alignItems: "center", justifyContent: "center" }}>
         <Text style={{ color: shade("#fca5a5"), fontWeight: "800" }}>{tc("suggestionDismiss")}</Text>
       </TouchableOpacity>
     }>
@@ -115,44 +115,44 @@ export function ContextLinkSheet({ entry, attention, sheets, onClose }: {
       {link.startedAt == null ? <Text testID="context-link-missing-start" style={{ color: shade("#fde68a"), backgroundColor: shade("#3b2f12"), borderRadius: 8, padding: 9, marginBottom: 12 }}>{tc("contextMissingStart")}</Text> : null}
       {!at ? <Text testID="context-link-invalid-time" style={{ color: shade("#fde68a"), backgroundColor: shade("#3b2f12"), borderRadius: 8, padding: 9, marginBottom: 12 }}>{tc("contextInvalidTime")}</Text> : null}
       {link.kind === "route" && step === "route" && <View style={{ flexDirection: "row", gap: 8 }}>
-        <TouchableOpacity style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => setStep("technique")}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{tc("contextYes")}</Text></TouchableOpacity>
-        <TouchableOpacity style={button} onPress={() => commit({ type: "no" })}><Text style={{ color: shade("#e2e8f0"), fontWeight: "800" }}>{tc("contextNo")}</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => setStep("technique")}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{tc("contextYes")}</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" style={button} onPress={() => commit({ type: "no" })}><Text style={{ color: shade("#e2e8f0"), fontWeight: "800" }}>{tc("contextNo")}</Text></TouchableOpacity>
       </View>}
       {link.kind === "extubation" && <>
         <Text style={{ color: shade("#cbd5e1"), fontSize: 13, marginBottom: 10 }}>{tc("contextReviewAirway")}</Text>
-        <TouchableOpacity style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => commit({ type: "complete" })}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{tc("contextRecord")}</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => commit({ type: "complete" })}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{tc("contextRecord")}</Text></TouchableOpacity>
       </>}
       {(link.kind === "induction" || link.kind === "airway") && step === "kind" && <>
         <Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", letterSpacing: 1, marginBottom: 7 }}>{tc("contextChooseKind")}</Text>
         <View style={{ flexDirection: "row", gap: 7 }}>
-          <TouchableOpacity style={{ ...button, borderColor: shade("#a78bfa88") }} onPress={() => chooseTechniqueKind("sedation")}><Text style={{ color: shade("#c4b5fd"), fontWeight: "800" }}>{tc("contextSedation")}</Text></TouchableOpacity>
-          <TouchableOpacity style={{ ...button, borderColor: shade("#60a5fa88") }} onPress={() => chooseTechniqueKind("general")}><Text style={{ color: shade("#93c5fd"), fontWeight: "800" }}>{tc("contextGeneral")}</Text></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" style={{ ...button, borderColor: shade("#a78bfa88") }} onPress={() => chooseTechniqueKind("sedation")}><Text style={{ color: shade("#c4b5fd"), fontWeight: "800" }}>{tc("contextSedation")}</Text></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" style={{ ...button, borderColor: shade("#60a5fa88") }} onPress={() => chooseTechniqueKind("general")}><Text style={{ color: shade("#93c5fd"), fontWeight: "800" }}>{tc("contextGeneral")}</Text></TouchableOpacity>
         </View>
       </>}
       {step === "technique" && link.kind !== "extubation" && <>
         <Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", letterSpacing: 1, marginBottom: 7 }}>{tc("contextChooseTechnique")}</Text>
-        <View style={{ gap: 7 }}>{techniqueChoices.map(choice => <TouchableOpacity key={choice.value} style={button} onPress={() => chooseTechnique(choice.value)}><Text style={{ color: shade("#e2e8f0"), fontWeight: "700" }}>{label(choice)}</Text></TouchableOpacity>)}</View>
+        <View style={{ gap: 7 }}>{techniqueChoices.map(choice => <TouchableOpacity accessibilityRole="button" key={choice.value} style={button} onPress={() => chooseTechnique(choice.value)}><Text style={{ color: shade("#e2e8f0"), fontWeight: "700" }}>{label(choice)}</Text></TouchableOpacity>)}</View>
       </>}
       {step === "side" && <>
         <Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", letterSpacing: 1, marginBottom: 7 }}>{tc("contextChooseSide")}</Text>
-        <View style={{ flexDirection: "row", gap: 7 }}>{(["LEFT", "RIGHT", "BOTH"] as TechniqueSide[]).map(value => <TouchableOpacity key={value} style={{ ...button, borderColor: shade("#a78bfa88") }} onPress={() => chooseSide(value)}><Text style={{ color: shade("#c4b5fd"), fontWeight: "800" }}>{sideLabel[value]}</Text></TouchableOpacity>)}</View>
+        <View style={{ flexDirection: "row", gap: 7 }}>{(["LEFT", "RIGHT", "BOTH"] as TechniqueSide[]).map(value => <TouchableOpacity accessibilityRole="button" key={value} style={{ ...button, borderColor: shade("#a78bfa88") }} onPress={() => chooseSide(value)}><Text style={{ color: shade("#c4b5fd"), fontWeight: "800" }}>{sideLabel[value]}</Text></TouchableOpacity>)}</View>
       </>}
       {step === "airway" && <>
         <Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", letterSpacing: 1, marginBottom: 7 }}>{tc("contextChooseAirway")}</Text>
-        <View style={{ flexDirection: "row", gap: 7 }}><TouchableOpacity style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => chooseAirway("")}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{tc("contextYes")}</Text></TouchableOpacity><TouchableOpacity style={button} onPress={() => chooseAirway(null)}><Text style={{ color: shade("#e2e8f0"), fontWeight: "800" }}>{tc("contextNo")}</Text></TouchableOpacity></View>
+        <View style={{ flexDirection: "row", gap: 7 }}><TouchableOpacity accessibilityRole="button" style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => chooseAirway("")}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{tc("contextYes")}</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" style={button} onPress={() => chooseAirway(null)}><Text style={{ color: shade("#e2e8f0"), fontWeight: "800" }}>{tc("contextNo")}</Text></TouchableOpacity></View>
       </>}
       {step === "airway-replacement" && <>
         <Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", letterSpacing: 1, marginBottom: 7 }}>{link.presentsIntubated ? tc("contextReplaceArrival") : tc("contextReplaceRecorded")}</Text>
-        <View style={{ flexDirection: "row", gap: 7 }}><TouchableOpacity style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => chooseAirwayReplacement(true)}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{tc("contextYes")}</Text></TouchableOpacity><TouchableOpacity style={button} onPress={() => chooseAirwayReplacement(false)}><Text style={{ color: shade("#e2e8f0"), fontWeight: "800" }}>{tc("contextNo")}</Text></TouchableOpacity></View>
+        <View style={{ flexDirection: "row", gap: 7 }}><TouchableOpacity accessibilityRole="button" style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => chooseAirwayReplacement(true)}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{tc("contextYes")}</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" style={button} onPress={() => chooseAirwayReplacement(false)}><Text style={{ color: shade("#e2e8f0"), fontWeight: "800" }}>{tc("contextNo")}</Text></TouchableOpacity></View>
       </>}
       {step === "airway-device" && <><Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", letterSpacing: 1, marginBottom: 7 }}>{tc("contextChooseAirway")}</Text><View style={{ gap: 7 }}>{link.airwayChoices.map(choice => <View key={choice.value} style={{ flexDirection: "row", gap: 7 }}>
-        <TouchableOpacity style={{ ...button, flex: 1, borderColor: shade("#818cf888") }} onPress={() => chooseDevice(choice.value)}><Text style={{ color: shade("#c7d2fe"), fontWeight: "700" }}>{label(choice)}</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" style={{ ...button, flex: 1, borderColor: shade("#818cf888") }} onPress={() => chooseDevice(choice.value)}><Text style={{ color: shade("#c7d2fe"), fontWeight: "700" }}>{label(choice)}</Text></TouchableOpacity>
         {/* The size suggested for this patient: one tap records the device with it. */}
-        {choice.suggestedSize ? <TouchableOpacity testID={`context-link-size-${choice.value}`} accessibilityLabel={`${label(choice)} ${label(choice.suggestedSize)}`} style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => chooseDevice(choice.value, true)}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{label(choice.suggestedSize)}</Text></TouchableOpacity> : null}
+        {choice.suggestedSize ? <TouchableOpacity accessibilityRole="button" testID={`context-link-size-${choice.value}`} accessibilityLabel={`${label(choice)} ${label(choice.suggestedSize)}`} style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => chooseDevice(choice.value, true)}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{label(choice.suggestedSize)}</Text></TouchableOpacity> : null}
       </View>)}</View></>}
       {awaitingTime && at ? <View testID="context-link-confirm-time" style={{ marginTop: 12, borderRadius: 10, borderWidth: 1, borderColor: shade("#f59e0b88"), backgroundColor: shade("#3b2f12"), padding: 10, gap: 8 }}>
         <Text style={{ color: shade("#fde68a"), fontSize: 14 }}>{tc("contextConfirmTimePrompt")} {time}</Text>
-        <TouchableOpacity testID="context-link-confirm-time-save" style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => { void attention.applyOps(contextLinkAnswerOps(link, { ...awaitingTime, timeConfirmed: true } as ContextLinkAnswer, sheets.nowIso())); onClose() }}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{tc("contextConfirmTimeAndSave")}</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" testID="context-link-confirm-time-save" style={{ ...button, borderColor: shade("#22c55e88") }} onPress={() => { void attention.applyOps(contextLinkAnswerOps(link, { ...awaitingTime, timeConfirmed: true } as ContextLinkAnswer, sheets.nowIso())); onClose() }}><Text style={{ color: shade("#86efac"), fontWeight: "800" }}>{tc("contextConfirmTimeAndSave")}</Text></TouchableOpacity>
       </View> : null}
       <View style={{ marginTop: 12 }}><Text style={{ color: shade("#94a3b8"), fontSize: 12, fontWeight: "800", letterSpacing: 1 }}>{tc("contextTime")}</Text><TimeWheelField testID="context-link-time" value={time} placeholder={tc("sgTimePlaceholder")} labels={wheelLabels} onCommit={value => { setTime(value); setTimeConfirmed(true) }} /></View>
     </Sheet>

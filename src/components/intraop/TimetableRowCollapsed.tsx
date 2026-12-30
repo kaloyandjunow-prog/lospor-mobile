@@ -47,7 +47,7 @@ export function TimetableRowCollapsed({ col, t, rowHeight, isNow, isQuarter, now
   // A row holding other entries comes with an empty reading: the dot is for one with a number in it.
   const read = !!vital && hasAnyVitalValue(vital)
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       testID={isNow ? "timetable-row-now" : `timetable-row-${col}`}
       activeOpacity={0.75}
       onPress={() => onExpand(col)}

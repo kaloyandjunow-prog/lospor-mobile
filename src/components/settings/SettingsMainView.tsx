@@ -96,7 +96,7 @@ export function SettingsMainView({
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               {/* Nothing to leave if you are already in Без институция. */}
               {profile?.institution?.id && profile.institution.id !== NO_INSTITUTION_ID ? (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={handleLeaveInstitution}
                   disabled={institutionSaving}
                   style={{
@@ -110,7 +110,7 @@ export function SettingsMainView({
                   </Text>
                 </TouchableOpacity>
               ) : null}
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => setPickerOpen(true)}
                 disabled={institutionSaving}
                 style={{
@@ -178,7 +178,7 @@ export function SettingsMainView({
 
         {/* Sign out — standalone destructive button */}
         <View style={{ marginTop: 32 }}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={() => { void handleSignOut() }}
             style={{
               paddingVertical: 14, borderRadius: 14, alignItems: "center",

@@ -108,6 +108,7 @@ export function ClinicalNumberInput({
   }
 
   function nudge(direction: -1 | 1) {
+    if (value == null && startAt != null) { setNumber(clamp(startAt, min, max)); return }
     const base = value ?? min
     setNumber(clamp(Number((base + direction * step).toFixed(Math.max(precision, 2))), min, max))
   }
@@ -224,7 +225,7 @@ export function ClinicalNumberInput({
           {quickValues.map((quick, index) => {
             const selected = value === quick
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={quickLabels?.[index] ?? quick}
                 onPress={() => setNumber(quick)}
                 style={{
@@ -293,7 +294,7 @@ export function ClinicalNumberInput({
             >
               <View style={{ flexDirection: "row", gap: 6, marginBottom: 6 }}>
                 {(["wheel", "keypad"] as const).map((mode) => (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={mode}
                     testID={`number-entry-${mode}`}
                     onPress={() => chooseMode(mode)}
@@ -387,7 +388,7 @@ export function ClinicalNumberInput({
                     const distance = Math.min(2, Math.abs(index - visualIndex))
                     const selected = index === visualIndex
                     return (
-                      <Pressable
+                      <Pressable accessibilityRole="button"
                         key={`${next}-${index}`}
                         onPress={() => {
                           // Tapped: chosen, also when it is the row the wheel started on.
@@ -423,7 +424,7 @@ export function ClinicalNumberInput({
                   </View>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                     {["1", "2", "3", "4", "5", "6", "7", "8", "9", precision > 0 ? "." : "clear", "0", "back"].map((key) => (
-                      <Pressable
+                      <Pressable accessibilityRole="button"
                         key={key}
                         onPress={() => pressKey(key)}
                         style={{

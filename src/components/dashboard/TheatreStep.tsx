@@ -27,6 +27,6 @@ export function TheatreStep({ current, theatres, busy, t, onChoose, onBack }: {
       })}
     </OverflowCueScrollView>
     {busy ? <ActivityIndicator color={colors.primary} style={{ marginTop: 8 }} /> : null}
-    <TouchableOpacity style={{ paddingVertical: 16, marginTop: 4, borderTopWidth: 1, borderTopColor: colors.border, alignItems: "center" }} onPress={onBack}><Text style={{ color: colors.textSecondary, fontSize: 16 }}>{t("back")}</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" style={{ paddingVertical: 16, marginTop: 4, borderTopWidth: 1, borderTopColor: colors.border, alignItems: "center" }} onPress={onBack}><Text style={{ color: colors.textSecondary, fontSize: 16 }}>{t("back")}</Text></TouchableOpacity>
   </>
 }
