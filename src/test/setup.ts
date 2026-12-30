@@ -15,6 +15,7 @@ function host(name: string) {
 vi.mock("react-native", () => {
   return {
     ActivityIndicator: host("ActivityIndicator"),
+    Image: Object.assign(host("Image"), { getSize: (_uri: string, ok: (w: number, h: number) => void) => ok(3000, 4000) }),
     KeyboardAvoidingView: host("KeyboardAvoidingView"),
     Modal: host("Modal"),
     Pressable: host("Pressable"),
