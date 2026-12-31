@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [10.23.0] - 2026-12-31
+
+Released with API 10.23.0 and Web 10.23.0. Core stays 10.22.0. No migration.
+
+### Added
+
+- **A photo of a lab report is framed before it is sent.** Only what is inside the frame leaves the device, so the patient's name and
+  number can be left out. When the reading fails the photo stays open and can be sent again. The monitor scan has no frame.
+
+### Fixed
+
+- **A long lab report is no longer cut off after 20 seconds** with "no connection to the server": lab and monitor scans wait up to 65.
+
 ## [10.22.0] - 2026-12-30
 
 Released with Core 10.22.0, API 10.22.0 and Web 10.22.0. No migration.
