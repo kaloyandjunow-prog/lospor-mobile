@@ -1,6 +1,9 @@
 import { Platform } from "react-native"
 import { cropPixels, type CropFrame } from "@/lib/crop-frame"
 
+/** How long the app waits for a scan: a little over the server's own 60 s, so its reason is what is shown. */
+export const SCAN_TIMEOUT_MS = 65_000
+
 export type ScanImageAsset = {
   uri: string
   base64?: string | null

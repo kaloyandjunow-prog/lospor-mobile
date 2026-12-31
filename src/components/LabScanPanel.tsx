@@ -10,7 +10,7 @@ import { usePreferences } from "@/lib/preferences-context"
 import { capabilityMessageKey, useClinicalAiCapabilities } from "@/lib/deployment-capabilities"
 import { aiScanFailureKey, isConsentRefusal } from "@/lib/ai-scan-failure"
 import type { CropFrame } from "@/lib/crop-frame"
-import { prepareVitalsScanImage, type ScanImageAsset } from "@/lib/vitals-scan"
+import { prepareVitalsScanImage, SCAN_TIMEOUT_MS, type ScanImageAsset } from "@/lib/vitals-scan"
 
 // Lazy require — native module is only present after a full expo run:android build.
  
@@ -144,6 +144,7 @@ export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOpt
       if (!current()) return
       const send = () => apiJson<{ results: ScannedLabResult[] }>(`/api/cases/${caseId}/ai/read-labs`, {
         method: "POST",
+        timeoutMs: SCAN_TIMEOUT_MS,
         body: JSON.stringify({
           imageBase64,
           mimeType,
