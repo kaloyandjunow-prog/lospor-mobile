@@ -1,6 +1,7 @@
-import { useState } from "react"
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native"
+import { useRef, useState } from "react"
+import { ActivityIndicator, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native"
 import { AppModal as Modal } from "@/components/AppModal"
+import { LabPhotoCrop } from "@/components/LabPhotoCrop"
 import type * as ImagePickerModule from "expo-image-picker"
 import { apiJson } from "@/lib/api"
 import { notify } from "@/lib/notify"
@@ -8,7 +9,8 @@ import { colors, withAlpha, useShade } from "@/theme/colors"
 import { usePreferences } from "@/lib/preferences-context"
 import { capabilityMessageKey, useClinicalAiCapabilities } from "@/lib/deployment-capabilities"
 import { aiScanFailureKey, isConsentRefusal } from "@/lib/ai-scan-failure"
-import { prepareVitalsScanImage, type ScanImageAsset } from "@/lib/vitals-scan"
+import type { CropFrame } from "@/lib/crop-frame"
+import { prepareVitalsScanImage, SCAN_TIMEOUT_MS, type ScanImageAsset } from "@/lib/vitals-scan"
 
 // Lazy require — native module is only present after a full expo run:android build.
  
@@ -67,6 +69,10 @@ export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOpt
   const [scanning, setScanning] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [results, setResults] = useState<(ScannedLabResult & { selected: boolean })[]>([])
+  // PWA: the photo waits here until it is framed. The browser's picker has no crop step (`allowsEditing` is native only).
+  const [photo, setPhoto] = useState<{ asset: ScanImageAsset; source: "camera" | "library" } | null>(null)
+  const [photoError, setPhotoError] = useState<string | null>(null)
+  const run = useRef(0)
 
   async function pick(source: "camera" | "library") {
     const ImagePicker = getImagePicker()
@@ -89,7 +95,34 @@ export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOpt
       : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, quality: 0.85, base64: true })
 
     if (picked.canceled || !picked.assets[0]) return
-    const asset = picked.assets[0]
+    const asset = picked.assets[0] as ScanImageAsset
+    if (Platform.OS === "web") {
+      setPhotoError(null)
+      setPhoto({ asset, source })
+      return
+    }
+    await scan(asset)
+  }
+
+  /** Closing the photo drops the scan under way: its answer is not shown when it arrives. */
+  function closePhoto() {
+    run.current += 1
+    setScanning(false)
+    setPhotoError(null)
+    setPhoto(null)
+  }
+
+  async function scan(asset: ScanImageAsset, crop?: CropFrame) {
+    const mine = ++run.current
+    const current = () => run.current === mine
+    // With the photo open the reason is shown on it, so it can be framed again without retaking it.
+    const fail = (message: string) => {
+      if (!current()) return
+      if (crop) setPhotoError(message)
+      else notify(tc("lspScanFailedTitle"), message)
+    }
+    setPhotoError(null)
+    setScanning(true)
 
     // On the web the photo is redrawn upright through a canvas: the phone stores
     // it sideways with an EXIF turn tag the AI provider ignores, and the report
@@ -98,23 +131,20 @@ export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOpt
     let imageBase64: string | null = null
     let mimeType = asset.mimeType ?? "image/jpeg"
     try {
-      const prepared = await prepareVitalsScanImage(asset as ScanImageAsset, { maxDimension: 3000, quality: 0.9 })
+      const prepared = await prepareVitalsScanImage(asset, { maxDimension: 3000, quality: 0.9, crop })
       imageBase64 = prepared.image || null
       mimeType = prepared.mimeType
     } catch { /* imageBase64 stays null */ }
-    if (!imageBase64) return
-
-    setScanning(true)
     try {
+      if (!imageBase64) { fail(tc("aiScanImageFormat")); return }
       // The case has to exist, and its consent has to be persisted, before the
       // image can be sent — the server reads consent from the record.
       const caseId = await onEnsureCase()
-      if (!caseId) {
-        notify(tc("lspScanFailedTitle"), tc("caseSaveFailed"))
-        return
-      }
+      if (!caseId) { fail(tc("caseSaveFailed")); return }
+      if (!current()) return
       const send = () => apiJson<{ results: ScannedLabResult[] }>(`/api/cases/${caseId}/ai/read-labs`, {
         method: "POST",
+        timeoutMs: SCAN_TIMEOUT_MS,
         body: JSON.stringify({
           imageBase64,
           mimeType,
@@ -127,6 +157,7 @@ export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOpt
         await new Promise((r) => setTimeout(r, 2500))
         return send()
       })
+      if (!current()) return
       // A row is only offered ticked when the server converted it from a unit it
       // recognised. Rows with an unrecognised unit are listed with their printed
       // value for checking against the report, but never accepted by default.
@@ -135,12 +166,13 @@ export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOpt
         selected: r.confident !== false
           && !value.some((existing) => existing.test === r.test),
       }))
+      setPhoto(null)
       setResults(imported)
       setReviewOpen(true)
     } catch (error) {
-      notify(tc("lspScanFailedTitle"), tc(aiScanFailureKey(error, "lspScanFailedMsg")))
+      fail(tc(aiScanFailureKey(error, "lspScanFailedMsg")))
     } finally {
-      setScanning(false)
+      if (current()) setScanning(false)
     }
   }
 
@@ -201,6 +233,10 @@ export function LabScanPanel({ value, onAddResults, onEnsureCase, takenAt, aiOpt
         </Pressable>
       </View>
       )}
+      {photo ? (
+        <LabPhotoCrop key={photo.asset.uri} uri={photo.asset.uri} taken={photo.source === "camera"} sending={scanning} error={photoError}
+          onSend={(frame) => { void scan(photo.asset, frame) }} onReplace={() => { void pick(photo.source) }} onClose={closePhoto} />
+      ) : null}
       {scanning ? (
         <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
           <ActivityIndicator color={colors.primary} />

@@ -1,4 +1,8 @@
 import { Platform } from "react-native"
+import { cropPixels, type CropFrame } from "@/lib/crop-frame"
+
+/** How long the app waits for a scan: a little over the server's own 60 s, so its reason is what is shown. */
+export const SCAN_TIMEOUT_MS = 65_000
 
 export type ScanImageAsset = {
   uri: string
@@ -29,10 +33,12 @@ function readBlobAsBase64(blob: Blob): Promise<string> {
  * EXIF (no location). The AI provider ignores the turn tag; a lab report sent
  * as stored was read at 90 degrees, its values on the wrong rows (10.4.1).
  * A lab report needs more pixels than a monitor: small print, many rows.
+ * With a `crop`, only the framed part is drawn, so nothing outside it is sent. Native ignores it: there the picker
+ * has its own crop step.
  */
 export async function prepareVitalsScanImage(
   asset: ScanImageAsset,
-  { maxDimension = 1600, quality = 0.72 }: { maxDimension?: number; quality?: number } = {},
+  { maxDimension = 1600, quality = 0.72, crop = { x: 0, y: 0, width: 1, height: 1 } }: { maxDimension?: number; quality?: number; crop?: CropFrame } = {},
 ): Promise<{ image: string; mimeType: string }> {
   if (Platform.OS !== "web") {
     if (asset.base64) {
@@ -55,13 +61,13 @@ export async function prepareVitalsScanImage(
       element.onerror = () => reject(new Error("Could not decode the captured image."))
       element.src = objectUrl
     })
-    const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight))
+    const cut = cropPixels(crop, image.naturalWidth, image.naturalHeight, maxDimension)
     const canvas = document.createElement("canvas")
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    canvas.width = cut.outWidth
+    canvas.height = cut.outHeight
     const context = canvas.getContext("2d")
     if (!context) throw new Error("Image compression is not available in this browser.")
-    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    context.drawImage(image, cut.x, cut.y, cut.width, cut.height, 0, 0, cut.outWidth, cut.outHeight)
     return {
       image: canvas.toDataURL("image/jpeg", quality).split(",")[1] ?? "",
       mimeType: "image/jpeg",

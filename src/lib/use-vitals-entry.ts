@@ -14,7 +14,7 @@ import {
   vitalEntryFeedback,
   type VitalEntryInput,
 } from "@/lib/intraop-vital-entry"
-import { prepareVitalsScanImage, getImagePicker, type ScanImageAsset } from "@/lib/vitals-scan"
+import { prepareVitalsScanImage, SCAN_TIMEOUT_MS, getImagePicker, type ScanImageAsset } from "@/lib/vitals-scan"
 import { pickVitalsForColumn } from "@/lib/intraop-projection"
 import type { TimetableData } from "@/components/IntraopTimetable"
 import {
@@ -226,6 +226,7 @@ export function useVitalsEntry(
 
       const res = await apiFetch(`/api/cases/${caseId}/vitals-scan`, {
         method: "POST",
+        timeoutMs: SCAN_TIMEOUT_MS,
         body: JSON.stringify(prepared),
       }).catch((): never => { throw { status: 0, code: "NETWORK" } satisfies ScanFailure })
       if (!res.ok) {
